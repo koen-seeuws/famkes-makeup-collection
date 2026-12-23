@@ -48,19 +48,13 @@
 <path d="M-5.5 -2H5.5V1H-5.5Z" fill="#E9CF9B"/>
 </g>
 <path d="M108 80C109.3 86 110 86.7 114.4 88C110 89.3 109.3 90 108 96C106.7 90 106 89.3 101.6 88C106 86.7 106.7 86 108 80Z" fill="#E9CF9B"/>
-<g transform="translate(252 88) rotate(24) scale(0.95 0.95)">
-<path d="M0 9C-7 3 -7 -6 0 -11C7 -6 7 3 0 9Z" fill="#F9CEDB"/>
-<path d="M0 12V-5" fill="none" stroke="#EDA9C0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
+<path transform="translate(252 88) rotate(-10) scale(.45)" d="M0 0C-8 -13 -21 -14 -22 -6C-23 1 -22 9 -17 11C-11 12 -5 7 0 0C8 -13 21 -14 22 -6C23 1 22 9 17 11C11 12 5 7 0 0Z" fill="#F6BFD0"/>
 <g transform="translate(36 160) scale(0.9 0.9)">
 <path d="M-4.5 -1V-9C-4.5 -13 1 -16 4.5 -15V-1Z" fill="#F0A3BA"/>
 <path d="M-6 0H6V11H-6Z" fill="#D9BFE2"/>
 <path d="M-5.5 -2H5.5V1H-5.5Z" fill="#E9CF9B"/>
 </g>
 <path d="M180 165.8C176.8 163.2 172.8 160.7 173.5 156.8C174.2 153.5 178.1 153.5 180 156.8C181.9 153.5 185.8 153.5 186.5 156.8C187.2 160.7 183.2 163.2 180 165.8Z" fill="#F6BFD0"/>
-<g transform="translate(108 232) rotate(24) scale(0.95 0.95)">
-<path d="M0 9C-7 3 -7 -6 0 -11C7 -6 7 3 0 9Z" fill="#F9CEDB"/>
-<path d="M0 12V-5" fill="none" stroke="#EDA9C0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
+<path transform="translate(108 232) rotate(-10) scale(.45)" d="M0 0C-8 -13 -21 -14 -22 -6C-23 1 -22 9 -17 11C-11 12 -5 7 0 0C8 -13 21 -14 22 -6C23 1 22 9 17 11C11 12 5 7 0 0Z" fill="#F6BFD0"/>
 <path d="M252 224C253.3 230 254 230.7 258.4 232C254 233.3 253.3 234 252 240C250.7 234 250 233.3 245.6 232C250 230.7 250.7 230 252 224Z" fill="#E9CF9B"/>
 </svg>

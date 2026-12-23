@@ -1,30 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-<defs>
-<linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DB6C97"/><stop offset="1" stop-color="#A93068"/></linearGradient>
-<linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FBD0DD"/></linearGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F9E4B0"/><stop offset="1" stop-color="#E3B95F"/></linearGradient>
-<linearGradient id="tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A3565"/><stop offset="1" stop-color="#4A1F35"/></linearGradient>
-</defs>
-<path d="M128 16A21 21 0 0 1 166.3 22.8A21 21 0 0 1 200 42.2A21 21 0 0 1 225 72A21 21 0 0 1 238.3 108.6A21 21 0 0 1 238.3 147.4A21 21 0 0 1 225 184A21 21 0 0 1 200 213.8A21 21 0 0 1 166.3 233.2A21 21 0 0 1 128 240A21 21 0 0 1 89.7 233.2A21 21 0 0 1 56 213.8A21 21 0 0 1 31 184A21 21 0 0 1 17.7 147.4A21 21 0 0 1 17.7 108.6A21 21 0 0 1 31 72A21 21 0 0 1 56 42.2A21 21 0 0 1 89.7 22.8A21 21 0 0 1 128 16Z" fill="url(#rose)"/>
-<circle cx="128" cy="128" r="106" fill="none" stroke="#F6DA98" stroke-width="3"/>
-<g transform="translate(133 128)">
+<path d="M128 16A21 21 0 0 1 166.3 22.8A21 21 0 0 1 200 42.2A21 21 0 0 1 225 72A21 21 0 0 1 238.3 108.6A21 21 0 0 1 238.3 147.4A21 21 0 0 1 225 184A21 21 0 0 1 200 213.8A21 21 0 0 1 166.3 233.2A21 21 0 0 1 128 240A21 21 0 0 1 89.7 233.2A21 21 0 0 1 56 213.8A21 21 0 0 1 31 184A21 21 0 0 1 17.7 147.4A21 21 0 0 1 17.7 108.6A21 21 0 0 1 31 72A21 21 0 0 1 56 42.2A21 21 0 0 1 89.7 22.8A21 21 0 0 1 128 16Z" fill="#FFC6D9"/>
+<circle cx="128" cy="128" r="104" fill="#FFF3F7"/>
+<circle cx="128" cy="128" r="104" fill="none" stroke="#fff" stroke-width="4"/>
+<g transform="translate(128 128)">
+<g transform="translate(-21 13) rotate(-7) scale(.98)">
 <!-- Eyeshadow palette -->
-<g transform="translate(-22 4) rotate(-10)">
-<rect x="-50" y="-50" width="100" height="100" rx="17" fill="url(#case)"/>
-<rect x="-39" y="-39" width="36" height="36" rx="9" fill="#F08FB0"/>
-<rect x="3" y="-39" width="36" height="36" rx="9" fill="#F6DA98"/>
-<rect x="-39" y="3" width="36" height="36" rx="9" fill="#B187C6"/>
-<rect x="3" y="3" width="36" height="36" rx="9" fill="#C24A73"/>
-<path d="M-32 -22A10 10 0 0 1 -22 -32M10 -22A10 10 0 0 1 20 -32M-32 20A10 10 0 0 1 -22 10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+<rect x="-58" y="-52" width="116" height="104" rx="26" fill="#FFFDFB" stroke="#D98AA8" stroke-width="3.4"/>
+<circle cx="-34" cy="-22" r="14" fill="#D9C4F2"/>
+<circle cx="0" cy="-22" r="14" fill="#FFE9A8"/>
+<circle cx="34" cy="-22" r="14" fill="#BFE6DA"/>
+<path d="M-42 -23A8 8 0 0 1 -35 -30M-8 -23A8 8 0 0 1 -1 -30M26 -23A8 8 0 0 1 33 -30" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="-19" cy="16" rx="5.25" ry="6.75" fill="#5F3A4C"/>
+<circle cx="-17.25" cy="13.5" r="2.0" fill="#fff"/>
+<ellipse cx="-29.625" cy="26.0" rx="6.25" ry="4.0" fill="#FF9DBB" opacity=".75"/>
+<ellipse cx="19" cy="16" rx="5.25" ry="6.75" fill="#5F3A4C"/>
+<circle cx="20.75" cy="13.5" r="2.0" fill="#fff"/>
+<ellipse cx="29.625" cy="26.0" rx="6.25" ry="4.0" fill="#FF9DBB" opacity=".75"/>
+<path d="M-5.625 22.25Q0 29.75 5.625 22.25" fill="none" stroke="#5F3A4C" stroke-width="3.0" stroke-linecap="round"/>
+<g transform="translate(-42 -49) rotate(-16) scale(1.05)">
+<path d="M0 0C-8 -13 -21 -14 -22 -6C-23 1 -22 9 -17 11C-11 12 -5 7 0 0Z" fill="#FF9FBE" stroke="#D98AA8" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M0 0C8 -13 21 -14 22 -6C23 1 22 9 17 11C11 12 5 7 0 0Z" fill="#FF9FBE" stroke="#D98AA8" stroke-width="2.6" stroke-linejoin="round"/>
+<circle r="5.5" fill="#FFC3D6" stroke="#D98AA8" stroke-width="2.6" stroke-linejoin="round"/>
 </g>
-<!-- Lipstick, with a white edge that keeps it apart from the palette -->
-<g transform="translate(42 6) rotate(12)">
-<path d="M-14 -8V-46C-14 -60 -2 -70 14 -73V-8H18V16H22V62A8 8 0 0 1 14 70H-14A8 8 0 0 1 -22 62V16H-18V-8Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
-<path d="M-14 -4V-46C-14 -60 -2 -70 14 -73V-4Z" fill="#E0436F"/>
-<path d="M-14 -46C-14 -60 -2 -70 14 -73C15 -58 4 -46 -14 -46Z" fill="#F77F9F"/>
-<rect x="-18" y="-10" width="36" height="28" rx="3" fill="url(#gold)"/>
-<path d="M-22 16H22V62A8 8 0 0 1 14 70H-14A8 8 0 0 1 -22 62Z" fill="url(#tube)"/>
-<path d="M-13 27V56" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g transform="translate(52 2) rotate(10) scale(.98)">
+<!-- Lipstick -->
+<path d="M-17 -8V-42C-17 -56 -4 -67 9 -68C15 -68 17 -64 17 -59V-8Z" fill="#FF9FBE" stroke="#D98AA8" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M-9 -20V-40C-9 -47 -5 -52 0 -56" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/>
+<rect x="-21" y="-16" width="42" height="18" rx="6" fill="#FFE9A8" stroke="#D98AA8" stroke-width="3.4"/>
+<rect x="-27" y="0" width="54" height="62" rx="15" fill="#E9DBFA" stroke="#D98AA8" stroke-width="3.4"/>
+<ellipse cx="-10" cy="25" rx="3.9899999999999998" ry="5.13" fill="#5F3A4C"/>
+<circle cx="-8.67" cy="23.1" r="1.52" fill="#fff"/>
+<ellipse cx="-18.075" cy="32.6" rx="4.75" ry="3.04" fill="#FF9DBB" opacity=".75"/>
+<ellipse cx="10" cy="25" rx="3.9899999999999998" ry="5.13" fill="#5F3A4C"/>
+<circle cx="11.33" cy="23.1" r="1.52" fill="#fff"/>
+<ellipse cx="18.075" cy="32.6" rx="4.75" ry="3.04" fill="#FF9DBB" opacity=".75"/>
+<path d="M-4.2749999999999995 29.75Q0 35.45 4.2749999999999995 29.75" fill="none" stroke="#5F3A4C" stroke-width="2.28" stroke-linecap="round"/>
 </g>
 </g>
 </svg>
