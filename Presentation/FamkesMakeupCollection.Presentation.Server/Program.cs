@@ -13,6 +13,7 @@ using FamkesMakeupCollection.Infrastructure.DiskStorage;
 using FamkesMakeupCollection.Infrastructure.EFC;
 using FamkesMakeupCollection.Infrastructure.Identity;
 using FamkesMakeupCollection.Infrastructure.InciApi;
+using FamkesMakeupCollection.Infrastructure.MakeupApi;
 using FamkesMakeupCollection.Infrastructure.Migrations;
 using FamkesMakeupCollection.Infrastructure.OpenBeautyFacts;
 using FamkesMakeupCollection.Infrastructure.PictureDownload;
@@ -58,6 +59,7 @@ builder.Services.AddPictureDownload();
 // Prefilling the product form: from a barcode, or by searching for a product.
 builder.Services.AddInciApiServices(builder.Configuration);
 builder.Services.AddOpenBeautyFactsServices(builder.Configuration);
+builder.Services.AddMakeupApiServices(builder.Configuration);
 
 // The pictures that decorate the app, which can be replaced by one's own.
 builder.Services.Configure<ThemeOptions>(builder.Configuration.GetSection(ThemeOptions.SectionName));

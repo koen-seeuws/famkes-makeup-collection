@@ -3,8 +3,9 @@
 @inject ILogger<ProductLookup> Logger
 @implements IAsyncDisposable
 
-@* Finds a product in the catalogs, to fill in the product form: by its name on Open Beauty Facts, or by its barcode, typed
-   or scanned, on INCI API as well. Lives outside that form, so pressing Enter here looks the product up instead of saving.
+@* Finds a product in the catalogs, to fill in the product form: by its name on Open Beauty Facts and Makeup API, or by its
+   barcode, typed or scanned, on INCI API and Open Beauty Facts. Lives outside that form, so pressing Enter here looks the
+   product up instead of saving.
    The catalogs allow a limited number of lookups: they are only asked when the user wants to. *@
 <div class="mb-4">
     @* Field and buttons side by side; on narrow screens the buttons drop below the field so it gets the full width. *@
@@ -107,6 +108,8 @@
         <MudLink Href="https://inciapi.com" Target="_blank" rel="noopener" Typo="Typo.caption">Ingredient data powered by INCI API (inciapi.com)</MudLink>
         &middot;
         <MudLink Href="https://world.openbeautyfacts.org" Target="_blank" rel="noopener" Typo="Typo.caption">Product data and pictures by Open Beauty Facts</MudLink>
+        &middot;
+        <MudLink Href="https://makeup-api.herokuapp.com" Target="_blank" rel="noopener" Typo="Typo.caption">More products by Makeup API</MudLink>
     </div>
     <MudDivider Class="mt-4" />
 </div>
@@ -228,16 +231,31 @@
         }
     }
 
-    /// <summary>Lets the user choose, also from only one product: it doesn't have to be the one that was meant.</summary>
+    /// <summary>
+    /// Asks both catalogs that can be searched, and lets the user choose, also from only one product: it doesn't have to be
+    /// the one that was meant.
+    /// </summary>
     private async Task SearchAsync(string words)
     {
-        _choices = await SearchOpenBeautyFactsAsync(words);
-        _message = _choices.Count == 0
-            ? (Severity.Info, $"Nothing found for '{words}'. Try fewer or other words, or fill in the form by hand.")
-            : (Severity.Info, "Choose the product to fill in the form with.");
+        // One that can't be asked doesn't get in the way of the other.
+        var answers = await Task.WhenAll(
+            AskAsync(CatalogProduct.OpenBeautyFacts, () => SearchOpenBeautyFactsAsync(words)),
+            AskAsync(CatalogProduct.MakeupApi, async () =>
+                (await ProductsApi.SearchMakeupApiProductsAsync(words, _closed.Token)).Select(CatalogProduct.From).ToList()));
+
+        _choices = answers.SelectMany(answer => answer.Products).ToList();
+        if (_choices.Count > 0)
+        {
+            _message = (Severity.Info, "Choose the product to fill in the form with.");
+            return;
+        }
+
+        _problems = answers.Select(answer => answer.Problem).OfType<string>().ToList();
+        if (_problems.Count < answers.Length)
+            _message = (Severity.Info, $"Nothing found for '{words}'. Try fewer or other words, or fill in the form by hand.");
     }
 
-    /// <summary>Asks both catalogs, and lets the user choose when both know the barcode.</summary>
+    /// <summary>Asks both catalogs that know barcodes, and lets the user choose when both know this one.</summary>
     private async Task LookUpBarcodeAsync(string barcode)
     {
         _text = barcode;

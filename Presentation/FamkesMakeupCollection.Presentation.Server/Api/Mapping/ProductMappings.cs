@@ -5,6 +5,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProducts;
+using FamkesMakeupCollection.Application.Abstractions.Queries.SearchMakeupApiProducts;
 using FamkesMakeupCollection.Presentation.Contracts;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
 using Domain = FamkesMakeupCollection.Core.Domain.Abstractions;
@@ -139,6 +140,16 @@ internal static class ProductMappings
         Labels = product.Labels,
         PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
         PreviewUrl = product.PreviewUrl,
+        ThumbnailUrl = product.ThumbnailUrl
+    };
+
+    public static SearchMakeupApiProductsResponse ToResponse(this SearchMakeupApiProductsQueryReply product) => new()
+    {
+        Name = product.Name,
+        Brand = product.Brand,
+        Category = product.Category?.Map<ProductCategory>(),
+        Type = product.Type,
+        Labels = product.Labels,
         ThumbnailUrl = product.ThumbnailUrl
     };
 }
