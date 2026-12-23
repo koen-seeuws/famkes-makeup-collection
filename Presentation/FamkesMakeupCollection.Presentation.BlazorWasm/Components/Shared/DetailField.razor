@@ -1,0 +1,18 @@
+@* One labelled value in the read-only details of a product or tool, as a grid item. *@
+<MudItem xs="12" sm="@(Wide ? 12 : 6)" Class="detail-field">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <MudText Typo="Typo.caption" Class="detail-label mud-text-secondary">@Label</MudText>
+    }
+    <div class="detail-value">@ChildContent</div>
+</MudItem>
+
+@code {
+    /// <summary>Left out when the section heading above already says what it is, e.g. for notes.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Takes the full width, e.g. for notes.</summary>
+    [Parameter] public bool Wide { get; set; }
+}

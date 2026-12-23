@@ -1,0 +1,52 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* Inside a form: takes the user to the first field that is not filled in right, when the form can't be saved because of it. *@
+<span @ref="_inForm" hidden></span>
+
+@code {
+    [CascadingParameter]
+    private EditContext Form { get; set; } = default!;
+
+    private ElementReference _inForm;
+    private IJSObjectReference? _module;
+
+    /// <summary>Whether the user just tried to save the form.</summary>
+    private bool _submitted;
+
+    protected override void OnInitialized() => Form.OnValidationRequested += OnValidationRequested;
+
+    private void OnValidationRequested(object? sender, ValidationRequestedEventArgs e)
+    {
+        // The fields only show what is wrong with them once they are rendered again.
+        _submitted = true;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Shared/InvalidFieldFocus.razor.js"]);
+
+        if (!_submitted)
+            return;
+
+        _submitted = false;
+        if (_module is not null && Form.GetValidationMessages().Any())
+            await _module.InvokeVoidAsync("focusFirstInvalid", _inForm);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Form.OnValidationRequested -= OnValidationRequested;
+        try
+        {
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and the module with it.
+        }
+    }
+}

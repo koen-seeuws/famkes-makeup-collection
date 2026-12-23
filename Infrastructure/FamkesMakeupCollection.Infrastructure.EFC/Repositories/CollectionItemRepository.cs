@@ -1,0 +1,33 @@
+using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using FamkesMakeupCollection.Infrastructure.EFC.DataModel;
+using Domain = FamkesMakeupCollection.Core.Domain;
+
+namespace FamkesMakeupCollection.Infrastructure.EFC.Repositories;
+
+/// <summary>What storing a product and a tool have in common: each is a row of its own in a collection.</summary>
+public abstract class CollectionItemRepository<TItem, TRow> : BaseRepository<TItem, Guid, TRow>
+    where TItem : Domain.CollectionItem
+    where TRow : CollectionItem
+{
+    protected CollectionItemRepository(MakeupCollectionDbContext dbContext) : base(dbContext)
+    {
+    }
+
+    protected override IQueryable<TRow> Query() => DbSet.Include(row => row.MakeupCollection);
+
+    protected override Expression<Func<TRow, bool>> HasKey(Guid key) => row => row.Key == key;
+
+    /// <summary>Creates a row for a new item, without its collection.</summary>
+    protected abstract TRow CreateRow(TItem item);
+
+    protected override async Task<TRow> CreateEntityAsync(TItem item, CancellationToken ct)
+    {
+        var row = CreateRow(item);
+        // Somebody's first item also creates their collection.
+        row.MakeupCollection = await Context.MakeupCollections
+                .SingleOrDefaultAsync(c => c.Owner.ToUpper() == item.CollectionKey.ToUpper(), ct)
+            ?? new MakeupCollection { Owner = item.CollectionKey.ToUpper() };
+        return row;
+    }
+}

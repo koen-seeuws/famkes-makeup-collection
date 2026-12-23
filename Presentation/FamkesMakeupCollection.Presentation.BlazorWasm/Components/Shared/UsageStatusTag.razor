@@ -1,0 +1,9 @@
+@* How far a product is through its life, as a compact tag. *@
+<span class="@($"item-tag usage-status {Status.ToString().ToLowerInvariant()}")">
+    <MudIcon Icon="@Status.ToIcon()" Class="item-tag-icon" />
+    @Status.ToDisplayName()
+</span>
+
+@code {
+    [Parameter, EditorRequired] public UsageStatus Status { get; set; }
+}

@@ -1,0 +1,137 @@
+@inherits FormDialogBase
+@inject OpenCollection Collection
+
+<MudDialog>
+    <DialogContent>
+        @if (!IsEditing)
+        {
+            <ToolDetails Model="Model" Pictures="Pictures" />
+        }
+        else
+        {
+            <div @ref="FormArea" class="form-area" tabindex="-1" role="group" aria-label="Edit" inert="@IsSaving">
+                <EditForm id="@_formId" Model="Model" OnValidSubmit="SubmitAsync" novalidate>
+                    <DataAnnotationsValidator />
+                    <InvalidFieldFocus />
+                    <MudGrid Spacing="2">
+                        <FormSection Title="Tool" Icon="@Icons.Material.Outlined.Brush" />
+                        <MudItem xs="12" sm="7">
+                            <MudTextField @bind-Value="Model.Name" For="() => Model.Name" Label="Name" Variant="Variant.Outlined"
+                                          Required="true" RequiredError="Enter a name."
+                                          MaxLength="CollectionItemLimits.MaxNameLength" Placeholder="e.g. Angled blush brush" />
+                        </MudItem>
+                        <MudItem xs="12" sm="5">
+                            <EnumSelect TEnum="ToolType" @bind-Value="Model.Type" Label="Type" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudAutocomplete T="string" @bind-Value="Model.Brand" For="() => Model.Brand" Label="Brand"
+                                             Variant="Variant.Outlined" SearchFunc="SearchBrandsAsync" MaxItems="null"
+                                             AdornmentAriaLabel="Show brands"
+                                             MaxLength="CollectionItemLimits.MaxShortTextLength"
+                                             CoerceText="false" CoerceValue="true" Clearable="true" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Model" For="() => Model.Model" Label="Model" Variant="Variant.Outlined"
+                                          MaxLength="CollectionItemLimits.MaxShortTextLength" Placeholder="e.g. F40" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Colour" For="() => Model.Colour" Label="Colour" Variant="Variant.Outlined"
+                                          MaxLength="CollectionItemLimits.MaxShortTextLength" Placeholder="e.g. Rose gold" />
+                        </MudItem>
+
+                        <FormSection Title="This one" Icon="@Icons.Material.Outlined.Sell" />
+                        <MudItem xs="12" sm="4">
+                            <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudNumericField T="int" @bind-Value="Model.Quantity" For="() => Model.Quantity" Label="Quantity"
+                                             Variant="Variant.Outlined" Min="1" Max="CollectionItemLimits.MaxQuantity" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <EnumSelect TEnum="ItemCondition" @bind-Value="Model.Condition" Label="Condition" />
+                        </MudItem>
+                        @if (Model.Removed is { Count: > 0 } removed)
+                        {
+                            <MudItem xs="12">
+                                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                                    Removed when you save, as you don't have it yet: @string.Join(", ", removed).
+                                </MudAlert>
+                            </MudItem>
+                        }
+                        @if (Model.Status == CollectionStatus.Owned)
+                        {
+                            <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                            <MudItem xs="12" sm="6">
+                                <DateField @bind-Value="Model.PurchaseDate" For="() => Model.PurchaseDate" Label="Purchase date" Past="true" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <PriceField @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice"
+                                            HelperText="@(Model.Quantity > 1 ? "For all of them together" : null)" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
+                            </MudItem>
+                        }
+                        <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
+                        <ItemPictures Pictures="Pictures" ItemName="@Model.Name" @bind-WebUrl="Model.ThumbnailUrl" Editable="true" />
+                        <MudItem xs="12">
+                            <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
+                                          Lines="3" MaxLength="CollectionItemLimits.MaxNotesLength" />
+                        </MudItem>
+                    </MudGrid>
+                </EditForm>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (!IsEditing)
+        {
+            <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                           OnClick="EditAsync">Edit</MudButton>
+            }
+        }
+        else
+        {
+            <FormButtons FormId="@_formId" IsSaving="IsSaving" OnCancel="() => MudDialog.Cancel()" />
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public ToolFormModel Model { get; set; } = new();
+
+    /// <summary>Brands already used in the collection, suggested before the well-known ones.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Brands { get; set; } = [];
+
+    /// <summary>The tool's pictures: its details show them, its form also changes them.</summary>
+    [Parameter, EditorRequired]
+    public ItemPicturesModel Pictures { get; set; } = default!;
+
+    private readonly string _formId = $"tool-form-{Guid.NewGuid():N}";
+
+    /// <summary>The brand of an existing tool as it is saved.</summary>
+    private string? _savedBrand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _savedBrand = Pictures.IsNew ? null : Model.Brand;
+    }
+
+    private Task<IEnumerable<string>> SearchBrandsAsync(string? search, CancellationToken _) =>
+        Task.FromResult(KnownBrands.Suggest(Brands, search));
+
+    private Task SubmitAsync()
+    {
+        // Somebody who only spells the brand of an existing tool in another way means that.
+        if (!string.IsNullOrWhiteSpace(Model.Brand) && !SearchText.AreSame(Model.Brand, _savedBrand))
+            Model.Brand = KnownBrands.Normalize(Brands, Model.Brand);
+
+        return SaveAsync(() => FormSaving.SaveAsync(Model, Pictures));
+    }
+}

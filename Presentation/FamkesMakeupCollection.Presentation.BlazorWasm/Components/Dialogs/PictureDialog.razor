@@ -1,0 +1,37 @@
+@* An item's pictures, one at a time and as large as the screen allows. *@
+<MudDialog ContentClass="picture-dialog">
+    <DialogContent>
+        @if (Pictures.Count > 1)
+        {
+            <PictureCarousel Pictures="Pictures" ItemName="@ItemName" Start="Start" AutoFocus="true" />
+        }
+        else
+        {
+            <img src="@Pictures[0].Url" alt="@($"{ItemName}, {Pictures[0].Name}")" referrerpolicy="no-referrer" />
+        }
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ShownPicture> Pictures { get; set; } = [];
+
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    /// <summary>The index of the picture to begin with.</summary>
+    [Parameter] public int Start { get; set; }
+
+    public static Task ShowAsync(IDialogService dialogs, string itemName, IReadOnlyList<ShownPicture> pictures, int start)
+    {
+        var parameters = new DialogParameters<PictureDialog>
+        {
+            { d => d.Pictures, pictures },
+            { d => d.ItemName, itemName },
+            { d => d.Start, start }
+        };
+        // Several pictures share one size, so the arrows stay in place; a single one gets a dialog that fits it.
+        return dialogs.ShowAsync<PictureDialog>(itemName, parameters, new DialogOptions
+        {
+            MaxWidth = MaxWidth.Large, FullWidth = pictures.Count > 1, CloseButton = true, CloseOnEscapeKey = true
+        });
+    }
+}

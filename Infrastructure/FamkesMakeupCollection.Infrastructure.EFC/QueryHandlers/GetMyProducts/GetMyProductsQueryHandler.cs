@@ -1,0 +1,62 @@
+using Microsoft.EntityFrameworkCore;
+using FamkesMakeupCollection.Application.Abstractions;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
+using FamkesMakeupCollection.Core.Domain.Abstractions;
+using FamkesMakeupCollection.Infrastructure.EFC.Access;
+
+namespace FamkesMakeupCollection.Infrastructure.EFC.QueryHandlers.GetMyProducts;
+
+public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IReadOnlyList<GetMyProductsQueryReply>>
+{
+    private readonly MakeupCollectionDbContext _dbContext;
+    private readonly ReadableCollections _readableCollections;
+
+    public GetMyProductsQueryHandler(MakeupCollectionDbContext dbContext, ReadableCollections readableCollections)
+    {
+        _dbContext = dbContext;
+        _readableCollections = readableCollections;
+    }
+
+    public async Task<IReadOnlyList<GetMyProductsQueryReply>> HandleAsync(GetMyProductsQuery query, CancellationToken ct = default)
+    {
+        var (owner, role) = await _readableCollections.GetAsync(query.CollectionKey, ct);
+        var seesPricesAndNotes = role.SeesPricesAndNotes();
+
+        return await _dbContext.Products
+            .Where(product => product.MakeupCollection.Owner.ToUpper() == owner.ToUpper())
+            .OrderBy(product => product.Brand).ThenBy(product => product.Name)
+            .Select(product => new GetMyProductsQueryReply
+            {
+                Key = product.Key,
+                Name = product.Name,
+                Brand = product.Brand,
+                Category = product.Category,
+                Type = product.Type,
+                Line = product.Line,
+                Shade = product.Shade,
+                Finish = product.Finish,
+                Edition = product.Edition,
+                Size = product.Size,
+                Labels = product.Labels,
+                Barcode = product.Barcode,
+                Quantity = product.Quantity,
+                Status = product.Status,
+                UsageStatus = product.UsageStatus,
+                OpenedOn = product.OpenedOn,
+                PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
+                ExpiresOn = product.ExpiresOn,
+                PurchaseDate = product.PurchaseDate,
+                PurchasePrice = seesPricesAndNotes ? product.PurchasePrice : null,
+                PurchaseOrigin = product.PurchaseOrigin,
+                Notes = seesPricesAndNotes ? product.Notes : null,
+                ThumbnailUrl = product.ThumbnailUrl,
+                UseBy = ProductShelfLife.UseBy(product.OpenedOn, product.PeriodAfterOpeningMonths, product.ExpiresOn),
+                PictureKeys = product.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),
+                ThumbnailPictureKey = product.Pictures
+                    .Where(picture => picture.IsThumbnail)
+                    .Select(picture => (Guid?)picture.Key)
+                    .FirstOrDefault()
+            })
+            .ToListAsync(ct);
+    }
+}

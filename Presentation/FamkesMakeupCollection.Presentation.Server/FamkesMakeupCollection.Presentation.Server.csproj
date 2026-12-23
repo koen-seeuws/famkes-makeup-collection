@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>1af29492-7ae4-486e-a47e-40d7b8511bb7</UserSecretsId>
+    <!-- The controllers' XML comments describe the endpoints in the OpenAPI document; not every type needs one. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FamkesMakeupCollection.Presentation.BlazorWasm\FamkesMakeupCollection.Presentation.BlazorWasm.csproj" />
+    <ProjectReference Include="..\FamkesMakeupCollection.Presentation.Contracts\FamkesMakeupCollection.Presentation.Contracts.csproj" />
+    <ProjectReference Include="..\..\Application\FamkesMakeupCollection.Application.Business\FamkesMakeupCollection.Application.Business.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.AzureBlobStorage\FamkesMakeupCollection.Infrastructure.AzureBlobStorage.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.DiskStorage\FamkesMakeupCollection.Infrastructure.DiskStorage.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.EFC\FamkesMakeupCollection.Infrastructure.EFC.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.Identity\FamkesMakeupCollection.Infrastructure.Identity.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.InciApi\FamkesMakeupCollection.Infrastructure.InciApi.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.PictureDownload\FamkesMakeupCollection.Infrastructure.PictureDownload.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.Migrations\FamkesMakeupCollection.Infrastructure.Migrations.csproj" />
+  </ItemGroup>
+
+</Project>

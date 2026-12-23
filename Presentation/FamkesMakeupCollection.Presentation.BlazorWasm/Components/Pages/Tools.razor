@@ -1,0 +1,75 @@
+@page "/tools"
+
+<PageTitle>Tools · Famke's Makeup Collection</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Tools</MudText>
+
+@if (!CurrentUser.IsSignedIn)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    var tools = VisibleTools.ToList();
+
+    <ItemToolbar ItemName="tool" @bind-Search="_search" SearchPlaceholder="Search name, brand or model" @bind-Status="_statusFilter"
+                 FilterCount="FilterCount" FoundCount="tools.Count" OnAdd="AddToolAsync" OnClear="ClearFilters">
+        <Filters>
+            <MudSelect T="ToolType?" @bind-Value="_typeFilter" Label="Type" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined"
+                       ToStringFunc="@(type => type?.ToDisplayName() ?? "All types")">
+                <MudSelectItem T="ToolType?" Value="null">All types</MudSelectItem>
+                @foreach (var type in Enum.GetValues<ToolType>())
+                {
+                    <MudSelectItem T="ToolType?" Value="type">@type.ToDisplayName()</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="string" @bind-Value="_brandFilter" Label="Brand" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="@(brand => brand ?? "All brands")">
+                <MudSelectItem T="string" Value="null">All brands</MudSelectItem>
+                @foreach (var brand in BrandsInUse)
+                {
+                    <MudSelectItem T="string" Value="brand">@brand</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="ToolSort" @bind-Value="_sort" Label="Sort by" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="SortLabel">
+                @foreach (var sort in Enum.GetValues<ToolSort>())
+                {
+                    <MudSelectItem T="ToolSort" Value="sort">@SortLabel(sort)</MudSelectItem>
+                }
+            </MudSelect>
+        </Filters>
+    </ItemToolbar>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+    }
+
+    @if (_failed)
+    {
+        <LoadFailed Title="The tools could not be loaded" OnRetry="LoadAsync" />
+    }
+    else if (tools.Count == 0 && !_loading)
+    {
+        @if (_tools.Count > 0)
+        {
+            <EmptyState Picture="theme/empty" Title="No tools match your filters" Text="Try another search, or show everything again.">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterAltOff"
+                           OnClick="ClearFilters">
+                    Clear filters
+                </MudButton>
+            </EmptyState>
+        }
+        else
+        {
+            <EmptyState Picture="theme/empty" Title="No tools here yet"
+                        Text="@(Collection.CanEdit ? "Brushes, sponges, a lash curler, your makeup bag: keep track of them here." : null)" />
+        }
+    }
+    else
+    {
+        <ToolCardGrid Tools="tools" OnOpen="OpenToolAsync" OnDelete="DeleteToolAsync" OnAcquire="AcquireToolAsync" />
+    }
+}

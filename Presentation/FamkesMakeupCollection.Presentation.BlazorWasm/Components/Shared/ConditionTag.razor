@@ -1,0 +1,9 @@
+@* How worn a tool is, as a compact tag. *@
+<span class="@($"item-tag condition {Condition.ToString().ToLowerInvariant()}")" title="@Condition.ToDescription()">
+    <MudIcon Icon="@Condition.ToIcon()" Class="item-tag-icon" />
+    @Condition.ToDisplayName()
+</span>
+
+@code {
+    [Parameter, EditorRequired] public ItemCondition Condition { get; set; }
+}

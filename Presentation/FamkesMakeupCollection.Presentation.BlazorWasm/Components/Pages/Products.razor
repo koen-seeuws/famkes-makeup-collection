@@ -1,0 +1,104 @@
+@page "/products"
+
+<PageTitle>Products · Famke's Makeup Collection</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Products</MudText>
+
+@if (!CurrentUser.IsSignedIn)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    var products = VisibleProducts.ToList();
+
+    <ItemToolbar ItemName="product" @bind-Search="_search" SearchPlaceholder="Search name, brand or shade" @bind-Status="_statusFilter"
+                 FilterCount="FilterCount" FoundCount="products.Count" OnAdd="AddProductAsync" OnClear="ClearFilters">
+        <Filters>
+            <MudSelect T="string" @bind-Value="_brandFilter" Label="Brand" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="@(brand => brand ?? "All brands")">
+                <MudSelectItem T="string" Value="null">All brands</MudSelectItem>
+                @foreach (var brand in BrandsInUse)
+                {
+                    <MudSelectItem T="string" Value="brand">@brand</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="ProductCategory?" @bind-Value="_categoryFilter" Label="Category" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined"
+                       ToStringFunc="@(category => category?.ToDisplayName() ?? "All categories")">
+                <MudSelectItem T="ProductCategory?" Value="null">All categories</MudSelectItem>
+                @foreach (var category in Enum.GetValues<ProductCategory>())
+                {
+                    <MudSelectItem T="ProductCategory?" Value="category">@category.ToDisplayName()</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="UsageFilter?" @bind-Value="_usageFilter" Label="Usage status" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="UsageFilterLabel">
+                <MudSelectItem T="UsageFilter?" Value="null">@UsageFilterLabel(null)</MudSelectItem>
+                @foreach (var filter in Enum.GetValues<UsageFilter>())
+                {
+                    <MudSelectItem T="UsageFilter?" Value="filter">@UsageFilterLabel(filter)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="ProductFinish?" @bind-Value="_finishFilter" Label="Finish" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined"
+                       ToStringFunc="@(finish => finish?.ToDisplayName() ?? "All finishes")">
+                <MudSelectItem T="ProductFinish?" Value="null">All finishes</MudSelectItem>
+                @foreach (var finish in Enum.GetValues<ProductFinish>())
+                {
+                    <MudSelectItem T="ProductFinish?" Value="finish">@finish.ToDisplayName()</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="ProductSort" @bind-Value="_sort" Label="Sort by" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="SortLabel">
+                @foreach (var sort in Enum.GetValues<ProductSort>())
+                {
+                    if (sort != ProductSort.Price || Collection.SeesPricesAndNotes)
+                    {
+                        <MudSelectItem T="ProductSort" Value="sort">@SortLabel(sort)</MudSelectItem>
+                    }
+                }
+            </MudSelect>
+            <MudSwitch T="bool" @bind-Value="_groupByCategory" Color="Color.Primary" Label="Group by category" />
+        </Filters>
+    </ItemToolbar>
+
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+    }
+
+    @if (_failed)
+    {
+        <LoadFailed Title="The products could not be loaded" OnRetry="LoadAsync" />
+    }
+    else if (products.Count == 0 && !_loading)
+    {
+        @if (_products.Count > 0)
+        {
+            <EmptyState Picture="theme/empty" Title="No products match your filters" Text="Try another search, or show everything again.">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterAltOff"
+                           OnClick="ClearFilters">
+                    Clear filters
+                </MudButton>
+            </EmptyState>
+        }
+        else
+        {
+            <EmptyState Picture="theme/empty" Title="No products here yet"
+                        Text="@(Collection.CanEdit ? "Scan the barcode of your favourite lipstick, or fill it in by hand." : null)" />
+        }
+    }
+    else if (_groupByCategory)
+    {
+        @foreach (var group in products.GroupBy(p => p.Category).OrderBy(g => g.Key))
+        {
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="item-group-title">@group.Key.ToDisplayName() <span class="item-group-count">@group.Count()</span></MudText>
+            <ProductCardGrid Products="group" OnOpen="OpenProductAsync" OnDelete="DeleteProductAsync" OnAcquire="AcquireProductAsync" />
+        }
+    }
+    else
+    {
+        <ProductCardGrid Products="products" OnOpen="OpenProductAsync" OnDelete="DeleteProductAsync" OnAcquire="AcquireProductAsync" />
+    }
+}

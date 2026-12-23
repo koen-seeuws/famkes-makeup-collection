@@ -1,0 +1,21 @@
+@typeparam TEnum where TEnum : struct, Enum
+
+@* A dropdown list with the values of an enum, and below it what the chosen one means. *@
+<MudSelect T="TEnum" Value="Value" ValueChanged="ValueChanged" Label="@Label" Variant="Variant.Outlined"
+           ToStringFunc="value => DisplayNames.Of(value)" HelperText="@DisplayNames.DescriptionOf(Value)">
+    @foreach (var value in Enum.GetValues<TEnum>())
+    {
+        <MudSelectItem T="TEnum" Value="value"><EnumOption TEnum="TEnum" Value="value" /></MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter]
+    public TEnum Value { get; set; }
+
+    [Parameter]
+    public EventCallback<TEnum> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Label { get; set; }
+}

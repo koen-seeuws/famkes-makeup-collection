@@ -1,0 +1,222 @@
+using FamkesMakeupCollection.Presentation.Contracts;
+using FamkesMakeupCollection.Tests.Playwright.Fakes;
+using FamkesMakeupCollection.Tests.Playwright.Infrastructure;
+using FamkesMakeupCollection.Tests.Playwright.Pages;
+
+namespace FamkesMakeupCollection.Tests.Playwright.Catalog;
+
+/// <summary>Filling in the product form by a barcode that is typed in.</summary>
+public sealed class BarcodeLookupTests(TestEnvironment environment) : PlaywrightTest(environment)
+{
+    [Fact]
+    public async Task LookUp_AndSave_KeepsEverythingInciApiKnows()
+    {
+        var user = await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeCatalog.LipstickBarcode);
+        await form.ExpectFilledInFromAsync("Velvet Kiss Lipstick");
+        await form.SaveAsync();
+
+        await App.ExpectMessageAsync("'Velvet Kiss Lipstick' added.");
+        (await user.GetProductAsync("Velvet Kiss Lipstick")).Should().BeEquivalentTo(new
+        {
+            Brand = "Bloomly",
+            Category = ProductCategory.Lips,
+            Type = "Lipstick",
+            Labels = new[] { "Vegan", "Cruelty-free" },
+            PeriodAfterOpeningMonths = 18,
+            Barcode = FakeCatalog.LipstickBarcode,
+            Status = CollectionStatus.Owned
+        });
+    }
+
+    /// <summary>The sun protection factor becomes one of the labels.</summary>
+    [Fact]
+    public async Task LookUp_AWellKnownBrandInAnotherSpelling_UsesTheUsualOne()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeCatalog.DayCreamBarcode);
+
+        await Expect(form.Field("Brand")).ToHaveValueAsync("L'Oréal Paris");
+        await Expect(form.Field("Category")).ToHaveValueAsync("Skincare");
+        await Expect(form.Field("Type")).ToHaveValueAsync("Day cream");
+        await Expect(form.Field("Period after opening (months)")).ToHaveValueAsync("6");
+        await Expect(form.Names("Labels")).ToHaveTextAsync(["Fragrance-free", "SPF 30"]);
+    }
+
+    [Fact]
+    public async Task LookUp_ByPressingEnter_FillsInTheFormWithoutSavingIt()
+    {
+        var user = await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookupField().FillAsync(FakeCatalog.LipstickBarcode);
+        await form.LookupField().PressAsync("Enter");
+
+        await form.ExpectFilledInFromAsync("Velvet Kiss Lipstick");
+        await Expect(form.Field("Name")).ToHaveValueAsync("Velvet Kiss Lipstick");
+        (await user.GetProductsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LookUp_WithSpacesAndDashes_LooksUpTheDigits()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(" 2 000000-000015 ");
+
+        await form.ExpectFilledInFromAsync("Velvet Kiss Lipstick");
+        await Expect(form.Field("Barcode")).ToHaveValueAsync(FakeCatalog.LipstickBarcode);
+    }
+
+    [Fact]
+    public async Task LookUp_OfWhatInciApiDoesNotTell_KeepsWhatWasFilledIn()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+        await form.FillAsync("Name", "Palette");
+        await form.FillAsync("Brand", "Bloomly");
+        await form.ChooseAsync("Category", "Eyes");
+        await form.FillAsync("Shade", "Sunset");
+
+        await form.LookUpAsync(FakeCatalog.MysteryBarcode);
+
+        await Expect(form.Field("Name")).ToHaveValueAsync("Mystery Palette");
+        await Expect(form.Field("Brand")).ToHaveValueAsync("Bloomly");
+        await Expect(form.Field("Category")).ToHaveValueAsync("Eyes");
+        await Expect(form.Field("Shade")).ToHaveValueAsync("Sunset");
+    }
+
+    [Fact]
+    public async Task LookUp_AnUnknownProduct_LetsTheUserFillItInByHand()
+    {
+        const string barcode = "2000000000114";
+        var user = await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(barcode);
+        await form.ExpectToTellAsync(
+            $"INCI API does not know barcode {barcode} yet, so fill it in by hand. The barcode is already in the form.");
+        await form.FillAsync("Name", "Velvet Lipstick");
+        await form.FillAsync("Brand", "Bloomly");
+        await form.ChooseAsync("Category", "Lips");
+        await form.SaveAsync();
+
+        (await user.GetProductAsync("Velvet Lipstick")).Barcode.Should().Be(barcode);
+    }
+
+    [Theory]
+    [InlineData("1234567")]
+    [InlineData("123456789012345")]
+    [InlineData("lipstick")]
+    public async Task LookUp_SomethingElseThanABarcode_SaysWhatIsNeeded(string text)
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(text);
+
+        await form.ExpectToTellAsync($"'{text}' is not a product barcode. Enter the 8 to 14 digits under the stripes.");
+        Environment.Catalog.Lookups.Should().NotContain(text);
+    }
+
+    [Fact]
+    public async Task LookUp_WithoutABarcode_IsNotPossible()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+        await Expect(form.LookUpButton()).ToBeDisabledAsync();
+
+        await form.LookupField().FillAsync(FakeCatalog.LipstickBarcode);
+        await Expect(form.LookUpButton()).ToBeEnabledAsync();
+
+        await form.LookupField().FillAsync("");
+        await Expect(form.LookUpButton()).ToBeDisabledAsync();
+    }
+
+    /// <summary>The form can still be filled in and saved.</summary>
+    [Theory]
+    [InlineData(FakeCatalog.FailingBarcode, "INCI API has a problem right now. Try again later. You can still enter products by hand.")]
+    [InlineData(FakeCatalog.TooManyBarcode, "This month's lookups on INCI API are used up. You can still enter products by hand.")]
+    public async Task LookUp_WhenInciApiDoesNotHelp_SaysWhyAndKeepsTheBarcode(string barcode, string explanation)
+    {
+        var user = await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(barcode);
+        await form.ExpectToTellAsync(explanation);
+        await Expect(form.SuggestButton()).ToHaveCountAsync(0);
+        await form.FillAsync("Name", "Velvet Lipstick");
+        await form.FillAsync("Brand", "Bloomly");
+        await form.ChooseAsync("Category", "Lips");
+        await form.SaveAsync();
+
+        (await user.GetProductAsync("Velvet Lipstick")).Barcode.Should().Be(barcode);
+    }
+
+    /// <summary>Only so many lookups can be done in a month.</summary>
+    [Fact]
+    public async Task LookUp_TheSameProductAgain_DoesNotAskInciApiTwice()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+        // Typing alone looks nothing up.
+        await form.LookupField().FillAsync(FakeCatalog.PerfumeBarcode);
+        await Expect(form.LookUpButton()).ToBeEnabledAsync();
+        Environment.Catalog.Lookups.Should().NotContain(FakeCatalog.PerfumeBarcode);
+        await form.LookUpButton().ClickAsync();
+        await form.ExpectFilledInFromAsync("Garden at Dusk");
+
+        await SignInAsync("Sofie");
+        form = await OpenFormAsync();
+        await form.LookUpAsync(FakeCatalog.PerfumeBarcode);
+        await form.ExpectFilledInFromAsync("Garden at Dusk");
+
+        Environment.Catalog.Lookups.Should().ContainSingle(barcode => barcode == FakeCatalog.PerfumeBarcode);
+    }
+
+    [Fact]
+    public async Task LookUp_ForTheWishlist_FillsInTheForm()
+    {
+        var user = await SignInAsync();
+        await App.OpenAsync("/wishlist");
+        await App.Button("Wish for a product").ClickAsync();
+        var form = App.Dialog("Add product to wishlist");
+
+        await form.LookUpAsync(FakeCatalog.LipstickBarcode);
+        await form.ExpectFilledInFromAsync("Velvet Kiss Lipstick");
+        await form.SaveAsync();
+
+        (await user.GetProductAsync("Velvet Kiss Lipstick")).Status.Should().Be(CollectionStatus.Wishlist);
+    }
+
+    [Fact]
+    public async Task LookUp_InABrowserWithoutCamera_WorksWithoutOfferingToScan()
+    {
+        await Page.AddInitScriptAsync("Object.defineProperty(navigator, 'mediaDevices', { value: undefined });");
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeCatalog.LipstickBarcode);
+
+        await form.ExpectFilledInFromAsync("Velvet Kiss Lipstick");
+        await Expect(form.Button("Scan barcode")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Form_TellsWhereTheProductsComeFrom()
+    {
+        await SignInAsync();
+
+        var form = await OpenFormAsync();
+
+        await Expect(form.Root.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Ingredient data powered by INCI API (inciapi.com)" }))
+            .ToHaveAttributeAsync("href", "https://inciapi.com");
+    }
+
+    private Task<DialogElement> OpenFormAsync() => App.OpenAddFormAsync("/products", "Add product");
+}

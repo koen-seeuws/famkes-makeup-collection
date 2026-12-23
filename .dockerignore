@@ -1,0 +1,22 @@
+# Only the sources the server image is built from.
+**/bin/
+**/obj/
+.git/
+.github/
+.idea/
+.vs/
+.vscode/
+.claude/
+Tests/
+deploy/
+**/.DS_Store
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+**/.env
+**/*.env
+/pictures/
+/theme/
+Dockerfile
+.dockerignore

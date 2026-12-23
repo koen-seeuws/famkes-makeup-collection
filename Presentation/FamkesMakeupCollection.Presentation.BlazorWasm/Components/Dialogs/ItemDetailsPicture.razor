@@ -1,0 +1,28 @@
+@inject IDialogService DialogService
+
+@* The picture at the top of an item's details: its thumbnail, from where the item's other pictures can be swiped through. *@
+@if (Pictures.All is { Count: > 1 } pictures)
+{
+    <PictureCarousel Pictures="pictures" ItemName="@ItemName" Class="item-details-thumbnail"
+                     Start="@pictures.TakeWhile(p => p.Key != Pictures.ShownKey).Count()"
+                     OnOpen="index => PictureDialog.ShowAsync(DialogService, ItemName, pictures, index)" />
+}
+else
+{
+    <ItemThumbnail Url="@Pictures.ThumbnailUrl" Icon="@Icon" Alt="@ItemName"
+                   Class="@($"item-details-thumbnail {(Pictures.ShownKey is null ? null : "own-picture")}")" />
+}
+
+@code {
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    /// <summary>The item's thumbnail URL.</summary>
+    [Parameter, EditorRequired] public string? WebUrl { get; set; }
+
+    /// <summary>Shown when the item has no (working) picture.</summary>
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+
+    protected override void OnParametersSet() => Pictures.WebUrl = WebUrl;
+}

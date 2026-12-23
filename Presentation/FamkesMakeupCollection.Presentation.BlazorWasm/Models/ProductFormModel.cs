@@ -1,0 +1,209 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FamkesMakeupCollection.Presentation.BlazorWasm.Models;
+
+/// <summary>Input for adding or editing a product (same rules as the domain).</summary>
+public sealed class ProductFormModel
+{
+    [Required(ErrorMessage = "Enter a name."), StringLength(CollectionItemLimits.MaxNameLength)]
+    public string Name { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Enter a brand."), StringLength(CollectionItemLimits.MaxShortTextLength)]
+    public string Brand { get; set; } = string.Empty;
+
+    /// <summary>What part of a routine it is for. Empty until one is chosen.</summary>
+    [Required(ErrorMessage = "Choose a category.")]
+    public ProductCategory? Category { get; set; }
+
+    [StringLength(CollectionItemLimits.MaxShortTextLength)]
+    public string? Type { get; set; }
+
+    [StringLength(CollectionItemLimits.MaxShortTextLength)]
+    public string? Line { get; set; }
+
+    [StringLength(CollectionItemLimits.MaxShortTextLength)]
+    public string? Shade { get; set; }
+
+    public ProductFinish? Finish { get; set; }
+
+    /// <summary>The limited edition or collaboration; empty for the regular range.</summary>
+    [StringLength(CollectionItemLimits.MaxShortTextLength)]
+    public string? Edition { get; set; }
+
+    public CollectionStatus Status { get; set; } = CollectionStatus.Owned;
+
+    [Range(1, CollectionItemLimits.MaxQuantity)]
+    public int Quantity { get; set; } = 1;
+
+    /// <summary>How much is in it, e.g. "3.5 g".</summary>
+    [StringLength(CollectionItemLimits.MaxShortTextLength)]
+    public string? Size { get; set; }
+
+    [RegularExpression(BarcodeInput.Pattern, ErrorMessage = "This is not a barcode. Enter the 8 to 14 digits under the stripes.")]
+    public string? Barcode { get; set; }
+
+    /// <summary>What it says about itself, e.g. "Vegan"; filled in by its barcode or typed in.</summary>
+    public List<string> Labels { get; set; } = [];
+
+    // ---- Use ----
+
+    /// <summary>How far it is through its life; empty when not tracked.</summary>
+    public UsageStatus? UsageStatus { get; set; }
+
+    /// <summary>When it was opened; only kept while the usage status says it was.</summary>
+    public DateTime? OpenedOn { get; set; }
+
+    /// <summary>The number in the open jar symbol.</summary>
+    [Range(1, CollectionItemLimits.MaxPeriodAfterOpeningMonths, ErrorMessage = "Enter between {1} and {2} months, or leave it empty.")]
+    public int? PeriodAfterOpeningMonths { get; set; }
+
+    /// <summary>The expiry date printed on it.</summary>
+    public DateTime? ExpiresOn { get; set; }
+
+    /// <summary>The day it is best used by, as far as the form tells now.</summary>
+    public DateOnly? UseBy => ShelfLife.UseBy(OpenedOnOrNull, PeriodAfterOpeningMonths, ExpiresOnOrNull);
+
+    // ---- Purchase ----
+
+    public DateTime? PurchaseDate { get; set; }
+
+    public decimal? PurchasePrice { get; set; }
+
+    /// <summary>Bought new, got as a gift or secondhand; empty when unknown.</summary>
+    public PurchaseOrigin? PurchaseOrigin { get; set; }
+
+    [StringLength(CollectionItemLimits.MaxNotesLength)]
+    public string? Notes { get; set; }
+
+    [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(CollectionItemLimits.MaxUrlLength)]
+    public string? ThumbnailUrl { get; set; }
+
+    /// <summary>Fills in what the catalog knows about a product, and leaves the rest as it is.</summary>
+    /// <param name="brands">The brands in the collection, whose spelling is kept.</param>
+    public void Prefill(FindProductByBarcodeResponse product, IEnumerable<string> brands)
+    {
+        Barcode = product.Barcode;
+        Name = product.Name;
+        if (!string.IsNullOrWhiteSpace(product.Brand))
+            Brand = KnownBrands.Normalize(brands, product.Brand);
+        Category = product.Category ?? Category;
+        if (!string.IsNullOrWhiteSpace(product.Type))
+            Type = product.Type;
+        if (product.Labels.Count > 0)
+            Labels = product.Labels.Take(CollectionItemLimits.MaxLabels).ToList();
+        PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths ?? PeriodAfterOpeningMonths;
+    }
+
+    public static ProductFormModel From(GetMyProductsResponse product) => new()
+    {
+        Name = product.Name,
+        Brand = product.Brand,
+        Category = product.Category,
+        Type = product.Type,
+        Line = product.Line,
+        Shade = product.Shade,
+        Finish = product.Finish,
+        Edition = product.Edition,
+        Status = product.Status,
+        Quantity = product.Quantity,
+        Size = product.Size,
+        Barcode = product.Barcode,
+        Labels = product.Labels.ToList(),
+        UsageStatus = product.UsageStatus,
+        OpenedOn = product.OpenedOn?.ToDateTime(TimeOnly.MinValue),
+        PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
+        ExpiresOn = product.ExpiresOn?.ToDateTime(TimeOnly.MinValue),
+        PurchaseDate = product.PurchaseDate?.ToDateTime(TimeOnly.MinValue),
+        PurchasePrice = product.PurchasePrice,
+        PurchaseOrigin = product.PurchaseOrigin,
+        Notes = product.Notes,
+        ThumbnailUrl = product.ThumbnailUrl
+    };
+
+    public AddProductRequest ToAddRequest() => new()
+    {
+        Name = Name,
+        Brand = Brand,
+        Category = CategoryOrOther,
+        Type = Type,
+        Line = Line,
+        Shade = Shade,
+        Finish = Finish,
+        Edition = Edition,
+        Status = Status,
+        Quantity = Quantity,
+        Size = Size,
+        Barcode = Barcode,
+        Labels = Labels,
+        UsageStatus = UsageStatusOrNull,
+        OpenedOn = OpenedOnOrNull,
+        PeriodAfterOpeningMonths = PeriodAfterOpeningMonths,
+        ExpiresOn = ExpiresOnOrNull,
+        PurchaseDate = PurchaseDateOrNull,
+        PurchasePrice = PurchasePriceOrNull,
+        PurchaseOrigin = PurchaseOriginOrNull,
+        Notes = Notes,
+        ThumbnailUrl = ThumbnailUrl
+    };
+
+    public UpdateProductRequest ToUpdateRequest() => new()
+    {
+        Name = Name,
+        Brand = Brand,
+        Category = CategoryOrOther,
+        Type = Type,
+        Line = Line,
+        Shade = Shade,
+        Finish = Finish,
+        Edition = Edition,
+        Status = Status,
+        Quantity = Quantity,
+        Size = Size,
+        Barcode = Barcode,
+        Labels = Labels,
+        UsageStatus = UsageStatusOrNull,
+        OpenedOn = OpenedOnOrNull,
+        PeriodAfterOpeningMonths = PeriodAfterOpeningMonths,
+        ExpiresOn = ExpiresOnOrNull,
+        PurchaseDate = PurchaseDateOrNull,
+        PurchasePrice = PurchasePriceOrNull,
+        PurchaseOrigin = PurchaseOriginOrNull,
+        Notes = Notes,
+        ThumbnailUrl = ThumbnailUrl
+    };
+
+    /// <summary>The form asks for a category before it can be saved.</summary>
+    private ProductCategory CategoryOrOther => Category ?? ProductCategory.Other;
+
+    // Wishlist items have not been bought yet, so how they are used and their purchase details are left out.
+
+    private bool IsOwned => Status == CollectionStatus.Owned;
+
+    /// <summary>What was filled in, but is left out when it is saved: a product on the wishlist can't have it.</summary>
+    public IReadOnlyList<string> Removed => IsOwned
+        ? []
+        : new (string Name, bool IsFilledIn)[]
+            {
+                ("price", PurchasePrice is not null),
+                ("purchase date", PurchaseDate is not null),
+                ("how you got it", PurchaseOrigin is not null),
+                ("usage status", UsageStatus is not null),
+                ("opening date", UsageStatus.HasBeenOpened() && OpenedOn is not null),
+                ("expiry date", ExpiresOn is not null)
+            }
+            .Where(detail => detail.IsFilledIn).Select(detail => detail.Name).ToList();
+
+    private UsageStatus? UsageStatusOrNull => IsOwned ? UsageStatus : null;
+
+    private DateOnly? OpenedOnOrNull => IsOwned && UsageStatus.HasBeenOpened() ? DateOrNull(OpenedOn) : null;
+
+    private DateOnly? ExpiresOnOrNull => IsOwned ? DateOrNull(ExpiresOn) : null;
+
+    private DateOnly? PurchaseDateOrNull => IsOwned ? DateOrNull(PurchaseDate) : null;
+
+    private decimal? PurchasePriceOrNull => IsOwned ? PurchasePrice : null;
+
+    private PurchaseOrigin? PurchaseOriginOrNull => IsOwned ? PurchaseOrigin : null;
+
+    private static DateOnly? DateOrNull(DateTime? date) => date is { } value ? DateOnly.FromDateTime(value) : null;
+}

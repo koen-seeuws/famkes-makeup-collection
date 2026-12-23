@@ -1,0 +1,55 @@
+using FamkesMakeupCollection.Application.Abstractions.Commands.CreateInvite;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetCurrentUser;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetInvites;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetUsers;
+using FamkesMakeupCollection.Presentation.Contracts.Account;
+using FamkesMakeupCollection.Presentation.Contracts.Invites;
+using FamkesMakeupCollection.Presentation.Contracts.Users;
+
+namespace FamkesMakeupCollection.Presentation.Server.Api.Mapping;
+
+/// <summary>Turns invite and account requests into commands, and their DTOs into responses.</summary>
+internal static class AccountMappings
+{
+    public static CreateInviteCommand ToCommand(this CreateInviteRequest request) => new()
+    {
+        Note = request.Note,
+        ValidFor = request.ValidFor
+    };
+
+    public static CreateInviteResponse ToResponse(this CreateInviteCommandReply invite) => new()
+    {
+        Token = invite.Token,
+        ExpiresAt = invite.ExpiresAt
+    };
+
+    public static GetInvitesResponse ToResponse(this GetInvitesQueryReply invite) => new()
+    {
+        Id = invite.Id,
+        Note = invite.Note,
+        GrantsAdmin = invite.GrantsAdmin,
+        CreatedBy = invite.CreatedBy,
+        CreatedAt = invite.CreatedAt,
+        ExpiresAt = invite.ExpiresAt,
+        Status = invite.Status.Map<Contracts.Invites.InviteStatus>(),
+        RedeemedBy = invite.RedeemedBy
+    };
+
+    public static GetUsersResponse ToResponse(this GetUsersQueryReply user) => new()
+    {
+        FirstName = user.FirstName,
+        LastName = user.LastName,
+        Email = user.Email,
+        IsAdmin = user.IsAdmin,
+        CreatedAt = user.CreatedAt
+    };
+
+    public static GetCurrentUserResponse ToResponse(this GetCurrentUserQueryReply user) => new()
+    {
+        UserId = user.UserId,
+        FirstName = user.FirstName,
+        LastName = user.LastName,
+        Email = user.Email,
+        IsAdmin = user.IsAdmin
+    };
+}

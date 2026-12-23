@@ -1,0 +1,153 @@
+@inject OpenCollection Collection
+
+@* A product's details, read-only, shown when opening it before choosing to edit.
+   Grouped like the product form, so everything that was filled in can be found again. *@
+<div class="item-details">
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Icon="@Category.ToIcon()" />
+    <div class="item-details-body">
+        <StatusChip Status="Model.Status" />
+
+        <MudGrid Spacing="2" Class="mt-1">
+            <FormSection Title="Product" Icon="@Icons.Material.Outlined.Palette" />
+            <DetailField Label="Brand">@Model.Brand</DetailField>
+            <DetailField Label="Category">
+                <span class="item-tag category">
+                    <MudIcon Icon="@Category.ToIcon()" Class="item-tag-icon" />
+                    @Category.ToDisplayName()
+                </span>
+            </DetailField>
+            @if (!string.IsNullOrWhiteSpace(Model.Type))
+            {
+                <DetailField Label="Type">@Model.Type</DetailField>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Line))
+            {
+                <DetailField Label="Line">@Model.Line</DetailField>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Shade))
+            {
+                <DetailField Label="Shade"><span class="item-tag shade" style="white-space: normal">@Model.Shade</span></DetailField>
+            }
+            @if (Model.Finish is { } finish)
+            {
+                <DetailField Label="Finish">
+                    <span class="item-tag finish" title="@finish.ToDescription()">
+                        <MudIcon Icon="@finish.ToIcon()" Class="item-tag-icon" />
+                        @finish.ToDisplayName()
+                    </span>
+                </DetailField>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Edition))
+            {
+                <DetailField Label="Edition">@Model.Edition</DetailField>
+            }
+
+            <FormSection Title="This one" Icon="@Icons.Material.Outlined.Sell" />
+            <DetailField Label="Quantity">@Model.Quantity</DetailField>
+            @if (!string.IsNullOrWhiteSpace(Model.Size))
+            {
+                <DetailField Label="Size">@Model.Size</DetailField>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Barcode))
+            {
+                <DetailField Label="Barcode">@Model.Barcode</DetailField>
+            }
+            @if (Model.Labels.Count > 0)
+            {
+                <DetailField Label="Labels" Wide="true">
+                    <div class="item-tags">
+                        @foreach (var label in Model.Labels)
+                        {
+                            <span class="item-tag label" style="white-space: normal">@label</span>
+                        }
+                    </div>
+                </DetailField>
+            }
+            @if (!Owned && Model.PeriodAfterOpeningMonths is not null)
+            {
+                <DetailField Label="Period after opening">@PeriodAfterOpening</DetailField>
+            }
+
+            @if (Owned)
+            {
+                <FormSection Title="Use" Icon="@Icons.Material.Outlined.EventAvailable" />
+                <DetailField Label="Usage status">
+                    @if (Model.UsageStatus is { } usageStatus)
+                    {
+                        <UsageStatusTag Status="usageStatus" />
+                    }
+                    else
+                    {
+                        <span>Not tracked</span>
+                    }
+                </DetailField>
+                @if (Model.UsageStatus.HasBeenOpened())
+                {
+                    <DetailField Label="Opened on">@DateOrUnknown(Model.OpenedOn)</DetailField>
+                }
+                @if (Model.PeriodAfterOpeningMonths is not null)
+                {
+                    <DetailField Label="Period after opening">@PeriodAfterOpening</DetailField>
+                }
+                @if (Model.ExpiresOn is not null)
+                {
+                    <DetailField Label="Expires on">@DateOrUnknown(Model.ExpiresOn)</DetailField>
+                }
+                @if (Model.UseBy is { } useBy)
+                {
+                    <DetailField Label="Best used by">
+                        <span class="mr-2">@DisplayNames.Date(useBy)</span>
+                        @if (!Model.UsageStatus.IsDone())
+                        {
+                            <UseByTag Date="useBy" ShowDate="false" />
+                        }
+                    </DetailField>
+                }
+
+                <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                <DetailField Label="Purchased">@DateOrUnknown(Model.PurchaseDate)</DetailField>
+                @if (Collection.SeesPricesAndNotes)
+                {
+                    <DetailField Label="@(Model.Quantity > 1 ? "Price paid (all together)" : "Price paid")">
+                        @(Model.PurchasePrice is not null ? DisplayNames.Money(Model.PurchasePrice) : "Unknown")
+                    </DetailField>
+                }
+                <DetailField Label="Origin">
+                    @if (Model.PurchaseOrigin is { } origin)
+                    {
+                        <PurchaseOriginTag Origin="origin" />
+                    }
+                    else
+                    {
+                        <span>Unknown</span>
+                    }
+                </DetailField>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <FormSection Title="Notes" Icon="@Icons.Material.Outlined.StickyNote2" />
+                <DetailField Wide="true"><span class="detail-notes">@Model.Notes</span></DetailField>
+            }
+
+            <ItemPictures Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" />
+        </MudGrid>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ProductFormModel Model { get; set; } = default!;
+
+    /// <summary>The product's pictures, to look at them.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
+
+    private bool Owned => Model.Status == CollectionStatus.Owned;
+
+    /// <summary>A saved product always has one.</summary>
+    private ProductCategory Category => Model.Category ?? ProductCategory.Other;
+
+    private string PeriodAfterOpening => DisplayNames.Count(Model.PeriodAfterOpeningMonths ?? 0, "month");
+
+    private static string DateOrUnknown(DateTime? date) =>
+        date is { } known ? DisplayNames.Date(DateOnly.FromDateTime(known)) : "Unknown";
+}

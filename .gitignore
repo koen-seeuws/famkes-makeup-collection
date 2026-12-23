@@ -559,7 +559,21 @@ FodyWeavers.xsd
 
 # End of https://www.toptal.com/developers/gitignore/api/macos,dotnetcore,visualstudio,visualstudiocode,rider,windows
 
-# Local SQLite database
+# Local SQLite database (development)
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
+
+# Secrets and settings of a server (see deploy/docker-compose.yml)
+.env
+*.env
+
+# Own pictures of products and tools (development, see PictureStorage in appsettings.json)
+/pictures/
+
+# Own pictures for the look of the app (development, see Theme in appsettings.json): this repository is public
+/theme/
+
+# Rider / IntelliJ project files
+.idea/

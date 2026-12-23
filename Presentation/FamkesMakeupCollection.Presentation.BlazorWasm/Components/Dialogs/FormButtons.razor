@@ -1,0 +1,22 @@
+@* The buttons below a form in a dialog. *@
+<MudButton Disabled="IsSaving" OnClick="OnCancel">Cancel</MudButton>
+<MudButton ButtonType="ButtonType.Submit" form="@FormId" Variant="Variant.Filled" Color="Color.Primary" Disabled="IsSaving">
+    @if (IsSaving)
+    {
+        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+        <text>Saving...</text>
+    }
+    else
+    {
+        <text>Save</text>
+    }
+</MudButton>
+
+@code {
+    /// <summary>The id of the form to submit, as the buttons are outside of it.</summary>
+    [Parameter, EditorRequired] public string FormId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public bool IsSaving { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
+}

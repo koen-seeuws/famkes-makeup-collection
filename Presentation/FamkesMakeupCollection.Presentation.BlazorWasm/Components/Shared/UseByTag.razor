@@ -1,0 +1,22 @@
+@* Tells that a product is past its best, or almost. Not shown while it still keeps longer than that. *@
+@if (ShelfLife.IsPast(Date))
+{
+    <span class="item-tag use-by past" title="@($"Best used by {DisplayNames.Date(Date)}")">
+        <MudIcon Icon="@Icons.Material.Outlined.EventBusy" Class="item-tag-icon" />
+        Past its best
+    </span>
+}
+else if (ShelfLife.IsSoonOrPast(Date))
+{
+    <span class="item-tag use-by soon">
+        <MudIcon Icon="@Icons.Material.Outlined.HourglassBottom" Class="item-tag-icon" />
+        @(ShowDate ? $"Use by {DisplayNames.Date(Date)}" : "Use it soon")
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+
+    /// <summary>Off where the date is already next to it.</summary>
+    [Parameter] public bool ShowDate { get; set; } = true;
+}

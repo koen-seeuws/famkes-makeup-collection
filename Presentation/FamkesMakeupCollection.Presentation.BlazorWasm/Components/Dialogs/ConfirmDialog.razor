@@ -1,0 +1,30 @@
+@* Asks whether something that can't be undone should really happen. *@
+<MudDialog DefaultFocus="DefaultFocus.FirstChild">
+    <DialogContent>
+        <MudText>@Text</MudText>
+    </DialogContent>
+    <DialogActions>
+        @* First, so it has the focus: pressing Enter too soon does no harm. *@
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="() => MudDialog.Close()">@YesText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>What the button does, e.g. "Delete".</summary>
+    [Parameter, EditorRequired] public string YesText { get; set; } = string.Empty;
+
+    /// <returns>Whether the user wants it to happen.</returns>
+    public static async Task<bool> AskAsync(IDialogService dialogs, string title, string text, string yesText)
+    {
+        var parameters = new DialogParameters<ConfirmDialog> { { d => d.Text, text }, { d => d.YesText, yesText } };
+        var dialog = await dialogs.ShowAsync<ConfirmDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, CloseOnEscapeKey = true });
+
+        return await dialog.Result is { Canceled: false };
+    }
+}

@@ -1,0 +1,144 @@
+using FamkesMakeupCollection.Presentation.Contracts;
+using FamkesMakeupCollection.Tests.Playwright.Infrastructure;
+
+namespace FamkesMakeupCollection.Tests.Playwright.Products;
+
+/// <summary>The read-only details, which leave out what is not known or does not apply, e.g. the purchase of a wished product.</summary>
+public sealed class ProductDetailsTests(TestEnvironment environment) : PlaywrightTest(environment)
+{
+    [Fact]
+    public async Task Details_OfAnOwnedProduct_ShowWhatWasFilledIn()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with
+        {
+            Type = "Lipstick",
+            Line = "Velvet",
+            Shade = "04 Rosewood",
+            Finish = ProductFinish.Matte,
+            Edition = "Holiday 2026",
+            Size = "3.5 g",
+            Barcode = "2000000000220",
+            Labels = ["Vegan", "Waterproof"],
+            UsageStatus = UsageStatus.InUse,
+            OpenedOn = new DateOnly(2024, 4, 9),
+            PeriodAfterOpeningMonths = 12,
+            ExpiresOn = new DateOnly(2026, 3, 9),
+            PurchaseDate = new DateOnly(2024, 3, 9),
+            PurchasePrice = 39.95m,
+            PurchaseOrigin = PurchaseOrigin.Gift,
+            Notes = "From the flea market."
+        });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Status).ToHaveTextAsync("Owned");
+        foreach (var (label, value) in new Dictionary<string, string>
+                 {
+                     ["Brand"] = "Bloomly",
+                     ["Category"] = "Lips",
+                     ["Type"] = "Lipstick",
+                     ["Line"] = "Velvet",
+                     ["Shade"] = "04 Rosewood",
+                     ["Finish"] = "Matte",
+                     ["Edition"] = "Holiday 2026",
+                     ["Quantity"] = "1",
+                     ["Size"] = "3.5 g",
+                     ["Barcode"] = "2000000000220",
+                     ["Usage status"] = "In use",
+                     ["Opened on"] = "09/04/2024",
+                     ["Period after opening"] = "12 months",
+                     ["Expires on"] = "09/03/2026",
+                     ["Purchased"] = "09/03/2024",
+                     ["Price paid"] = "39,95 €",
+                     ["Origin"] = "Gift"
+                 })
+            await Expect(details.Detail(label)).ToHaveTextAsync(value);
+        await Expect(details.Detail("Labels").Locator(".item-tag")).ToHaveTextAsync(["Vegan", "Waterproof"]);
+        await Expect(details.Detail("Best used by")).ToContainTextAsync("09/04/2025");
+        await Expect(details.Detail("Best used by")).ToContainTextAsync("Past its best");
+        await Expect(details.Root.GetByText("From the flea market.")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Details_OfAPlainProduct_LeaveOutWhatIsNotKnown()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Usage status")).ToHaveTextAsync("Not tracked");
+        foreach (var label in new[] { "Purchased", "Price paid", "Origin" })
+            await Expect(details.Detail(label)).ToHaveTextAsync("Unknown");
+        await ExpectWithoutAsync(details.Detail, "Type", "Line", "Shade", "Finish", "Edition", "Size", "Barcode", "Labels",
+            "Opened on", "Period after opening", "Expires on", "Best used by");
+    }
+
+    [Fact]
+    public async Task Details_OfSeveralProducts_ShowThePriceOfAllTogether()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Quantity = 3, PurchasePrice = 45 });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Quantity")).ToHaveTextAsync("3");
+        await Expect(details.Detail("Price paid (all together)")).ToHaveTextAsync("45,00 €");
+    }
+
+    [Fact]
+    public async Task Details_OfAWishedProduct_SayNothingAboutUsingOrBuyingIt()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Status = CollectionStatus.Wishlist, PeriodAfterOpeningMonths = 1 });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Status).ToHaveTextAsync("Wishlist");
+        await Expect(details.Detail("Period after opening")).ToHaveTextAsync("1 month");
+        await ExpectWithoutAsync(details.Detail, "Usage status", "Opened on", "Expires on", "Best used by", "Purchased", "Price paid", "Origin");
+    }
+
+    [Fact]
+    public async Task Details_OfAFinishedProduct_NoLongerWarnThatItIsPastItsBest()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with
+        {
+            UsageStatus = UsageStatus.Finished,
+            ExpiresOn = new DateOnly(2024, 3, 9)
+        });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Usage status")).ToHaveTextAsync("Finished");
+        await Expect(details.Detail("Opened on")).ToHaveTextAsync("Unknown");
+        await Expect(details.Detail("Best used by")).ToHaveTextAsync("09/03/2024");
+    }
+
+    [Fact]
+    public async Task Details_OfAProductToUseSoon_SaySo()
+    {
+        var useBy = DateOnly.FromDateTime(DateTime.Today).AddDays(20);
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { ExpiresOn = useBy });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Best used by")).ToContainTextAsync($"{useBy:dd/MM/yyyy}");
+        await Expect(details.Detail("Best used by")).ToContainTextAsync("Use it soon");
+    }
+
+    private static async Task ExpectWithoutAsync(Func<string, ILocator> detail, params string[] labels)
+    {
+        foreach (var label in labels)
+            await Expect(detail(label)).ToHaveCountAsync(0);
+    }
+}

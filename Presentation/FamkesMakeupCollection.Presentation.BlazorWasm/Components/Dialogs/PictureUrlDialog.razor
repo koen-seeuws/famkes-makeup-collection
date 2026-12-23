@@ -1,0 +1,68 @@
+@inject PicturesApiService PicturesApi
+@inject ILogger<PictureUrlDialog> Logger
+@implements IDisposable
+
+@* Asks for the URL of a picture on another website, and closes with that picture once it is downloaded. *@
+<form novalidate @onsubmit="DownloadAsync" @onsubmit:preventDefault>
+    <MudDialog>
+        <DialogContent>
+            <MudTextField @bind-Value="_url" Label="URL of the picture" Variant="Variant.Outlined" InputType="InputType.Url"
+                          Placeholder="https://..." Immediate="true" AutoFocus="true" Disabled="_downloading"
+                          Error="_error is not null" ErrorText="@_error"
+                          HelperText="A copy is added, so it stays when the website removes it." />
+            @if (_downloading)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+            }
+        </DialogContent>
+        <DialogActions>
+            <MudButton OnClick="() => MudDialog.Cancel()">Cancel</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       Disabled="_downloading || string.IsNullOrWhiteSpace(_url)">Add</MudButton>
+        </DialogActions>
+    </MudDialog>
+</form>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private readonly CancellationTokenSource _closed = new();
+    private string? _url;
+    private string? _error;
+    private bool _downloading;
+
+    private async Task DownloadAsync()
+    {
+        if (_downloading || string.IsNullOrWhiteSpace(_url))
+            return;
+
+        _downloading = true;
+        _error = null;
+        try
+        {
+            MudDialog.Close(DialogResult.Ok(await PicturesApi.DownloadPictureAsync(_url.Trim(), _closed.Token)));
+        }
+        catch (OperationCanceledException) when (_closed.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (ex is not ArgumentException)
+                Logger.LogError(ex, "Could not get a picture from a URL.");
+
+            // Stays open, so the URL can be corrected.
+            _error = ex is ArgumentException ? ex.Message : $"Something went wrong: {ex.Message}";
+        }
+        finally
+        {
+            _downloading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _closed.Cancel();
+        _closed.Dispose();
+    }
+}

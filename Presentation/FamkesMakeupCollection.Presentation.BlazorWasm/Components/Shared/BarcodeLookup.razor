@@ -1,0 +1,276 @@
+@inject IJSRuntime JS
+@inject ProductsApiService ProductsApi
+@inject ILogger<BarcodeLookup> Logger
+@implements IAsyncDisposable
+
+@* Finds a product in the catalog (INCI API) by its barcode, typed or scanned, to fill in the product form. Lives outside
+   that form, so pressing Enter here looks the barcode up instead of saving. The catalog allows a limited number of
+   lookups a month: it is only asked when the user wants to. *@
+<div class="mb-4">
+    @* Field and buttons side by side; on narrow screens the buttons drop below the field so it gets the full width. *@
+    <div class="catalog-lookup-bar">
+        <MudTextField T="string" @bind-Value="_text" Label="Fill in by barcode" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Immediate="true" OnKeyDown="OnKeyDownAsync" Clearable="true" MaxLength="30"
+                      InputMode="InputMode.numeric" autocomplete="off" Placeholder="The digits under the stripes"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.ManageSearch"
+                      Class="catalog-lookup-field" />
+        <div class="catalog-lookup-buttons">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LookUpAsync"
+                       Disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" Class="catalog-lookup-action search">
+                Look up
+            </MudButton>
+            @if (_canScan)
+            {
+                <MudTooltip Text="Scan the barcode with your camera">
+                    <MudIconButton Icon="@Icons.Material.Filled.QrCodeScanner" Variant="Variant.Outlined" Color="Color.Primary"
+                                   aria-label="Scan barcode" OnClick="ToggleScanner" Disabled="_busy" Class="catalog-lookup-action square" />
+                </MudTooltip>
+            }
+        </div>
+    </div>
+
+    @if (_scanning)
+    {
+        <BarcodeScanner OnScanned="OnScannedAsync" OnClose="() => _scanning = false" />
+    }
+
+    @if (_busy)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+    }
+
+    <div aria-live="polite">
+        @if (_message is { } message)
+        {
+            <MudAlert Severity="message.Severity" Dense="true" Class="mt-2">@message.Text</MudAlert>
+        }
+
+        @if (_unknownBarcode is not null)
+        {
+            <MudAlert Severity="Severity.Normal" Variant="Variant.Outlined" Dense="true" Class="mt-2 catalog-suggestion" Icon="@Icons.Material.Filled.QrCode">
+                @if (_suggestion is { } suggestion)
+                {
+                    <MudText Typo="Typo.body2" Color="@(suggestion.Sent ? Color.Success : Color.Warning)">@suggestion.Text</MudText>
+                }
+                @if (_suggestion is not { Sent: true })
+                {
+                    @if (CanSuggest)
+                    {
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+                            <MudText Typo="Typo.body2" Class="flex-grow-1">
+                                Want others to find it too? This sends the barcode, the name and the brand to INCI API, nothing else.
+                            </MudText>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Disabled="_suggesting"
+                                       StartIcon="@Icons.Material.Filled.CloudUpload" OnClick="SuggestAsync">
+                                Suggest to INCI API
+                            </MudButton>
+                            @if (_suggesting)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+                            }
+                        </MudStack>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2">
+                            Once you have filled in the name and the brand, you can suggest the product to INCI API here.
+                        </MudText>
+                    }
+                }
+            </MudAlert>
+        }
+    </div>
+
+    <div class="catalog-attribution">
+        <MudLink Href="https://inciapi.com" Target="_blank" rel="noopener" Typo="Typo.caption">Ingredient data powered by INCI API (inciapi.com)</MudLink>
+    </div>
+    <MudDivider Class="mt-4" />
+</div>
+
+@code {
+    /// <summary>The barcode in the form. Empty when unknown.</summary>
+    [Parameter]
+    public string? Barcode { get; set; }
+
+    /// <summary>Raised with the digits of a barcode that is looked up, whether the catalog knows it or not.</summary>
+    [Parameter]
+    public EventCallback<string?> BarcodeChanged { get; set; }
+
+    /// <summary>The name in the form, to suggest the product when the catalog doesn't know its barcode.</summary>
+    [Parameter]
+    public string? Name { get; set; }
+
+    /// <summary>The brand in the form, see <see cref="Name"/>.</summary>
+    [Parameter]
+    public string? Brand { get; set; }
+
+    /// <summary>Raised with the product the barcode belongs to: prefill the form from it.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<FindProductByBarcodeResponse> OnFound { get; set; }
+
+    private string? _text;
+    private bool _busy;
+    private (Severity Severity, string Text)? _message;
+    private readonly CancellationTokenSource _closed = new();
+
+    private IJSObjectReference? _scannerModule;
+    private bool _canScan;
+    private bool _scanning;
+
+    protected override void OnInitialized() => _text = Barcode;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            _scannerModule = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Shared/BarcodeScanner.razor.js"]);
+            _canScan = await _scannerModule.InvokeAsync<bool>("isSupported");
+            StateHasChanged();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // The barcode can still be typed in.
+            Logger.LogWarning(ex, "It could not be found out whether there is a camera.");
+        }
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+            await LookUpAsync();
+    }
+
+    private void ToggleScanner()
+    {
+        _scanning = !_scanning;
+        Forget();
+    }
+
+    private async Task OnScannedAsync(string scanned)
+    {
+        _scanning = false;
+        _text = scanned;
+        await LookUpAsync();
+    }
+
+    private async Task LookUpAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_text))
+            return;
+
+        _scanning = false;
+        Forget();
+        if (!BarcodeInput.TryNormalize(_text, out var barcode))
+        {
+            _message = (Severity.Warning, $"'{_text.Trim()}' is not a product barcode. Enter the 8 to 14 digits under the stripes.");
+            return;
+        }
+
+        _busy = true;
+        _text = barcode;
+        try
+        {
+            // Kept in the form, also when the catalog can't tell anything about it.
+            await BarcodeChanged.InvokeAsync(barcode);
+
+            if (await ProductsApi.FindProductByBarcodeAsync(barcode, _closed.Token) is not { } product)
+            {
+                _unknownBarcode = barcode;
+                _message = (Severity.Info, $"INCI API does not know barcode {barcode} yet, so fill it in by hand. The barcode is already in the form.");
+                return;
+            }
+
+            await OnFound.InvokeAsync(product);
+            _message = (Severity.Success, $"Filled in from '{product.Name}'. You can still change anything below.");
+        }
+        catch (Exception ex) when (ex is ServiceUnavailableException or ArgumentException)
+        {
+            _message = (Severity.Warning, ex.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            // The dialog closed.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The barcode lookup failed.");
+            _message = (Severity.Error, $"The lookup failed: {ex.Message}");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ---- Suggesting a product the catalog doesn't know ----
+
+    /// <summary>The barcode that was looked up last, when the catalog doesn't know it.</summary>
+    private string? _unknownBarcode;
+
+    private bool _suggesting;
+
+    /// <summary>How suggesting the product went.</summary>
+    private (bool Sent, string Text)? _suggestion;
+
+    private bool CanSuggest => !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(Brand);
+
+    private async Task SuggestAsync()
+    {
+        if (_suggesting || !CanSuggest || _unknownBarcode is not { } barcode)
+            return;
+
+        _suggesting = true;
+        _suggestion = null;
+        try
+        {
+            await ProductsApi.SubmitProductBarcodeAsync(new SubmitProductBarcodeRequest
+            {
+                Barcode = barcode, Name = Name!.Trim(), Brand = Brand!.Trim()
+            }, _closed.Token);
+            _suggestion = (true, "Thank you! INCI API checks it first, so it can take a while before it is found.");
+        }
+        catch (Exception ex) when (ex is ServiceUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            _suggestion = (false, ex.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            // The dialog closed.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A product could not be suggested.");
+            _suggestion = (false, $"Something went wrong: {ex.Message}");
+        }
+        finally
+        {
+            _suggesting = false;
+        }
+    }
+
+    /// <summary>Clears what is shown about the previous lookup.</summary>
+    private void Forget()
+    {
+        _message = null;
+        _unknownBarcode = null;
+        _suggestion = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _closed.CancelAsync();
+        _closed.Dispose();
+        try
+        {
+            if (_scannerModule is not null)
+                await _scannerModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and the module with it.
+        }
+    }
+}

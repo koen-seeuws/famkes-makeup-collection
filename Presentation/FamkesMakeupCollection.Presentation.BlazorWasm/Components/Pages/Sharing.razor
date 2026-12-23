@@ -1,0 +1,120 @@
+@page "/sharing"
+
+<PageTitle>Sharing · Famke's Makeup Collection</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Sharing</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="5">
+        <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="share">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Share your collection</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                With somebody who has an account here. They don't get an email: your collection is there the next time
+                they open the app.
+            </MudText>
+            <EditForm Model="_form" OnValidSubmit="ShareAsync">
+                <DataAnnotationsValidator />
+                <InvalidFieldFocus />
+                @* The helper text keeps room for what is wrong: otherwise the button moves away while it is being clicked. *@
+                <MudTextField @bind-Value="_form.Email" For="() => _form.Email" Label="Their email address" InputType="InputType.Email"
+                              Variant="Variant.Outlined" autocomplete="off" HelperText="The one they sign in with" Class="mb-3" />
+                <MudSelect T="CollectionRole" @bind-Value="_form.Role" Label="They can" Variant="Variant.Outlined"
+                           ToStringFunc="role => role.ToDisplayName()" HelperText="@_form.Role.ToDescription()" Class="mb-3">
+                    @foreach (var role in Roles)
+                    {
+                        <MudSelectItem T="CollectionRole" Value="role">@role.ToDisplayName()</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.PersonAdd" Disabled="_busy">
+                    Share
+                </MudButton>
+            </EditForm>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="7">
+        <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="members">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Who can see your collection</MudText>
+            @if (_members is null)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+            else if (_members.Count == 0)
+            {
+                <MudText Typo="Typo.body2">Only you.</MudText>
+            }
+            else
+            {
+                <div class="members">
+                    @foreach (var member in _members)
+                    {
+                        <div @key="member.UserId" class="member">
+                            <div class="member-name">
+                                @NameOf(member)
+                                @if (member.Email is not null && member.Email != member.Name)
+                                {
+                                    <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@member.Email</MudText>
+                                }
+                            </div>
+                            <div class="member-role">
+                                <MudSelect T="CollectionRole" Value="member.Role" ValueChanged="role => ChangeRoleAsync(member, role)"
+                                           Label="They can" Margin="Margin.Dense" Variant="Variant.Outlined" Dense="true" Disabled="_busy"
+                                           ToStringFunc="role => role.ToDisplayName()"
+                                           aria-label="@($"What {NameOf(member)} can do")">
+                                    @foreach (var role in Roles)
+                                    {
+                                        <MudSelectItem T="CollectionRole" Value="role">@role.ToDisplayName()</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </div>
+                            <MudTooltip Text="Stop sharing">
+                                <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Size="Size.Small" Color="Color.Error"
+                                               Disabled="_busy" OnClick="() => StopSharingAsync(member)"
+                                               aria-label="@($"Stop sharing with {NameOf(member)}")" />
+                            </MudTooltip>
+                        </div>
+                    }
+                </div>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Elevation="1" Class="pa-4" id="shared-with-me">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Shared with you</MudText>
+            @if (SharedWithMe.Count == 0)
+            {
+                <MudText Typo="Typo.body2">Nobody shares their collection with you yet.</MudText>
+            }
+            else
+            {
+                <MudSimpleTable Dense="true" Hover="true" Elevation="0">
+                    <thead>
+                        <tr>
+                            <th>Collection of</th>
+                            <th>You can</th>
+                            <th aria-label="Actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var collection in SharedWithMe)
+                        {
+                            <tr @key="collection.Key">
+                                <td><MudLink Href="@OpenCollection.Link("/", collection.Key)">@collection.OwnerName</MudLink></td>
+                                <td>@collection.Role.ToDisplayName()</td>
+                                <td style="text-align: right">
+                                    <MudTooltip Text="Leave">
+                                        <MudIconButton Icon="@Icons.Material.Filled.ExitToApp" Size="Size.Small" Color="Color.Error"
+                                                       Disabled="_busy" OnClick="() => LeaveAsync(collection)"
+                                                       aria-label="@($"Leave the collection of {collection.OwnerName}")" />
+                                    </MudTooltip>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>

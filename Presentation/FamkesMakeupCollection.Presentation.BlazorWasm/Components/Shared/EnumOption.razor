@@ -1,0 +1,15 @@
+@typeparam TEnum where TEnum : struct, Enum
+
+@* One of the options in a dropdown list, with its icon. *@
+<MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+    @if (DisplayNames.IconOf(Value) is { } icon)
+    {
+        <MudIcon Icon="@icon" Size="Size.Small" />
+    }
+    <span>@DisplayNames.Of(Value)</span>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired]
+    public TEnum Value { get; set; }
+}

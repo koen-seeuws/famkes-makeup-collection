@@ -1,0 +1,80 @@
+@using System.Globalization
+@using System.Linq.Expressions
+@implements IDisposable
+
+@* What was paid for an item. A comma and a point both do for the decimals, whatever the app's culture. The form can't be
+   saved as long as the text is no price; it stays, to correct it. *@
+<MudTextField T="string" Value="_text" ValueChanged="ReadAsync" Label="Price paid" Variant="Variant.Outlined"
+              InputMode="@(InputMode.@decimal)" MaxLength="20" autocomplete="off" Adornment="Adornment.Start"
+              AdornmentText="@CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol" HelperText="@HelperText"
+              Error="@(_error is not null)" ErrorText="@_error" />
+
+@code {
+    [CascadingParameter]
+    private EditContext Form { get; set; } = default!;
+
+    [Parameter]
+    public decimal? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<decimal?> ValueChanged { get; set; }
+
+    /// <summary>The property of the form.</summary>
+    [Parameter, EditorRequired]
+    public Expression<Func<decimal?>> For { get; set; } = default!;
+
+    [Parameter]
+    public string? HelperText { get; set; }
+
+    private string? _text;
+    private string? _error;
+
+    /// <summary>The price the text stands for.</summary>
+    private decimal? _price;
+
+    private ValidationMessageStore _messages = default!;
+
+    protected override void OnInitialized() => _messages = new ValidationMessageStore(Form);
+
+    protected override void OnParametersSet()
+    {
+        if (Value == _price)
+            return;
+
+        _price = Value;
+        _text = PriceText.Format(Value);
+        Show(error: null);
+    }
+
+    private async Task ReadAsync(string? text)
+    {
+        _text = text;
+        if (!PriceText.TryParse(text, out var price))
+        {
+            Show($"Enter an amount, e.g. {PriceText.Format(22.95m)}.");
+            return;
+        }
+
+        if (price > CollectionItemLimits.MaxPrice)
+        {
+            Show($"Enter an amount up to {CollectionItemLimits.MaxPrice.ToString("N0", CultureInfo.CurrentCulture)}.");
+            return;
+        }
+
+        _price = price;
+        _text = PriceText.Format(price);
+        Show(error: null);
+        await ValueChanged.InvokeAsync(price);
+    }
+
+    private void Show(string? error)
+    {
+        _error = error;
+        _messages.Clear();
+        if (error is not null)
+            _messages.Add(FieldIdentifier.Create(For), error);
+    }
+
+    // Without the field, what is wrong with it no longer matters.
+    public void Dispose() => _messages.Clear();
+}
