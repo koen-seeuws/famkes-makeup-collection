@@ -11,6 +11,7 @@ using FamkesMakeupCollection.Infrastructure.Identity;
 using FamkesMakeupCollection.Presentation.Contracts;
 using FamkesMakeupCollection.Presentation.Contracts.Collection;
 using FamkesMakeupCollection.Presentation.Contracts.Invites;
+using FamkesMakeupCollection.Presentation.Contracts.Labels;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
 using FamkesMakeupCollection.Presentation.Contracts.Tools;
@@ -71,6 +72,17 @@ public sealed class TestUser : IDisposable
 
     public Task AddAsync(AddToolRequest tool, params IEnumerable<byte[]> pictures) => PostItemAsync("api/tools", tool, pictures);
 
+    /// <summary>Adds labels to the user's own collection.</summary>
+    /// <returns>Their keys, in the same order.</returns>
+    public async Task<IReadOnlyList<Guid>> AddLabelsAsync(params string[] names)
+    {
+        foreach (var name in names)
+            await SendAsync(HttpMethod.Post, "api/labels", JsonContent.Create(new AddLabelRequest { Name = name }, options: JsonOptions));
+
+        var labels = await GetLabelsAsync();
+        return names.Select(name => labels.Single(label => label.Name == name).Key).ToList();
+    }
+
     public Task ShareWithAsync(TestUser other, CollectionRole role) =>
         SendAsync(HttpMethod.Post, "api/collection/members",
             JsonContent.Create(new ShareCollectionRequest { Email = other.Email, Role = role }, options: JsonOptions));
@@ -89,6 +101,8 @@ public sealed class TestUser : IDisposable
     public async Task<GetMyProductsResponse> GetProductAsync(string name) => (await GetProductsAsync()).Single(p => p.Name == name);
 
     public Task<IReadOnlyList<GetMyProductsResponse>> GetProductsAsync() => GetAsync<IReadOnlyList<GetMyProductsResponse>>("api/products");
+
+    public Task<IReadOnlyList<GetMyLabelsResponse>> GetLabelsAsync() => GetAsync<IReadOnlyList<GetMyLabelsResponse>>("api/labels");
 
     public async Task<GetMyToolsResponse> GetToolAsync(string name) =>
         (await GetAsync<IReadOnlyList<GetMyToolsResponse>>("api/tools")).Single(t => t.Name == name);

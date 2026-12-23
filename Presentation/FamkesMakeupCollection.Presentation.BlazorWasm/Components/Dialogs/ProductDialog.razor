@@ -5,7 +5,7 @@
     <DialogContent>
         @if (!IsEditing)
         {
-            <ProductDetails Model="Model" Pictures="Pictures" />
+            <ProductDetails Model="Model" Pictures="Pictures" Labels="Labels ?? []" />
         }
         else
         {
@@ -86,8 +86,8 @@
                                           MaxLength="30" InputMode="InputMode.numeric" />
                         </MudItem>
                         <MudItem xs="12">
-                            <NameListField Label="Labels" @bind-Values="Model.Labels" Suggestions="KnownLabels.All"
-                                           MaxCount="CollectionItemLimits.MaxLabels" HelperText="What it says about itself, e.g. Vegan or SPF 30" />
+                            <LabelSelect Label="Labels" @bind-Values="Model.LabelKeys" Options="(Labels ?? []).Select(label => (label.Key, label.Name)).ToList()"
+                                         MaxCount="CollectionItemLimits.MaxLabels" HelperText="@LabelsHelp" />
                         </MudItem>
 
                         @if (Model.Status == CollectionStatus.Owned)
@@ -175,6 +175,10 @@
     [Parameter]
     public IReadOnlyList<string> Brands { get; set; } = [];
 
+    /// <summary>The labels of the collection, to choose from. Empty when they could not be loaded.</summary>
+    [Parameter]
+    public IReadOnlyList<GetMyLabelsResponse>? Labels { get; set; }
+
     /// <summary>The product's pictures: its details show them, its form also changes them.</summary>
     [Parameter, EditorRequired]
     public ItemPicturesModel Pictures { get; set; } = default!;
@@ -192,6 +196,14 @@
         _savedBrand = Pictures.IsNew ? null : Model.Brand;
     }
 
+    private string? LabelsHelp => (Labels?.Count, Collection.IsOwn) switch
+    {
+        (null, _) => "The labels could not be loaded.",
+        (0, true) => "You have no labels yet. Add them on the page Labels.",
+        (0, false) => $"{Collection.OwnerName} has no labels yet.",
+        _ => null
+    };
+
     private Task<IEnumerable<string>> SearchBrandsAsync(string? search, CancellationToken _) =>
         Task.FromResult(KnownBrands.Suggest(Brands, search));
 
@@ -207,7 +219,7 @@
 
     private void Prefill(CatalogProduct product)
     {
-        Model.Prefill(product, Brands);
+        Model.Prefill(product, Brands, Labels ?? []);
         CheckAgain(nameof(Model.Name), nameof(Model.Brand), nameof(Model.Category), nameof(Model.Barcode));
     }
 

@@ -78,6 +78,25 @@ public sealed class EditorTests(TestEnvironment environment) : SharingTest(envir
     }
 
     [Fact]
+    public async Task Editor_ChoosesFromTheLabelsOfTheOwner()
+    {
+        var (owner, editor) = await SignInAsMemberAsync(CollectionRole.Editor);
+        await owner.AddLabelsAsync("Vegan");
+        await editor.AddLabelsAsync("Holy grail");
+        await owner.AddAsync(Items.Product("Velvet Lipstick"));
+        await OpenCollectionOfAsync(owner, "/products");
+
+        var dialog = await App.OpenEditFormAsync("Velvet Lipstick");
+        await dialog.Field("Labels").ClickAsync();
+        await Expect(dialog.ListOptions).ToHaveTextAsync(["Vegan"]);
+        await dialog.ListOption("Vegan").ClickAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await dialog.SaveAsync();
+
+        (await owner.GetProductAsync("Velvet Lipstick")).Labels.Select(label => label.Name).Should().Equal("Vegan");
+    }
+
+    [Fact]
     public async Task Editor_CanDeleteAProduct()
     {
         var (owner, _) = await SignInAsMemberAsync(CollectionRole.Editor);

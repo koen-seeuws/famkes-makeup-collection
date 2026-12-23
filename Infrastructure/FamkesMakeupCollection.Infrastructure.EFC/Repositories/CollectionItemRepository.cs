@@ -18,6 +18,9 @@ public abstract class CollectionItemRepository<TItem, TRow> : BaseRepository<TIt
 
     protected override Expression<Func<TRow, bool>> HasKey(Guid key) => row => row.Key == key;
 
+    /// <summary>The query used to find the collection of a new item (override to add <c>Include</c>s).</summary>
+    protected virtual IQueryable<MakeupCollection> Collections() => Context.MakeupCollections;
+
     /// <summary>Creates a row for a new item, without its collection.</summary>
     protected abstract TRow CreateRow(TItem item);
 
@@ -25,7 +28,7 @@ public abstract class CollectionItemRepository<TItem, TRow> : BaseRepository<TIt
     {
         var row = CreateRow(item);
         // Somebody's first item also creates their collection.
-        row.MakeupCollection = await Context.MakeupCollections
+        row.MakeupCollection = await Collections()
                 .SingleOrDefaultAsync(c => c.Owner.ToUpper() == item.CollectionKey.ToUpper(), ct)
             ?? new MakeupCollection { Owner = item.CollectionKey.ToUpper() };
         return row;

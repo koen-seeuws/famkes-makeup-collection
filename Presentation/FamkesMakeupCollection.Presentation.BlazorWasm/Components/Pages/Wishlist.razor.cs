@@ -11,6 +11,7 @@ public partial class Wishlist : IDisposable
 {
     [Inject] private ProductsApiService ProductsApi { get; set; } = default!;
     [Inject] private ToolsApiService ToolsApi { get; set; } = default!;
+    [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
@@ -19,6 +20,10 @@ public partial class Wishlist : IDisposable
 
     private IReadOnlyList<GetMyProductsResponse> _products = [];
     private IReadOnlyList<GetMyToolsResponse> _tools = [];
+
+    /// <summary>The labels to choose from when entering a product. Empty until they are loaded.</summary>
+    private IReadOnlyList<GetMyLabelsResponse>? _labels;
+
     private bool _loading;
 
     /// <summary>Whether the wishlist could not be loaded, so it is not known whether anything is on it.</summary>
@@ -36,6 +41,7 @@ public partial class Wishlist : IDisposable
         {
             _products = [];
             _tools = [];
+            _labels = null;
             return;
         }
 
@@ -43,8 +49,12 @@ public partial class Wishlist : IDisposable
         _failed = false;
         try
         {
-            _products = (await ProductsApi.GetMyProductsAsync()).ToList();
-            _tools = (await ToolsApi.GetMyToolsAsync()).ToList();
+            // Nothing is shown before everything is there: the form of a product also needs the brands and the labels.
+            var products = await ProductsApi.GetMyProductsAsync();
+            var tools = await ToolsApi.GetMyToolsAsync();
+            _labels = await LabelsApi.GetMyLabelsAsync();
+            _products = products.ToList();
+            _tools = tools.ToList();
         }
         catch (KeyNotFoundException) when (!Collection.IsOwn)
         {
@@ -138,6 +148,9 @@ public partial class Wishlist : IDisposable
             { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             { "Brands", BrandsInUse() }
         };
+        if (typeof(TDialog) == typeof(ProductDialog))
+            parameters.Add(nameof(ProductDialog.Labels), _labels);
+
         return DialogService.ShowAsync<TDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }
 

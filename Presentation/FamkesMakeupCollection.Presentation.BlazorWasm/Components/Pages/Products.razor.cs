@@ -11,6 +11,7 @@ public partial class Products : IDisposable
 {
     [Inject] private ProductsApiService ProductsApi { get; set; } = default!;
     [Inject] private ToolsApiService ToolsApi { get; set; } = default!;
+    [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
@@ -21,6 +22,9 @@ public partial class Products : IDisposable
 
     /// <summary>The brands of the products and tools, suggested first when entering a product.</summary>
     private IReadOnlyList<string> _brands = [];
+
+    /// <summary>The labels to choose from when entering a product. Empty until they are loaded.</summary>
+    private IReadOnlyList<GetMyLabelsResponse>? _labels;
 
     private bool _loading;
 
@@ -39,6 +43,7 @@ public partial class Products : IDisposable
         {
             _products = [];
             _brands = [];
+            _labels = null;
             return;
         }
 
@@ -46,12 +51,19 @@ public partial class Products : IDisposable
         _failed = false;
         try
         {
-            _products = (await ProductsApi.GetMyProductsAsync()).ToList();
+            // Nothing is shown before everything is there: the form of a product also needs the brands and the labels.
+            var products = await ProductsApi.GetMyProductsAsync();
             var tools = await ToolsApi.GetMyToolsAsync();
+            _labels = await LabelsApi.GetMyLabelsAsync();
+            _products = products.ToList();
             _brands = _products.Select(p => p.Brand)
                 .Concat(tools.Select(t => t.Brand).OfType<string>())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+            // No product has them any more, so they can't be chosen, or switched off, either.
+            var labelsInUse = LabelsInUse.Select(label => label.Key).ToList();
+            _labelFilter = _labelFilter.Where(labelsInUse.Contains).ToList();
         }
         catch (KeyNotFoundException) when (!Collection.IsOwn)
         {
@@ -104,7 +116,8 @@ public partial class Products : IDisposable
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
-            { d => d.Brands, _brands }
+            { d => d.Brands, _brands },
+            { d => d.Labels, _labels }
         };
         return DialogService.ShowAsync<ProductDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }
@@ -140,14 +153,15 @@ public partial class Products : IDisposable
     [SupplyParameterFromQuery(Name = "brand")] private string? BrandInUrl { get; set; }
     [SupplyParameterFromQuery(Name = "category")] private string? CategoryInUrl { get; set; }
     [SupplyParameterFromQuery(Name = "usageStatus")] private string? UsageStatusInUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "label")] private string? LabelInUrl { get; set; }
 
     /// <summary>The filters that were taken from the address the last time.</summary>
-    private (string?, string?, string?, string?, string?) _filtersInUrl;
+    private (string?, string?, string?, string?, string?, string?) _filtersInUrl;
 
     protected override void OnParametersSet()
     {
         // Only when the address changes: what the user chose on the page itself stays that way.
-        var filtersInUrl = (SearchInUrl, StatusInUrl, BrandInUrl, CategoryInUrl, UsageStatusInUrl);
+        var filtersInUrl = (SearchInUrl, StatusInUrl, BrandInUrl, CategoryInUrl, UsageStatusInUrl, LabelInUrl);
         if (filtersInUrl == _filtersInUrl)
             return;
 
@@ -158,6 +172,7 @@ public partial class Products : IDisposable
         _categoryFilter = Parse<ProductCategory>(CategoryInUrl);
         _usageFilter = Parse<UsageFilter>(UsageStatusInUrl);
         _finishFilter = null;
+        _labelFilter = Guid.TryParse(LabelInUrl, out var label) ? [label] : [];
     }
 
     /// <returns>Empty when the text is none of the values: then there is nothing to filter on.</returns>
@@ -173,6 +188,9 @@ public partial class Products : IDisposable
     private string? _brandFilter;
     private ProductCategory? _categoryFilter;
     private ProductFinish? _finishFilter;
+
+    /// <summary>The keys of the labels a product must all have.</summary>
+    private IReadOnlyCollection<Guid> _labelFilter = [];
 
     /// <summary>The usage statuses, by the same names, and the products that have none.</summary>
     private enum UsageFilter { Unopened, InUse, Finished, Decluttered, NotTracked }
@@ -205,6 +223,14 @@ public partial class Products : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.CurrentCultureIgnoreCase);
 
+    /// <summary>The labels of the products in the collection, to filter on.</summary>
+    private IReadOnlyList<(Guid Key, string Name)> LabelsInUse =>
+        _products.SelectMany(p => p.Labels)
+            .Select(label => (label.Key, label.Name))
+            .Distinct()
+            .OrderBy(label => label.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
     private ProductSort _sort = ProductSort.Name;
     private bool _groupByCategory;
 
@@ -218,7 +244,8 @@ public partial class Products : IDisposable
     };
 
     /// <summary>How many filters are on, apart from the search and the status.</summary>
-    private int FilterCount => new object?[] { _brandFilter, _categoryFilter, _usageFilter, _finishFilter }.Count(filter => filter is not null);
+    private int FilterCount => new object?[] { _brandFilter, _categoryFilter, _usageFilter, _finishFilter }.Count(filter => filter is not null)
+                               + (_labelFilter.Count > 0 ? 1 : 0);
 
     private void ClearFilters()
     {
@@ -228,6 +255,7 @@ public partial class Products : IDisposable
         _categoryFilter = null;
         _usageFilter = null;
         _finishFilter = null;
+        _labelFilter = [];
     }
 
     private IEnumerable<GetMyProductsResponse> VisibleProducts
@@ -245,6 +273,8 @@ public partial class Products : IDisposable
                 products = products.Where(p => MatchesUsage(p, usage));
             if (_finishFilter is { } finish)
                 products = products.Where(p => p.Finish == finish);
+            if (_labelFilter.Count > 0)
+                products = products.Where(p => _labelFilter.All(key => p.Labels.Any(label => label.Key == key)));
 
             var byName = products.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(p => p.Shade, StringComparer.CurrentCultureIgnoreCase);
@@ -266,7 +296,7 @@ public partial class Products : IDisposable
         SearchText.ContainsWords(
             [
                 product.Name, product.Brand, product.Shade, product.Type, product.Line, product.Edition, product.Barcode, product.Notes,
-                .. product.Labels
+                .. product.Labels.Select(label => label.Name)
             ],
             _search);
 

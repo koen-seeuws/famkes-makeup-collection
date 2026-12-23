@@ -21,7 +21,7 @@
         @if (Collection.CanEdit)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                       Class="item-toolbar-add" OnClick="OnAdd">
+                       Class="item-toolbar-add" OnClick="OnAdd" Disabled="AddDisabled">
                 Add @ItemName
             </MudButton>
         }
@@ -65,6 +65,10 @@
     [Parameter, EditorRequired] public int FoundCount { get; set; }
 
     [Parameter] public EventCallback OnAdd { get; set; }
+
+    /// <summary>Whether an item can't be added yet, because what its form needs is still being loaded.</summary>
+    [Parameter] public bool AddDisabled { get; set; }
+
     [Parameter] public EventCallback OnClear { get; set; }
 
     private readonly string _filtersId = $"filters-{Guid.NewGuid():N}";

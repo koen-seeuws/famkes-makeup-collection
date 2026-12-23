@@ -43,22 +43,19 @@ public class FormElement(ILocator root)
         Has = root.Page.GetByText(name, new PageGetByTextOptions { Exact = true })
     });
 
-    /// <summary>Adds a name to a field that keeps several, e.g. the labels of a product.</summary>
-    public async Task AddNameAsync(string label, string name)
+    /// <summary>Switches options on or off in a dropdown list where several can be chosen, e.g. the labels of a product.</summary>
+    /// <param name="label">The label of the list.</param>
+    /// <param name="options">The options to click on.</param>
+    /// <param name="chosen">What is chosen afterwards.</param>
+    public async Task ToggleAsync(string label, string[] options, string chosen)
     {
-        await Field(label).FillAsync(name);
-        await Field(label).PressAsync("Enter");
-        await Expect(Names(label).GetByText(name, new LocatorGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+        await Field(label).ClickAsync();
+        foreach (var option in options)
+            await ListOption(option).ClickAsync();
+        await root.Page.Keyboard.PressAsync("Escape");
+        await Expect(ListOptions).ToHaveCountAsync(0);
+        await Expect(Field(label)).ToHaveValueAsync(chosen);
     }
-
-    /// <summary>Removes one of the names below a field that keeps several.</summary>
-    public Task RemoveNameAsync(string label, string name) => Names(label)
-        .Filter(new LocatorFilterOptions { HasText = name })
-        .GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Close", Exact = true })
-        .ClickAsync();
-
-    /// <summary>The names below a field that keeps several, e.g. the labels of a product.</summary>
-    public ILocator Names(string label) => root.Locator(".name-list-field").Filter(HasField(label)).Locator(".mud-chip");
 
     /// <summary>Empties a dropdown list or date with the cross inside the field.</summary>
     public async Task ClearAsync(string label)

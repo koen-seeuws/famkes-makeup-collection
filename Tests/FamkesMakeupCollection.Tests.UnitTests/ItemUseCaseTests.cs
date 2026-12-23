@@ -5,12 +5,16 @@ using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Services.Pictures;
 using FamkesMakeupCollection.Application.Business;
@@ -150,10 +154,12 @@ public sealed class ItemUseCaseTests : IDisposable
     [Fact]
     public async Task A_product_tells_everything_about_it()
     {
+        await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
+        var vegan = (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Single().Key;
         await Dispatcher.SendAsync(new AddProductCommand
         {
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
-            Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", Labels = ["Vegan"], Barcode = "3 614273 955539", Quantity = 2,
+            Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [vegan], Barcode = "3 614273 955539", Quantity = 2,
             UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
             ThumbnailUrl = "https://example.com/lipstick.png"
@@ -164,7 +170,8 @@ public sealed class ItemUseCaseTests : IDisposable
         product.Should().BeEquivalentTo(new GetMyProductsQueryReply
         {
             Key = product.Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
-            Shade = "04 Rosewood", Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", Labels = ["Vegan"], Barcode = "3614273955539",
+            Shade = "04 Rosewood", Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = vegan, Name = "Vegan" }],
+            Barcode = "3614273955539",
             Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
             PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), UseBy = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
@@ -190,6 +197,48 @@ public sealed class ItemUseCaseTests : IDisposable
         (product.Name, product.Brand, product.Category, product.Shade).Should().Be(("Rose Blush", "Bloom", ProductCategory.Cheeks, "Peony"));
         (product.Status, product.PurchaseDate, product.PurchasePrice, product.PurchaseOrigin)
             .Should().Be((CollectionStatus.Owned, Today, 12.5m, PurchaseOrigin.New));
+    }
+
+    [Fact]
+    public async Task A_change_to_a_label_shows_on_the_products_that_have_it()
+    {
+        foreach (var name in new[] { "vegan", "Holy grail", "Refillable" })
+            await Dispatcher.SendAsync(new AddLabelCommand { Name = name });
+        var labels = await Dispatcher.QueryAsync(new GetMyLabelsQuery());
+        labels.Select(l => l.Name).Should().Equal("Holy grail", "Refillable", "vegan");
+        await Dispatcher.SendAsync(new AddProductCommand
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, LabelKeys = [labels[2].Key, labels[0].Key]
+        });
+        (await LabelsAsync()).Should().Equal(("Holy grail", 1), ("Refillable", 0), ("vegan", 1));
+
+        await Dispatcher.SendAsync(new RenameLabelCommand { LabelKey = labels[2].Key, Name = "Cruelty-free" });
+        (await LabelsOfProductAsync()).Should().Equal("Cruelty-free", "Holy grail");
+
+        await Dispatcher.SendAsync(new DeleteLabelCommand { LabelKey = labels[0].Key });
+        (await LabelsOfProductAsync()).Should().Equal("Cruelty-free");
+        (await LabelsAsync()).Should().Equal(("Cruelty-free", 1), ("Refillable", 0));
+
+        async Task<IEnumerable<(string, int)>> LabelsAsync() => (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Select(l => (l.Name, l.ProductCount));
+        async Task<IEnumerable<string>> LabelsOfProductAsync() => (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().Labels.Select(l => l.Name);
+    }
+
+    [Fact]
+    public async Task Everybody_has_labels_of_their_own()
+    {
+        await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
+        await this.Awaiting(t => t.Dispatcher.SendAsync(new AddLabelCommand { Name = "vegan" })).Should().ThrowAsync<InvalidOperationException>();
+        var label = (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Single();
+        var owner = _user.UserId;
+
+        _user.UserId = Guid.NewGuid().ToString();
+        (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Should().BeEmpty();
+        await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
+        await this.Awaiting(t => t.Dispatcher.SendAsync(new RenameLabelCommand { LabelKey = label.Key, Name = "Changed" })).Should().ThrowAsync<KeyNotFoundException>();
+        await this.Awaiting(t => t.Dispatcher.SendAsync(new DeleteLabelCommand { LabelKey = label.Key })).Should().ThrowAsync<KeyNotFoundException>();
+
+        _user.UserId = owner;
+        (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Should().Equal(label);
     }
 
     /// <summary>The keys of a user's items; ones that don't exist until they are added.</summary>

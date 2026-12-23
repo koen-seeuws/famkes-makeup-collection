@@ -19,7 +19,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
             Edition = "Holiday 2026",
             Size = "3.5 g",
             Barcode = "2000000000220",
-            Labels = ["Vegan", "Waterproof"],
+            LabelKeys = await user.AddLabelsAsync("Vegan", "Waterproof"),
             UsageStatus = UsageStatus.InUse,
             OpenedOn = new DateOnly(2024, 4, 9),
             PeriodAfterOpeningMonths = 12,

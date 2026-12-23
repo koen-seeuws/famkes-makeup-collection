@@ -13,7 +13,7 @@ public record GetMyProductsResponse
     public ProductFinish? Finish { get; init; }
     public string? Edition { get; init; }
     public string? Size { get; init; }
-    public IReadOnlyList<string> Labels { get; init; } = [];
+    public IReadOnlyList<LabelResponse> Labels { get; init; } = [];
     public string? Barcode { get; init; }
     public int Quantity { get; init; } = 1;
     public CollectionStatus Status { get; init; }
@@ -35,4 +35,11 @@ public record GetMyProductsResponse
 
     /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
     public Guid? ThumbnailPictureKey { get; init; }
+
+    /// <summary>A label of the collection.</summary>
+    public record LabelResponse
+    {
+        public required Guid Key { get; init; }
+        public required string Name { get; init; }
+    }
 }

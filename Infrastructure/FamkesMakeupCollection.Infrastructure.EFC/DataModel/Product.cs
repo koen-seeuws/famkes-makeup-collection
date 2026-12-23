@@ -14,15 +14,15 @@ public class Product : CollectionItem
     public string? Edition { get; set; }
     public string? Size { get; set; }
 
-    /// <summary>Stored as a primitive collection (a JSON column on SQLite, an array on PostgreSQL).</summary>
-    public List<string> Labels { get; set; } = [];
-
     public string? Barcode { get; set; }
 
     public UsageStatus? UsageStatus { get; set; }
     public DateOnly? OpenedOn { get; set; }
     public int? PeriodAfterOpeningMonths { get; set; }
     public DateOnly? ExpiresOn { get; set; }
+
+    /// <summary>Labels of the same collection.</summary>
+    public List<Label> Labels { get; set; } = [];
 
     public List<ProductPicture> Pictures { get; set; } = [];
 }

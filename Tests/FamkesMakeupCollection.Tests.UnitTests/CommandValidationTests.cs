@@ -3,15 +3,21 @@ using Microsoft.Extensions.DependencyInjection;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Business;
 using FamkesMakeupCollection.Application.Validation.Validators.AcquireProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.AcquireTool;
+using FamkesMakeupCollection.Application.Validation.Validators.AddLabel;
 using FamkesMakeupCollection.Application.Validation.Validators.AddProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.AddTool;
+using FamkesMakeupCollection.Application.Validation.Validators.DeleteLabel;
+using FamkesMakeupCollection.Application.Validation.Validators.RenameLabel;
 using FamkesMakeupCollection.Application.Validation.Validators.UpdateProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.UpdateTool;
 using FamkesMakeupCollection.Core.Domain;
@@ -23,7 +29,10 @@ public class CommandValidationTests
 {
     private static readonly string TooLongName = new('x', CollectionItemLimits.MaxNameLength + 1);
     private static readonly string TooLongText = new('x', CollectionItemLimits.MaxShortTextLength + 1);
+    private static readonly IReadOnlyList<Guid> TooManyLabels = Labels(CollectionItemLimits.MaxLabels + 1);
     private static readonly string TooLongNotes = new('x', CollectionItemLimits.MaxNotesLength + 1);
+
+    private static IReadOnlyList<Guid> Labels(int count) => Enumerable.Range(1, count).Select(_ => Guid.NewGuid()).ToList();
 
     public static TheoryData<Type> CommandTypes() =>
         new(typeof(ICommand).Assembly.GetTypes()
@@ -51,14 +60,14 @@ public class CommandValidationTests
     {
         string[] expected =
         [
-            "Name", "Brand", "Category", "Type", "Line", "Shade", "Finish", "Edition", "Size", "Labels", "Barcode", "Quantity", "Status",
+            "Name", "Brand", "Category", "Type", "Line", "Shade", "Finish", "Edition", "Size", "LabelKeys", "Barcode", "Quantity", "Status",
             "UsageStatus", "PeriodAfterOpeningMonths", "PurchasePrice", "PurchaseOrigin", "Notes", "ThumbnailUrl"
         ];
 
         var added = new AddProductCommandInputValidator().Validate(new AddProductCommand
         {
             Name = " ", Brand = TooLongText, Category = (ProductCategory)42, Type = TooLongText, Line = TooLongText, Shade = TooLongText,
-            Finish = (ProductFinish)42, Edition = TooLongText, Size = TooLongText, Labels = [TooLongText], Barcode = "1234567", Quantity = 0,
+            Finish = (ProductFinish)42, Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "1234567", Quantity = 0,
             Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 0, PurchasePrice = -1m,
             PurchaseOrigin = (PurchaseOrigin)42, Notes = TooLongNotes, ThumbnailUrl = "ftp://example.com/lipstick.png"
         });
@@ -66,7 +75,7 @@ public class CommandValidationTests
         {
             Key = Guid.NewGuid(),
             Name = TooLongName, Brand = " ", Category = (ProductCategory)42, Type = TooLongText, Line = TooLongText, Shade = TooLongText,
-            Finish = (ProductFinish)42, Edition = TooLongText, Size = TooLongText, Labels = [TooLongText], Barcode = "lipstick", Quantity = 100,
+            Finish = (ProductFinish)42, Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "lipstick", Quantity = 100,
             Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 61, PurchasePrice = -1m,
             PurchaseOrigin = (PurchaseOrigin)42, Notes = TooLongNotes, ThumbnailUrl = "lipstick.png"
         });
@@ -101,6 +110,42 @@ public class CommandValidationTests
         updated.Errors.Select(e => e.PropertyName).Should().Equal(expected);
     }
 
+    [Theory]
+    [InlineData("Vegan", null)]
+    [InlineData("  Holy grail  ", null)]
+    [InlineData("", "Name is required.")]
+    [InlineData("  ", "Name is required.")]
+    [InlineData("Ve\0gan", "Name contains a character that cannot be stored.")]
+    public void A_label_needs_a_name(string name, string? expected)
+    {
+        NameErrors(name).Should().Equal(expected is null ? [] : [expected]);
+    }
+
+    [Fact]
+    public void A_label_has_a_name_of_a_limited_length()
+    {
+        NameErrors($"  {TooLongText[1..]}  ").Should().BeEmpty();
+        NameErrors(TooLongText).Should().ContainSingle();
+    }
+
+    private static List<string> NameErrors(string name)
+    {
+        var added = new AddLabelCommandInputValidator().Validate(new AddLabelCommand { Name = name }).Errors.Select(e => e.ErrorMessage).ToList();
+        var renamed = new RenameLabelCommandInputValidator().Validate(new RenameLabelCommand { LabelKey = Guid.NewGuid(), Name = name });
+
+        renamed.Errors.Select(e => e.ErrorMessage).Should().Equal(added);
+        return added;
+    }
+
+    [Fact]
+    public void Changing_a_label_needs_a_label()
+    {
+        new RenameLabelCommandInputValidator().Validate(new RenameLabelCommand { LabelKey = Guid.Empty, Name = "Vegan" }).Errors
+            .Should().ContainSingle(e => e.PropertyName == "LabelKey");
+        new DeleteLabelCommandInputValidator().Validate(new DeleteLabelCommand { LabelKey = Guid.Empty }).Errors
+            .Should().ContainSingle(e => e.PropertyName == "LabelKey");
+    }
+
     /// <summary>Details of a product at the edge of what is allowed, and whether they are.</summary>
     public static TheoryData<string, bool> Edges => new()
     {
@@ -128,7 +173,6 @@ public class CommandValidationTests
         { "note on two lines", true },
         { "null character in the name", false },
         { "null character in the shade", false },
-        { "null character in a label", false },
         { "longest notes", true },
         { "notes too long", false },
         { "thumbnail URL too long", false }
@@ -136,7 +180,6 @@ public class CommandValidationTests
 
     private static AddProductCommand At(string edge)
     {
-        static IReadOnlyList<string> Labels(int count) => Enumerable.Range(1, count).Select(i => $"Label {i}").ToList();
         var product = ValidProduct();
 
         return edge switch
@@ -146,8 +189,8 @@ public class CommandValidationTests
             "name too long" => product with { Name = TooLongName },
             "longest shade" => product with { Shade = TooLongText[1..] },
             "shade too long" => product with { Shade = TooLongText },
-            "most labels" => product with { Labels = [.. Labels(CollectionItemLimits.MaxLabels), " "] },
-            "too many labels" => product with { Labels = Labels(CollectionItemLimits.MaxLabels + 1) },
+            "most labels" => product with { LabelKeys = Labels(CollectionItemLimits.MaxLabels) },
+            "too many labels" => product with { LabelKeys = TooManyLabels },
             "shortest barcode" => product with { Barcode = "1234 5678" },
             "barcode too short" => product with { Barcode = "1234567" },
             "longest barcode" => product with { Barcode = "12345678901234" },
@@ -166,7 +209,6 @@ public class CommandValidationTests
             "note on two lines" => product with { Notes = "A bit too dark in winter.\nMix with the light drops." },
             "null character in the name" => product with { Name = "Velvet\0Lipstick" },
             "null character in the shade" => product with { Shade = "04\0" },
-            "null character in a label" => product with { Labels = ["Vegan", "\0"] },
             "longest notes" => product with { Notes = TooLongNotes[1..] },
             "notes too long" => product with { Notes = TooLongNotes },
             "thumbnail URL too long" => product with { ThumbnailUrl = $"https://example.com/{new string('x', CollectionItemLimits.MaxUrlLength)}" },
@@ -179,7 +221,7 @@ public class CommandValidationTests
     public void The_validator_and_the_domain_agree(string edge, bool isAllowed)
     {
         var command = At(edge);
-        var create = () => Product.Create(ItemBuilder.Owner, command.Name, command.Brand, command.Category, shade: command.Shade, labels: command.Labels,
+        var create = () => Product.Create(ItemBuilder.Owner, command.Name, command.Brand, command.Category, shade: command.Shade, labelKeys: command.LabelKeys,
             barcode: command.Barcode, quantity: command.Quantity, usageStatus: command.UsageStatus, openedOn: command.OpenedOn,
             periodAfterOpeningMonths: command.PeriodAfterOpeningMonths,
             purchasePrice: command.PurchasePrice, notes: command.Notes, thumbnailUrl: command.ThumbnailUrl);
@@ -233,7 +275,7 @@ public class CommandValidationTests
         Name = "Velvet Lipstick",
         Brand = "Rose Atelier",
         Category = ProductCategory.Lips,
-        Labels = ["Vegan"],
+        LabelKeys = Labels(1),
         Barcode = "3614273955539",
         PeriodAfterOpeningMonths = 18,
         PurchasePrice = 15m,

@@ -42,8 +42,8 @@ public sealed class ProductFormModel
     [RegularExpression(BarcodeInput.Pattern, ErrorMessage = "This is not a barcode. Enter the 8 to 14 digits under the stripes.")]
     public string? Barcode { get; set; }
 
-    /// <summary>What it says about itself, e.g. "Vegan"; filled in by its barcode or typed in.</summary>
-    public List<string> Labels { get; set; } = [];
+    /// <summary>The labels of the collection that it is marked with.</summary>
+    public IReadOnlyCollection<Guid> LabelKeys { get; set; } = [];
 
     // ---- Use ----
 
@@ -80,7 +80,8 @@ public sealed class ProductFormModel
 
     /// <summary>Fills in what a catalog knows about a product, and leaves the rest as it is.</summary>
     /// <param name="brands">The brands in the collection, whose spelling is kept.</param>
-    public void Prefill(CatalogProduct product, IEnumerable<string> brands)
+    /// <param name="labels">The labels of the collection. What the catalog says that is none of them is left out.</param>
+    public void Prefill(CatalogProduct product, IEnumerable<string> brands, IEnumerable<GetMyLabelsResponse> labels)
     {
         Barcode = product.Barcode ?? Barcode;
         Name = product.Name;
@@ -90,8 +91,9 @@ public sealed class ProductFormModel
         if (!string.IsNullOrWhiteSpace(product.Type))
             Type = KnownProductTypes.Normalize(product.Type);
         Size = product.Size ?? Size;
-        if (product.Labels.Count > 0)
-            Labels = product.Labels.Take(CollectionItemLimits.MaxLabels).ToList();
+        var knownLabels = labels.Where(label => product.Labels.Contains(label.Name, StringComparer.OrdinalIgnoreCase)).Select(label => label.Key).ToList();
+        if (knownLabels.Count > 0)
+            LabelKeys = knownLabels.Take(CollectionItemLimits.MaxLabels).ToList();
         PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths ?? PeriodAfterOpeningMonths;
         ThumbnailUrl = product.ThumbnailUrl ?? ThumbnailUrl;
     }
@@ -110,7 +112,7 @@ public sealed class ProductFormModel
         Quantity = product.Quantity,
         Size = product.Size,
         Barcode = product.Barcode,
-        Labels = product.Labels.ToList(),
+        LabelKeys = product.Labels.Select(label => label.Key).ToList(),
         UsageStatus = product.UsageStatus,
         OpenedOn = product.OpenedOn?.ToDateTime(TimeOnly.MinValue),
         PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
@@ -136,7 +138,7 @@ public sealed class ProductFormModel
         Quantity = Quantity,
         Size = Size,
         Barcode = Barcode,
-        Labels = Labels,
+        LabelKeys = LabelKeys.ToList(),
         UsageStatus = UsageStatusOrNull,
         OpenedOn = OpenedOnOrNull,
         PeriodAfterOpeningMonths = PeriodAfterOpeningMonths,
@@ -162,7 +164,7 @@ public sealed class ProductFormModel
         Quantity = Quantity,
         Size = Size,
         Barcode = Barcode,
-        Labels = Labels,
+        LabelKeys = LabelKeys.ToList(),
         UsageStatus = UsageStatusOrNull,
         OpenedOn = OpenedOnOrNull,
         PeriodAfterOpeningMonths = PeriodAfterOpeningMonths,

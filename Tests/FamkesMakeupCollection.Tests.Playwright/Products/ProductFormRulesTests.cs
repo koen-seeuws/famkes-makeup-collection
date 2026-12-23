@@ -72,20 +72,32 @@ public sealed class ProductFormRulesTests(TestEnvironment environment) : Playwri
     }
 
     [Fact]
-    public async Task Labels_AtTheMaximum_CanNotBeAdded()
+    public async Task Labels_AtTheMaximum_NoMoreCanBeChosen()
     {
         var user = await SignInAsync();
-        await user.AddAsync(Items.Product("Velvet Lipstick") with
-        {
-            Labels = Enumerable.Range(1, CollectionItemLimits.MaxLabels).Select(number => $"Label {number}").ToList()
-        });
+        var names = Enumerable.Range(1, CollectionItemLimits.MaxLabels + 1).Select(number => $"Label {number:00}").ToArray();
+        var labels = await user.AddLabelsAsync(names);
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { LabelKeys = labels.Take(CollectionItemLimits.MaxLabels).ToList() });
         var form = await OpenFormAsync("Velvet Lipstick");
+        await form.Field("Labels").ClickAsync();
+        await Expect(form.ListOption(names[^1])).ToHaveAttributeAsync("aria-disabled", "true");
+
+        await form.ListOption(names[0]).ClickAsync();
+
+        await Expect(form.ListOption(names[^1])).Not.ToHaveAttributeAsync("aria-disabled", "true");
+        await form.ListOption(names[^1]).ClickAsync();
+        await Expect(form.Field("Labels")).ToHaveValueAsync(string.Join(", ", names[1..]));
+    }
+
+    [Fact]
+    public async Task Labels_WhenThereAreNone_SaysWhereToAddThem()
+    {
+        await SignInAsync();
+
+        var form = await App.OpenAddFormAsync("/products", "Add product");
+
         await Expect(form.Field("Labels")).ToBeDisabledAsync();
-
-        await form.RemoveNameAsync("Labels", "Label 2");
-
-        await Expect(form.Field("Labels")).ToBeEnabledAsync();
-        await form.AddNameAsync("Labels", "Vegan");
+        await Expect(form.Root.GetByText("You have no labels yet. Add them on the page Labels.")).ToBeVisibleAsync();
     }
 
     [Fact]

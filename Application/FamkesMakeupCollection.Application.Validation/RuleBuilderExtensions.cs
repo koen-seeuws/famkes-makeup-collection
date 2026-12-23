@@ -30,15 +30,21 @@ public static class RuleBuilderExtensions
             .Must(value => string.IsNullOrWhiteSpace(value) || IsHttpUrl(value.Trim()))
             .WithMessage("{PropertyName} must be an absolute http(s) URL.");
 
-    /// <summary>At most <see cref="CollectionItemLimits.MaxLabels"/> labels (blanks aside), none of them too long.</summary>
-    public static IRuleBuilderOptions<T, IReadOnlyList<string>> Labels<T>(this IRuleBuilder<T, IReadOnlyList<string>> ruleBuilder) =>
+    /// <summary>At most <see cref="CollectionItemLimits.MaxLabels"/> different labels.</summary>
+    public static IRuleBuilderOptions<T, IReadOnlyList<Guid>> LabelKeys<T>(this IRuleBuilder<T, IReadOnlyList<Guid>> ruleBuilder) =>
         ruleBuilder
-            .Must(labels => labels is null || labels.Count(l => !string.IsNullOrWhiteSpace(l)) <= CollectionItemLimits.MaxLabels)
-            .WithMessage($"A product cannot have more than {CollectionItemLimits.MaxLabels} labels.")
-            .Must(labels => labels is null || labels.All(l => l is null || l.Trim().Length <= CollectionItemLimits.MaxShortTextLength))
-            .WithMessage($"A label cannot be longer than {CollectionItemLimits.MaxShortTextLength} characters.")
-            .Must(labels => labels is null || labels.All(CanBeStored))
-            .WithMessage("A label contains a character that cannot be stored.");
+            .Must(keys => keys.Distinct().Count() <= CollectionItemLimits.MaxLabels)
+            .WithMessage($"A product cannot have more than {CollectionItemLimits.MaxLabels} labels.");
+
+    /// <summary>What a label is called.</summary>
+    public static IRuleBuilderOptions<T, string> LabelName<T>(this IRuleBuilder<T, string> ruleBuilder) =>
+        ruleBuilder.RequiredText(CollectionItemLimits.MaxShortTextLength);
+
+    /// <summary>The label to change.</summary>
+    public static IRuleBuilderOptions<T, Guid> LabelKey<T>(this IRuleBuilder<T, Guid> ruleBuilder) =>
+        ruleBuilder
+            .NotEmpty()
+            .WithMessage("Choose a label.");
 
     /// <summary>Empty, or an EAN or UPC barcode.</summary>
     public static IRuleBuilderOptions<T, string?> OptionalBarcode<T>(this IRuleBuilder<T, string?> ruleBuilder) =>

@@ -102,6 +102,31 @@ public sealed class ProductFiltersTests(TestEnvironment environment) : Playwrigh
     }
 
     [Fact]
+    public async Task Labels_OffersTheLabelsInUse_AndShowsOnlyProductsThatHaveAllOfThem()
+    {
+        var user = await SignInAsync();
+        var labels = await user.AddLabelsAsync("Vegan", "For parties", "Refillable");
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { LabelKeys = [labels[0], labels[1]] });
+        await user.AddAsync(Items.Product("Mirror Gloss") with { LabelKeys = [labels[0]] });
+        await user.AddAsync(Items.Product("Day Cream"));
+        await App.OpenAsync("/products");
+        await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Velvet Lipstick");
+
+        await App.Toolbar.Field("Labels").ClickAsync();
+        await Expect(App.Toolbar.ListOptions).ToHaveTextAsync(["For parties", "Vegan"]);
+        await App.Toolbar.ListOption("Vegan").ClickAsync();
+        await App.ExpectProductsAsync("Mirror Gloss", "Velvet Lipstick");
+        await App.Toolbar.ListOption("For parties").ClickAsync();
+        await App.ExpectProductsAsync("Velvet Lipstick");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(App.Toolbar.Field("Labels")).ToHaveValueAsync("For parties, Vegan");
+
+        await App.Button("Clear filters").ClickAsync();
+        await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Velvet Lipstick");
+        await Expect(App.Toolbar.Field("Labels")).ToHaveValueAsync("");
+    }
+
+    [Fact]
     public async Task Filters_Combined_ShowOnlyProductsThatMatchAllOfThem()
     {
         await AddProductsWithOneMatchAsync();
