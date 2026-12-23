@@ -1,0 +1,61 @@
+using FamkesMakeupCollection.Core.Domain.Abstractions;
+
+namespace FamkesMakeupCollection.Core.Domain;
+
+public partial record Product
+{
+    /// <summary>A product that is new in the collection (or on the wishlist) <paramref name="collectionKey"/>.</summary>
+    public static Product Create(
+        string collectionKey,
+        string name,
+        string brand,
+        ProductCategory category,
+        string? type = null,
+        string? line = null,
+        string? shade = null,
+        ProductFinish? finish = null,
+        string? edition = null,
+        string? size = null,
+        IEnumerable<string>? labels = null,
+        string? barcode = null,
+        int quantity = 1,
+        CollectionStatus status = CollectionStatus.Owned,
+        UsageStatus? usageStatus = null,
+        DateOnly? openedOn = null,
+        int? periodAfterOpeningMonths = null,
+        DateOnly? expiresOn = null,
+        DateOnly? purchaseDate = null,
+        decimal? purchasePrice = null,
+        PurchaseOrigin? purchaseOrigin = null,
+        string? notes = null,
+        string? thumbnailUrl = null)
+    {
+        return ItemValidation.Validated(new Product
+        {
+            Key = Guid.NewGuid(),
+            CollectionKey = collectionKey,
+            Name = name,
+            Brand = brand,
+            Category = category,
+            Type = type,
+            Line = line,
+            Shade = shade,
+            Finish = finish,
+            Edition = edition,
+            Size = size,
+            Labels = labels?.ToList() ?? [],
+            Barcode = barcode,
+            Quantity = quantity,
+            Status = status,
+            UsageStatus = usageStatus,
+            OpenedOn = openedOn,
+            PeriodAfterOpeningMonths = periodAfterOpeningMonths,
+            ExpiresOn = expiresOn,
+            PurchaseDate = purchaseDate,
+            PurchasePrice = purchasePrice,
+            PurchaseOrigin = purchaseOrigin,
+            Notes = notes,
+            ThumbnailUrl = thumbnailUrl
+        });
+    }
+}

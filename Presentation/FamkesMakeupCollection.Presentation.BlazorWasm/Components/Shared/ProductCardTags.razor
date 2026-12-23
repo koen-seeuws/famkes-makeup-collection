@@ -1,0 +1,25 @@
+@* The few tags on a product's card: what it is, how many there are, how far it was used, and whether it has to be used up. *@
+<div class="item-tags">
+    <span class="item-tag category" title="@Product.Category.ToDisplayName()">
+        <MudIcon Icon="@Product.Category.ToIcon()" Class="item-tag-icon" />
+        <span class="overflow-hidden" style="text-overflow: ellipsis">
+            @(string.IsNullOrWhiteSpace(Product.Type) ? Product.Category.ToDisplayName() : Product.Type)
+        </span>
+    </span>
+    @if (Product.Quantity > 1)
+    {
+        <span class="item-tag quantity" title="@($"{Product.Quantity} of these")">×@Product.Quantity</span>
+    }
+    @if (Product.UsageStatus is { } usageStatus)
+    {
+        <UsageStatusTag Status="usageStatus" />
+    }
+    @if (Product.RelevantUseBy() is { } useBy)
+    {
+        <UseByTag Date="useBy" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GetMyProductsResponse Product { get; set; } = default!;
+}

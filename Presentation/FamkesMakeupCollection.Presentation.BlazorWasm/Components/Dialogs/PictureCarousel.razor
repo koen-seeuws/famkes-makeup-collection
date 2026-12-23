@@ -1,0 +1,126 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* Several pictures of an item, one in view. Swiping, the arrows on the sides and the arrow keys show the others. *@
+<div @ref="_carousel" class="picture-carousel @Class" role="group" aria-roledescription="carousel" aria-label="@($"Pictures of {ItemName}")">
+    <div class="picture-track @(_started ? null : "starting")" tabindex="@(OnOpen.HasDelegate ? -1 : 0)">
+        @for (var i = 0; i < Pictures.Count; i++)
+        {
+            var picture = Pictures[i];
+            var inView = i == _index;
+            RenderFragment thumbnail = @<ItemThumbnail Url="@picture.Url" Icon="@Icons.Material.Outlined.BrokenImage" Alt="@($"{ItemName}, {picture.Name}")"
+                                                       Eager="Math.Abs(i - _index) <= 1" />;
+
+            <div @key="picture.Url" class="picture-slide @(picture.Key is null ? null : "own-picture")" aria-hidden="@(inView ? "false" : "true")">
+                @if (OnOpen.HasDelegate)
+                {
+                    <button type="button" class="item-picture-open" title="Enlarge" aria-label="@($"Enlarge {picture.Name}")"
+                            tabindex="@(inView ? 0 : -1)" @onclick="() => OnOpen.InvokeAsync(_index)">
+                        @thumbnail
+                    </button>
+                }
+                else
+                {
+                    @thumbnail
+                }
+            </div>
+        }
+    </div>
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" Class="picture-step previous" title="Previous picture"
+                   aria-label="Previous picture" OnClick="() => StepAsync(-1)" />
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="picture-step next" title="Next picture"
+                   aria-label="Next picture" OnClick="() => StepAsync(1)" />
+    <span class="picture-count" aria-live="polite">@(_index + 1) / @Pictures.Count</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ShownPicture> Pictures { get; set; } = [];
+
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    /// <summary>The index of the picture to begin with.</summary>
+    [Parameter] public int Start { get; set; }
+
+    /// <summary>Raised with the index of the picture in view when it is clicked. Without it, pictures can't be clicked.</summary>
+    [Parameter] public EventCallback<int> OnOpen { get; set; }
+
+    /// <summary>Whether the arrow keys work right away, without first going to the pictures.</summary>
+    [Parameter] public bool AutoFocus { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    private ElementReference _carousel;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controls;
+    private DotNetObjectReference<PictureCarousel>? _self;
+    private int _index;
+
+    /// <summary>Whether the first picture to show is in view. The pictures stay hidden until then, so no other one flashes by.</summary>
+    private bool _started;
+
+    private bool _disposed;
+
+    protected override void OnInitialized() => _index = Start;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./" + Assets["Components/Dialogs/PictureCarousel.razor.js"]);
+            // When the dialog was closed or switched to its form meanwhile, the pictures are gone.
+            if (!_disposed)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _controls = await _module.InvokeAsync<IJSObjectReference>("start", _carousel, _index, AutoFocus, _self);
+            }
+        }
+        finally
+        {
+            _started = true;
+            StateHasChanged();
+        }
+
+        if (_disposed)
+            await ReleaseAsync();
+    }
+
+    /// <summary>Called when another picture comes into view.</summary>
+    [JSInvokable]
+    public void OnShown(int index)
+    {
+        _index = index;
+        StateHasChanged();
+    }
+
+    private async Task StepAsync(int by)
+    {
+        if (_controls is not null)
+            await _controls.InvokeVoidAsync("step", by);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        return ReleaseAsync();
+    }
+
+    private async ValueTask ReleaseAsync()
+    {
+        try
+        {
+            if (_controls is not null)
+                await _controls.DisposeAsync();
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and the module with it.
+        }
+
+        _self?.Dispose();
+    }
+}

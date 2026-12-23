@@ -1,0 +1,39 @@
+@typeparam TEnum where TEnum : struct, Enum
+@using System.Linq.Expressions
+
+@* Like EnumSelect, for a value that can be left empty. *@
+<MudSelect T="TEnum?" Value="Value" ValueChanged="ValueChanged" For="For" Label="@Label" Variant="Variant.Outlined"
+           Clearable="@(!Required)" Required="Required" RequiredError="@RequiredError" ToStringFunc="@(value => value is { } chosen ? DisplayNames.Of(chosen) : string.Empty)"
+           HelperText="@(Value is { } current ? DisplayNames.DescriptionOf(current) : EmptyText)">
+    @foreach (var value in Enum.GetValues<TEnum>())
+    {
+        <MudSelectItem T="TEnum?" Value="value"><EnumOption TEnum="TEnum" Value="value" /></MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter]
+    public TEnum? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<TEnum?> ValueChanged { get; set; }
+
+    /// <summary>The property of the form, to show whether it is valid.</summary>
+    [Parameter]
+    public Expression<Func<TEnum?>>? For { get; set; }
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>Shown below the list while nothing is chosen.</summary>
+    [Parameter]
+    public string? EmptyText { get; set; }
+
+    /// <summary>Whether something must be chosen, so it can't be emptied again.</summary>
+    [Parameter]
+    public bool Required { get; set; }
+
+    /// <summary>What to do when nothing is chosen, though something <see cref="Required">must</see> be.</summary>
+    [Parameter]
+    public string? RequiredError { get; set; }
+}

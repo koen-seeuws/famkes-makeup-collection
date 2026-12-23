@@ -1,0 +1,28 @@
+@page "/Error"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Diagnostics
+
+<PageTitle>Error · Famke's Makeup Collection</PageTitle>
+
+<h1>Something went wrong</h1>
+<div class="account-error" role="alert">An error occurred while processing your request. Try again in a moment.</div>
+
+@if (ShowRequestId)
+{
+    <p class="account-hint"><strong>Request ID:</strong> <code>@RequestId</code></p>
+}
+
+<a class="account-button" href="/">Back to my collection</a>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

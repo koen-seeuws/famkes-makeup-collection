@@ -1,0 +1,89 @@
+name: CI
+
+# Builds the solution and runs the tests for every pull request and every push to main. The unit tests and the Playwright
+# tests, which use the app in a browser, each have a job of their own: they show up as separate checks, and run at the
+# same time once the build has succeeded. The ruleset of main refers to the jobs by name, so renaming one means changing it there as well.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet restore FamkesMakeupCollection.slnx
+
+      - run: dotnet build FamkesMakeupCollection.slnx --configuration Release --no-restore
+
+  unit-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: Tests/FamkesMakeupCollection.Tests.UnitTests
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet build $PROJECT --configuration Release
+
+      - run: dotnet test $PROJECT --configuration Release --no-build --logger "trx;LogFilePrefix=results"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-results
+          path: '**/TestResults/*.trx'
+
+  playwright-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT: Tests/FamkesMakeupCollection.Tests.Playwright
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet build $PROJECT --configuration Release
+
+      - name: Install Chromium
+        run: pwsh $PROJECT/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium
+
+      - run: dotnet test $PROJECT --configuration Release --no-build --logger "trx;LogFilePrefix=results"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: '**/TestResults/*.trx'
+
+      # What happened in the browser in every failed test: open a zip on https://trace.playwright.dev.
+      - name: Upload traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: ${{ env.PROJECT }}/bin/Release/net10.0/playwright-traces
+          if-no-files-found: ignore

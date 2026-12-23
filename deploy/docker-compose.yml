@@ -1,0 +1,89 @@
+# Famke's Makeup Collection with its PostgreSQL database, for a Portainer stack (or `docker compose up -d`).
+# The same file runs both environments as two stacks; set the variables below as each stack's environment variables
+# in Portainer (or in a .env file next to this one).
+#
+#                         production (default)                    test
+#   STACK_NAME            famkes-makeup-collection                famkes-makeup-collection-test
+#   IMAGE_TAG             latest                                  test
+#   DATA_DIR              /opt/stacks/famkes-makeup-collection    /opt/stacks/famkes-makeup-collection-test
+#   TUNNEL_ALIAS          famkes-makeup-collection                famkes-makeup-collection-test
+#
+#   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
+#   PUBLIC_BASE_URL       the address people open, e.g. https://makeup.example.com (used in the first-admin link)
+#   STACK_NAME            the stack's name, which keeps the environments' containers and networks apart; use the
+#                         same name as the Portainer stack
+#   TUNNEL_NETWORK        the Docker network of your cloudflared tunnel (default cloudflared); it must already exist
+#   TUNNEL_ALIAS          the app's name on that network; the tunnel points at http://<TUNNEL_ALIAS>:8080
+#   DATA_DIR              folder on the server for the app's data; must be an absolute path: the database lives in
+#                         its postgres subfolder, the pictures people add in its pictures subfolder, and your own
+#                         pictures for the look of the app in its theme subfolder
+#   IMAGE_TAG             latest = the newest version tag, test = the newest merge to main, or a version like 1.2.0
+#   PICTURE_STORAGE_PROVIDER   where the pictures people add are kept: Disk (default) or AzureBlobStorage
+#   AZURE_STORAGE_CONNECTION_STRING   the Azure storage account's connection string; only for AzureBlobStorage
+#   INCI_API_KEY          optional: the key of your INCI API account (https://inciapi.com), to look products up by
+#                         their barcode
+
+name: ${STACK_NAME:-famkes-makeup-collection}
+
+services:
+  app:
+    image: ghcr.io/koen-seeuws/famkes-makeup-collection:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      pictures-folder:
+        condition: service_completed_successfully
+    # No ports on the server: the app is only reachable through the Cloudflare Tunnel.
+    networks:
+      default:
+      tunnel:
+        # Point the tunnel's public hostname at http://<TUNNEL_ALIAS>:8080; unique per environment.
+        aliases: ["${TUNNEL_ALIAS:-famkes-makeup-collection}"]
+    environment:
+      ConnectionStrings__Database: "Host=db;Database=famkesmakeupcollection;Username=famkesmakeupcollection;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      # Trust X-Forwarded-Proto/-For from cloudflared, which terminates HTTPS, so redirects and cookies use https.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      PublicBaseUrl: "${PUBLIC_BASE_URL:-}"
+      PictureStorage__Provider: "${PICTURE_STORAGE_PROVIDER:-Disk}"
+      PictureStorage__Disk__Path: /data/pictures
+      PictureStorage__AzureBlobStorage__ConnectionString: "${AZURE_STORAGE_CONNECTION_STRING:-}"
+      InciApi__ApiKey: "${INCI_API_KEY:-}"
+      Theme__PicturesPath: /data/theme
+    volumes:
+      - ${DATA_DIR:-/opt/stacks/famkes-makeup-collection}/pictures:/data/pictures
+      - ${DATA_DIR:-/opt/stacks/famkes-makeup-collection}/theme:/data/theme:ro
+
+  # Runs once per deploy, then stops: Docker creates the pictures folder as root, but the app doesn't run as root.
+  pictures-folder:
+    image: ghcr.io/koen-seeuws/famkes-makeup-collection:${IMAGE_TAG:-latest}
+    restart: "no"
+    network_mode: none
+    user: "0"
+    entrypoint: ["sh", "-c", "chown $$APP_UID /data/pictures"]
+    volumes:
+      - ${DATA_DIR:-/opt/stacks/famkes-makeup-collection}/pictures:/data/pictures
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: famkesmakeupcollection
+      POSTGRES_USER: famkesmakeupcollection
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+    volumes:
+      # A folder on the server (created on first start), so it's backed up with the rest of /opt/stacks.
+      - ${DATA_DIR:-/opt/stacks/famkes-makeup-collection}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U famkesmakeupcollection -d famkesmakeupcollection"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  # The stack's own network: the database is only reachable from the app.
+  default:
+  # Created by your cloudflared stack; this stack only joins it.
+  tunnel:
+    external: true
+    name: ${TUNNEL_NETWORK:-cloudflared}

@@ -1,0 +1,258 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject CurrentUser CurrentUser
+@inject AccountApiService AccountApi
+@inject CollectionApiService CollectionApi
+@inject OpenCollection Collection
+@inject ILogger<MainLayout> Logger
+@inject NavigationManager Navigation
+@using MudBlazor.Interfaces
+
+@* The look only exists as a light theme. *@
+<MudThemeProvider Theme="_theme" IsDarkMode="false" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="app-bar">
+        <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                       OnClick="() => _drawerOpen = !_drawerOpen" aria-label="Toggle navigation" />
+        <img src="theme/logo" alt="" class="app-logo" />
+        <MudText Typo="Typo.h6" HtmlTag="div" Class="app-title">Famke's Makeup Collection</MudText>
+        <MudSpacer />
+        @if (CurrentUser.IsSignedIn)
+        {
+            <MudChip T="string" Icon="@Icons.Material.Rounded.Person" Color="Color.Primary" Variant="Variant.Outlined" Class="ml-2 app-user d-none d-sm-flex">
+                @CurrentUser.DisplayName
+            </MudChip>
+            <MudTooltip Text="Sign out">
+                <MudIconButton OnClick="SignOutAsync" Icon="@Icons.Material.Rounded.Logout" Color="Color.Inherit"
+                               aria-label="Sign out" />
+            </MudTooltip>
+        }
+    </MudAppBar>
+
+    <MudDrawer @ref="_drawer" @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Class="app-drawer">
+        @if (Collection.All.Count > 1)
+        {
+            <div class="collection-picker">
+                <MudSelect T="string" Value="@(Collection.Key ?? string.Empty)" ValueChanged="OpenAsync" Label="Collection" Dense="true"
+                           Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="CollectionName">
+                    @foreach (var collection in Collection.All)
+                    {
+                        var key = collection.Role == CollectionRole.Owner ? string.Empty : collection.Key;
+                        <MudSelectItem T="string" Value="key">@CollectionName(key)</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+        }
+        <MudNavMenu>
+            <MudNavLink Href="@Collection.Link("/")" Match="NavLinkMatch.All" Icon="@Icons.Material.Rounded.SpaceDashboard">Dashboard</MudNavLink>
+            <MudNavLink Href="@Collection.Link("products")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.FaceRetouchingNatural">Products</MudNavLink>
+            <MudNavLink Href="@Collection.Link("tools")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Brush">Tools</MudNavLink>
+            <MudNavLink Href="@Collection.Link("wishlist")" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Favorite">Wishlist</MudNavLink>
+            <MudNavLink Href="sharing" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Group">Sharing</MudNavLink>
+            @if (CurrentUser.IsAdmin)
+            {
+                <MudNavLink Href="admin" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.AdminPanelSettings">Admin</MudNavLink>
+            }
+        </MudNavMenu>
+    </MudDrawer>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+            @if (Collection.Role is null && CurrentUser.IsSignedIn)
+            {
+                if (_loading)
+                {
+                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+                        @(Collection.All.Count > 0
+                            ? "This collection is not shared with you (any more)."
+                            : "This collection could not be loaded. Try again later.")
+                        <MudLink Href="/">Open your own collection</MudLink>
+                    </MudAlert>
+                }
+            }
+            else
+            {
+                @if (!Collection.IsOwn)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Icon="@Icons.Material.Rounded.Group" Class="mb-4">
+                        This is the collection of <b>@Collection.OwnerName</b>.
+                        @(Collection.CanEdit ? "You can change it: they see what you do." : "You can look, but not change anything.")
+                    </MudAlert>
+                }
+                @* Another collection starts with a new page, without anything left of the previous one. *@
+                <div @key="@(Collection.Key ?? string.Empty)">@Body</div>
+            }
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private MudDrawer _drawer = default!;
+    private bool _drawerOpen = true;
+
+    private static readonly string[] HeadingFont = ["Fraunces", "Georgia", "serif"];
+    private static readonly string[] BodyFont = ["Nunito", "Segoe UI", "sans-serif"];
+
+    // Light pink with deep rose and mauve. The darker shades are the ones used for text on a tint of the same colour.
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#B83B73",
+            PrimaryDarken = "#9A2C5D",
+            PrimaryLighten = "#D4709B",
+            PrimaryContrastText = "#FFFFFF",
+            Secondary = "#8E5A9B",
+            SecondaryDarken = "#744883",
+            SecondaryLighten = "#B48ABF",
+            SecondaryContrastText = "#FFFFFF",
+            Tertiary = "#86611F",
+            TertiaryDarken = "#6E4F18",
+            TertiaryLighten = "#C79A4B",
+            TertiaryContrastText = "#FFFFFF",
+            Info = "#5B6BB0",
+            InfoDarken = "#47569A",
+            Success = "#3F7D58",
+            SuccessDarken = "#2F6546",
+            Warning = "#A8650B",
+            WarningDarken = "#85500A",
+            Error = "#B3261E",
+            ErrorDarken = "#96201A",
+            Dark = "#4A1F35",
+            Background = "#FFF5F8",
+            BackgroundGray = "#FCE1EA",
+            Surface = "#FFFFFF",
+            DrawerBackground = "#FFFFFF",
+            DrawerText = "#4A1F35",
+            DrawerIcon = "#B83B73",
+            AppbarBackground = "#FCE1EA",
+            AppbarText = "#4A1F35",
+            TextPrimary = "#4A1F35",
+            TextSecondary = "#80566A",
+            TextDisabled = "rgba(74, 31, 53, 0.45)",
+            ActionDefault = "#80566A",
+            ActionDisabled = "rgba(74, 31, 53, 0.32)",
+            ActionDisabledBackground = "rgba(74, 31, 53, 0.1)",
+            LinesDefault = "#F3CFDB",
+            LinesInputs = "#B67C94",
+            TableLines = "#F8DFE8",
+            TableStriped = "rgba(252, 225, 234, 0.35)",
+            TableHover = "rgba(252, 225, 234, 0.55)",
+            Divider = "#F3CFDB",
+            DividerLight = "#F8DFE8",
+            OverlayDark = "rgba(74, 31, 53, 0.45)",
+            Skeleton = "rgba(184, 59, 115, 0.1)"
+        },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography { FontFamily = BodyFont, LetterSpacing = "normal" },
+            Body1 = new Body1Typography { FontFamily = BodyFont, LetterSpacing = "normal" },
+            Body2 = new Body2Typography { FontFamily = BodyFont, LetterSpacing = "normal" },
+            Caption = new CaptionTypography { FontFamily = BodyFont, LetterSpacing = "normal" },
+            Subtitle1 = new Subtitle1Typography { FontFamily = BodyFont, LetterSpacing = "normal" },
+            H4 = new H4Typography { FontFamily = HeadingFont, FontWeight = "600", LetterSpacing = "normal" },
+            H5 = new H5Typography { FontFamily = HeadingFont, FontWeight = "600", LetterSpacing = "normal" },
+            H6 = new H6Typography { FontFamily = HeadingFont, FontWeight = "600", LetterSpacing = "normal" },
+            Button = new ButtonTypography { FontFamily = BodyFont, FontWeight = "700", LetterSpacing = "normal", TextTransform = "none" }
+        },
+        LayoutProperties = new LayoutProperties { DefaultBorderRadius = "14px" }
+    };
+
+    /// <summary>The pages that show a collection, and so can show another one.</summary>
+    private static readonly string[] CollectionPages = ["products", "tools", "wishlist"];
+
+    /// <summary>Whether it is being found out which collections the user can open.</summary>
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUser.Changed += OnUserChanged;
+        Collection.Changed += OnCollectionsChanged;
+        Collection.AccessInDoubt += OnUserChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await LoadCollectionsAsync();
+    }
+
+    private async Task LoadCollectionsAsync()
+    {
+        if (!CurrentUser.IsSignedIn || _loading)
+            return;
+
+        _loading = true;
+        try
+        {
+            Collection.SetAll(await CollectionApi.GetMyCollectionsAsync());
+        }
+        catch (Exception ex)
+        {
+            // The user's own collection can be shown without it.
+            Logger.LogError(ex, "Could not load which collections are shared.");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string CollectionName(string? key) =>
+        string.IsNullOrEmpty(key) ? "My collection" : Collection.All.FirstOrDefault(c => c.Key == key)?.OwnerName ?? "Unknown";
+
+    /// <summary>Shows the same page of another collection.</summary>
+    private async Task OpenAsync(string? key)
+    {
+        var page = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.Trim('/');
+        Navigation.NavigateTo(OpenCollection.Link(CollectionPages.Contains(page) ? $"/{page}" : "/", string.IsNullOrEmpty(key) ? null : key));
+
+        // On a small screen the menu covers the page; the links in it close it too.
+        await ((INavigationEventReceiver)_drawer).OnNavigation();
+    }
+
+    private async Task SignOutAsync()
+    {
+        await AccountApi.LogoutAsync();
+        Navigation.NavigateTo("account/login", forceLoad: true);
+    }
+
+    private void OnUserChanged() => InvokeAsync(ReloadCollectionsAsync);
+
+    private async Task ReloadCollectionsAsync()
+    {
+        var loading = LoadCollectionsAsync();
+        StateHasChanged();
+        await loading;
+        StateHasChanged();
+    }
+
+    private void OnCollectionsChanged() => InvokeAsync(StateHasChanged);
+
+    /// <summary>The menu links to the open collection; one that isn't known may have been shared just now.</summary>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(async () =>
+    {
+        if (Collection.Role is null)
+            await ReloadCollectionsAsync();
+        else
+            StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        CurrentUser.Changed -= OnUserChanged;
+        Collection.Changed -= OnCollectionsChanged;
+        Collection.AccessInDoubt -= OnUserChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

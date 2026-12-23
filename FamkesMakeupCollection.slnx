@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/1. Core/">
+    <Project Path="Core/FamkesMakeupCollection.Core.Domain.Abstractions/FamkesMakeupCollection.Core.Domain.Abstractions.csproj" />
+    <Project Path="Core/FamkesMakeupCollection.Core.Domain/FamkesMakeupCollection.Core.Domain.csproj" />
+  </Folder>
+  <Folder Name="/2. Application/">
+    <Project Path="Application/FamkesMakeupCollection.Application.Abstractions/FamkesMakeupCollection.Application.Abstractions.csproj" />
+    <Project Path="Application/FamkesMakeupCollection.Application.Business/FamkesMakeupCollection.Application.Business.csproj" />
+    <Project Path="Application/FamkesMakeupCollection.Application.Validation/FamkesMakeupCollection.Application.Validation.csproj" />
+  </Folder>
+  <Folder Name="/3. Infrastructure/">
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.AzureBlobStorage/FamkesMakeupCollection.Infrastructure.AzureBlobStorage.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.DiskStorage/FamkesMakeupCollection.Infrastructure.DiskStorage.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.EFC/FamkesMakeupCollection.Infrastructure.EFC.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.Identity/FamkesMakeupCollection.Infrastructure.Identity.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.InciApi/FamkesMakeupCollection.Infrastructure.InciApi.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.Migrations/FamkesMakeupCollection.Infrastructure.Migrations.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.PictureDownload/FamkesMakeupCollection.Infrastructure.PictureDownload.csproj" />
+  </Folder>
+  <Folder Name="/4. Presentation/">
+    <Project Path="Presentation/FamkesMakeupCollection.Presentation.BlazorWasm/FamkesMakeupCollection.Presentation.BlazorWasm.csproj" />
+    <Project Path="Presentation/FamkesMakeupCollection.Presentation.Contracts/FamkesMakeupCollection.Presentation.Contracts.csproj" />
+    <Project Path="Presentation/FamkesMakeupCollection.Presentation.Server/FamkesMakeupCollection.Presentation.Server.csproj" />
+  </Folder>
+  <Folder Name="/5. Tests/">
+    <Project Path="Tests/FamkesMakeupCollection.Tests.Playwright/FamkesMakeupCollection.Tests.Playwright.csproj" />
+    <Project Path="Tests/FamkesMakeupCollection.Tests.UnitTests/FamkesMakeupCollection.Tests.UnitTests.csproj" />
+  </Folder>
+</Solution>

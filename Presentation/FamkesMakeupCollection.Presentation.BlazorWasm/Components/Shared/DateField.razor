@@ -1,0 +1,70 @@
+@using System.Linq.Expressions
+@implements IDisposable
+
+@* A date that can be typed, or chosen from the calendar behind the button. The form can't be saved as long as the text is no
+   date. *@
+<MudDatePicker Date="Value" DateChanged="ValueChanged" For="For" Label="@Label" Variant="Variant.Outlined" Editable="true"
+               Converter="_converter" TextChanged="_textChanged" Placeholder="@DateText.Example" Clearable="true" MaxDate="MaxDate"
+               HelperText="@HelperText" AdornmentAriaLabel="@($"Open the calendar for: {Label}")" />
+
+@code {
+    [CascadingParameter]
+    private EditContext Form { get; set; } = default!;
+
+    [Parameter]
+    public DateTime? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<DateTime?> ValueChanged { get; set; }
+
+    /// <summary>The property of the form, to show whether it is valid.</summary>
+    [Parameter, EditorRequired]
+    public Expression<Func<DateTime?>> For { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? HelperText { get; set; }
+
+    /// <summary>Whether it is about something that has already happened, so it can't be a day that is yet to come.</summary>
+    [Parameter]
+    public bool Past { get; set; }
+
+    private IReversibleConverter<DateTime?, string?> _converter = default!;
+    private ValidationMessageStore _messages = default!;
+
+    /// <summary>Doesn't render this field again: the date picker would go back to the date from before the text changed.</summary>
+    private EventCallback<string?> _textChanged;
+
+    private DateTime? MaxDate => Past ? DateTime.Today : null;
+
+    protected override void OnInitialized()
+    {
+        _converter = Conversions.From<DateTime?, string?>(DateText.Format, Read);
+        _messages = new ValidationMessageStore(Form);
+        _textChanged = new EventCallback<string?>(null, Check);
+    }
+
+    private DateTime? Read(string? text) => Problem(text, out var date) is { } problem ? throw new FormatException(problem) : date;
+
+    /// <summary>The date picker shows what is wrong with the text, but doesn't keep the form from being saved.</summary>
+    private void Check(string? text)
+    {
+        _messages.Clear();
+        if (Problem(text, out _) is { } problem)
+            _messages.Add(FieldIdentifier.Create(For), problem);
+        Form.NotifyValidationStateChanged();
+    }
+
+    private string? Problem(string? text, out DateTime? date)
+    {
+        if (!DateText.TryParse(text, out date))
+            return $"Enter a date as {DateText.Example}.";
+
+        return date > MaxDate ? "This day is yet to come." : null;
+    }
+
+    // Without the field, what is wrong with it no longer matters.
+    public void Dispose() => _messages.Clear();
+}

@@ -1,0 +1,43 @@
+<EditForm Model="_model" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+    <MudDialog>
+        <DialogContent>
+            <InvalidFieldFocus />
+            <MudText Class="mb-4">Lovely! When did you get <strong>@ItemName</strong>, and what did you pay?</MudText>
+            <MudStack Spacing="3">
+                <DateField @bind-Value="_model.PurchaseDate" For="() => _model.PurchaseDate" Label="Purchase date" Past="true" />
+                <PriceField @bind-Value="_model.PurchasePrice" For="() => _model.PurchasePrice" />
+                <PurchaseOriginField @bind-Value="_model.PurchaseOrigin" />
+            </MudStack>
+        </DialogContent>
+        <DialogActions>
+            <MudButton OnClick="() => MudDialog.Cancel()">Cancel</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.AddTask">Add to collection</MudButton>
+        </DialogActions>
+    </MudDialog>
+</EditForm>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string ItemName { get; set; } = string.Empty;
+
+    private readonly AcquireFormModel _model = new();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(_model));
+
+    /// <summary>Asks when an item was bought, and for how much.</summary>
+    /// <returns>Empty when the user changed their mind.</returns>
+    public static async Task<AcquireFormModel?> ShowAsync(IDialogService dialogs, string itemName)
+    {
+        var parameters = new DialogParameters<AcquireDialog> { { d => d.ItemName, itemName } };
+        var dialog = await dialogs.ShowAsync<AcquireDialog>("Got it!", parameters,
+            // A click next to it would lose what was filled in.
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, BackdropClick = false });
+
+        return await dialog.Result is { Canceled: false, Data: AcquireFormModel model } ? model : null;
+    }
+}

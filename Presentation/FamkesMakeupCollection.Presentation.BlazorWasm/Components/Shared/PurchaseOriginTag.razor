@@ -1,0 +1,9 @@
+@* How an item was come by, as a compact tag. *@
+<span class="@($"item-tag origin {Origin.ToString().ToLowerInvariant()}")" title="@Origin.ToDescription()">
+    <MudIcon Icon="@Origin.ToIcon()" Class="item-tag-icon" />
+    @Origin.ToDisplayName()
+</span>
+
+@code {
+    [Parameter, EditorRequired] public PurchaseOrigin Origin { get; set; }
+}

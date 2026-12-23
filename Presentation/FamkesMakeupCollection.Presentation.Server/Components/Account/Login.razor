@@ -1,0 +1,102 @@
+@page "/account/login"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<AppUser> SignInManager
+@inject UserManager<AppUser> UserManager
+@inject NavigationManager Navigation
+@inject ILogger<Login> Logger
+
+<PageTitle>Sign in · Famke's Makeup Collection</PageTitle>
+
+<h1>Sign in</h1>
+
+@if (_error is not null)
+{
+    <div class="account-error" role="alert">@_error</div>
+}
+
+<EditForm Model="Input" method="post" OnValidSubmit="SignInAsync" FormName="login" class="account-form">
+    <DataAnnotationsValidator />
+
+    <label for="email">Email</label>
+    <InputText id="email" type="email" @bind-Value="Input.Email" autocomplete="username" autofocus />
+    <ValidationMessage For="() => Input.Email" />
+
+    <label for="password">Password</label>
+    <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
+    <ValidationMessage For="() => Input.Password" />
+
+    <label class="account-check">
+        <InputCheckbox @bind-Value="Input.RememberMe" /> Keep me signed in
+    </label>
+
+    <button type="submit" class="account-button">Sign in</button>
+</EditForm>
+
+<p class="account-hint">
+    No account? This collection is private: ask its owner for an invite link.
+</p>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private LoginModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method) && HttpContext.User.Identity?.IsAuthenticated == true)
+            Navigation.NavigateTo(Security.ReturnUrl.Local(ReturnUrl));
+    }
+
+    private async Task SignInAsync()
+    {
+        var user = await UserManager.FindByEmailAsync(Input.Email.Trim());
+
+        // Whether there is an account shows from neither the message nor how long it takes: checking a password takes a while.
+        _error = "The email address or password is not right. After five failed attempts, wait five minutes before trying again.";
+        if (user is null || await UserManager.IsLockedOutAsync(user))
+            UserManager.PasswordHasher.HashPassword(user ?? new AppUser(), Input.Password);
+
+        if (user is null)
+        {
+            // Without the email address: people sometimes type their password there.
+            Logger.LogWarning("Somebody could not sign in: there is no account with that email address.");
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+        if (result.Succeeded)
+        {
+            _error = null;
+            Logger.LogInformation("User {UserId} signed in.", user.Id);
+            Navigation.NavigateTo(Security.ReturnUrl.Local(ReturnUrl));
+            return;
+        }
+
+        // The result is Failed for a wrong password, or Lockedout after too many of them.
+        Logger.LogWarning("User {UserId} could not sign in: {SignInResult}.", user.Id, result);
+    }
+
+    private sealed class LoginModel
+    {
+        [Required(ErrorMessage = "Enter your email address.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter your password.")]
+        public string Password { get; set; } = string.Empty;
+
+        public bool RememberMe { get; set; }
+    }
+}

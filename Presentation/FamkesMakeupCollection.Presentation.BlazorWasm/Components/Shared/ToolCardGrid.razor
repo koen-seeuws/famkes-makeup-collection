@@ -1,0 +1,30 @@
+@* A grid of tool cards, with the open, delete and acquire actions handed to the page. *@
+<div class="item-grid">
+    @foreach (var tool in Tools)
+    {
+        var pictures = ItemPicturesModel.From(tool);
+        <ItemCard @key="tool.Key" Title="@tool.Name" Subtitle="@Subtitle(tool)" ThumbnailUrl="@pictures.ThumbnailUrl"
+                  OwnPicture="pictures.ShownKey is not null"
+                  Icon="@tool.Type.ToIcon()" Status="tool.Status" ShowStatus="ShowStatus" Notes="@tool.Notes"
+                  PurchasePrice="tool.PurchasePrice" PurchaseDate="tool.PurchaseDate"
+                  OnOpen="() => OnOpen.InvokeAsync(tool)" OnDelete="() => OnDelete.InvokeAsync(tool)"
+                  OnAcquire="() => OnAcquire.InvokeAsync(tool)">
+            <ToolCardTags Tool="tool" />
+        </ItemCard>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<GetMyToolsResponse> Tools { get; set; } = [];
+
+    /// <summary>Marks wishlist items; off on pages that only show the wishlist.</summary>
+    [Parameter] public bool ShowStatus { get; set; } = true;
+
+    [Parameter] public EventCallback<GetMyToolsResponse> OnOpen { get; set; }
+    [Parameter] public EventCallback<GetMyToolsResponse> OnDelete { get; set; }
+    [Parameter] public EventCallback<GetMyToolsResponse> OnAcquire { get; set; }
+
+    /// <summary>"Brand · Model · Colour", leaving out what is unknown.</summary>
+    private static string Subtitle(GetMyToolsResponse tool) =>
+        string.Join(" · ", new[] { tool.Brand, tool.Model, tool.Colour }.Where(part => !string.IsNullOrWhiteSpace(part)));
+}

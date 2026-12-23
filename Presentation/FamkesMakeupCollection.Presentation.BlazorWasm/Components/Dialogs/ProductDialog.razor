@@ -1,0 +1,230 @@
+@inherits FormDialogBase
+@inject OpenCollection Collection
+
+<MudDialog>
+    <DialogContent>
+        @if (!IsEditing)
+        {
+            <ProductDetails Model="Model" Pictures="Pictures" />
+        }
+        else
+        {
+            <div @ref="FormArea" class="form-area" tabindex="-1" role="group" aria-label="Edit" inert="@IsSaving">
+                <BarcodeLookup @bind-Barcode="Model.Barcode" Name="@Model.Name" Brand="@KnownBrands.Normalize(Brands, Model.Brand)"
+                               OnFound="Prefill" />
+                <EditForm id="@_formId" EditContext="_form" OnValidSubmit="SubmitAsync" novalidate>
+                    <DataAnnotationsValidator />
+                    <InvalidFieldFocus />
+                    <MudGrid Spacing="2">
+                        <FormSection Title="Product" Icon="@Icons.Material.Outlined.Palette" />
+                        <MudItem xs="12" sm="7">
+                            <MudTextField @bind-Value="Model.Name" For="() => Model.Name" Label="Name" Variant="Variant.Outlined"
+                                          Required="true" RequiredError="Enter a name."
+                                          MaxLength="CollectionItemLimits.MaxNameLength" Immediate="true"
+                                          Placeholder="e.g. Matte Velvet Lipstick" />
+                        </MudItem>
+                        <MudItem xs="12" sm="5">
+                            <MudAutocomplete T="string" @bind-Value="Model.Brand" For="() => Model.Brand" Label="Brand"
+                                             Variant="Variant.Outlined" SearchFunc="SearchBrandsAsync" MaxItems="null"
+                                             AdornmentAriaLabel="Show brands" Required="true" RequiredError="Enter a brand."
+                                             MaxLength="CollectionItemLimits.MaxShortTextLength"
+                                             CoerceText="false" CoerceValue="true" ResetValueOnEmptyText="true" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <OptionalEnumSelect TEnum="ProductCategory" @bind-Value="Model.Category" For="() => Model.Category"
+                                                Label="Category" Required="true" RequiredError="Choose a category." />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudAutocomplete T="string" @bind-Value="Model.Type" @bind-Value:after="ChooseCategoryOfType" For="() => Model.Type"
+                                             Label="Type" Variant="Variant.Outlined" SearchFunc="SearchTypesAsync" MaxItems="null"
+                                             AdornmentAriaLabel="Show types"
+                                             MaxLength="CollectionItemLimits.MaxShortTextLength"
+                                             CoerceText="false" CoerceValue="true" Clearable="true" HelperText="What it is, e.g. Lipstick" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Line" For="() => Model.Line" Label="Line" Variant="Variant.Outlined"
+                                          MaxLength="CollectionItemLimits.MaxShortTextLength" HelperText="The range of the brand it belongs to" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Shade" For="() => Model.Shade" Label="Shade" Variant="Variant.Outlined"
+                                          MaxLength="CollectionItemLimits.MaxShortTextLength" Placeholder="e.g. 04 Rosewood"
+                                          HelperText="The colour, by name or number" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <OptionalEnumSelect TEnum="ProductFinish" @bind-Value="Model.Finish" Label="Finish"
+                                                EmptyText="How it looks once it is on" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Edition" For="() => Model.Edition" Label="Edition" Variant="Variant.Outlined"
+                                          MaxLength="CollectionItemLimits.MaxShortTextLength" Placeholder="e.g. Holiday 2026"
+                                          HelperText="Leave empty for the regular range" />
+                        </MudItem>
+
+                        <FormSection Title="This one" Icon="@Icons.Material.Outlined.Sell" />
+                        <MudItem xs="12" sm="6">
+                            <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudNumericField T="int" @bind-Value="Model.Quantity" For="() => Model.Quantity" Label="Quantity"
+                                             Variant="Variant.Outlined" Min="1" Max="CollectionItemLimits.MaxQuantity"
+                                             HelperText="@(Model.Status == CollectionStatus.Owned ? "Backups included" : null)" />
+                        </MudItem>
+                        @if (Model.Removed is { Count: > 0 } removed)
+                        {
+                            <MudItem xs="12">
+                                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                                    Removed when you save, as you don't have it yet: @string.Join(", ", removed).
+                                </MudAlert>
+                            </MudItem>
+                        }
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Size" For="() => Model.Size" Label="Size" Variant="Variant.Outlined"
+                                          MaxLength="CollectionItemLimits.MaxShortTextLength" Placeholder="e.g. 3.5 g or 30 ml" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="Model.Barcode" For="() => Model.Barcode" Label="Barcode" Variant="Variant.Outlined"
+                                          MaxLength="30" InputMode="InputMode.numeric" />
+                        </MudItem>
+                        <MudItem xs="12">
+                            <NameListField Label="Labels" @bind-Values="Model.Labels" Suggestions="KnownLabels.All"
+                                           MaxCount="CollectionItemLimits.MaxLabels" HelperText="What it says about itself, e.g. Vegan or SPF 30" />
+                        </MudItem>
+
+                        @if (Model.Status == CollectionStatus.Owned)
+                        {
+                            <FormSection Title="Use" Icon="@Icons.Material.Outlined.EventAvailable" />
+                            <MudItem xs="12" sm="6">
+                                <OptionalEnumSelect TEnum="UsageStatus" @bind-Value="Model.UsageStatus" Label="Usage status"
+                                                    EmptyText="Leave empty if you don't track it" />
+                            </MudItem>
+                            @if (Model.UsageStatus.HasBeenOpened())
+                            {
+                                <MudItem xs="12" sm="6">
+                                    <DateField @bind-Value="Model.OpenedOn" For="() => Model.OpenedOn" Label="Opened on" Past="true" />
+                                </MudItem>
+                            }
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="int?" @bind-Value="Model.PeriodAfterOpeningMonths" For="() => Model.PeriodAfterOpeningMonths"
+                                                 Label="Period after opening (months)" Variant="Variant.Outlined" Clearable="true"
+                                                 Min="1" Max="CollectionItemLimits.MaxPeriodAfterOpeningMonths"
+                                                 HelperText="The number in the open jar symbol, e.g. 12M" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <DateField @bind-Value="Model.ExpiresOn" For="() => Model.ExpiresOn" Label="Expires on"
+                                           HelperText="The expiry date printed on it, if any" />
+                            </MudItem>
+                            <MudItem xs="12" aria-live="polite">
+                                @if (Model.UseBy is { } useBy)
+                                {
+                                    <MudText Typo="Typo.body2" Class="use-by-result">
+                                        Best used by <b class="mr-2">@DisplayNames.Date(useBy)</b>
+                                        @if (!Model.UsageStatus.IsDone())
+                                        {
+                                            <UseByTag Date="useBy" ShowDate="false" />
+                                        }
+                                    </MudText>
+                                }
+                            </MudItem>
+
+                            <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                            <MudItem xs="12" sm="6">
+                                <DateField @bind-Value="Model.PurchaseDate" For="() => Model.PurchaseDate" Label="Purchase date" Past="true" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <PriceField @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice"
+                                            HelperText="@(Model.Quantity > 1 ? "For all of them together" : null)" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
+                            </MudItem>
+                        }
+
+                        <FormSection Title="Pictures & notes" Icon="@Icons.Material.Outlined.Image" />
+                        <ItemPictures Pictures="Pictures" ItemName="@Model.Name" @bind-WebUrl="Model.ThumbnailUrl" Editable="true" />
+                        <MudItem xs="12">
+                            <MudTextField @bind-Value="Model.Notes" For="() => Model.Notes" Label="Notes" Variant="Variant.Outlined"
+                                          Lines="3" MaxLength="CollectionItemLimits.MaxNotesLength" />
+                        </MudItem>
+                    </MudGrid>
+                </EditForm>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (!IsEditing)
+        {
+            <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
+            @if (Collection.CanEdit)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                           OnClick="EditAsync">Edit</MudButton>
+            }
+        }
+        else
+        {
+            <FormButtons FormId="@_formId" IsSaving="IsSaving" OnCancel="() => MudDialog.Cancel()" />
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public ProductFormModel Model { get; set; } = new();
+
+    /// <summary>Brands already used in the collection, suggested before the well-known ones.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Brands { get; set; } = [];
+
+    /// <summary>The product's pictures: its details show them, its form also changes them.</summary>
+    [Parameter, EditorRequired]
+    public ItemPicturesModel Pictures { get; set; } = default!;
+
+    private readonly string _formId = $"product-form-{Guid.NewGuid():N}";
+    private EditContext _form = default!;
+
+    /// <summary>The brand of an existing product as it is saved.</summary>
+    private string? _savedBrand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _form = new EditContext(Model);
+        _savedBrand = Pictures.IsNew ? null : Model.Brand;
+    }
+
+    private Task<IEnumerable<string>> SearchBrandsAsync(string? search, CancellationToken _) =>
+        Task.FromResult(KnownBrands.Suggest(Brands, search));
+
+    private Task<IEnumerable<string>> SearchTypesAsync(string? search, CancellationToken _) =>
+        Task.FromResult(KnownProductTypes.Suggest(Model.Category, search));
+
+    /// <summary>Saves choosing the category when the type already tells.</summary>
+    private void ChooseCategoryOfType()
+    {
+        Model.Category ??= KnownProductTypes.CategoryOf(Model.Type);
+        CheckAgain(nameof(Model.Category));
+    }
+
+    private void Prefill(FindProductByBarcodeResponse product)
+    {
+        Model.Prefill(product, Brands);
+        CheckAgain(nameof(Model.Name), nameof(Model.Brand), nameof(Model.Category), nameof(Model.Barcode));
+    }
+
+    /// <summary>What was wrong with a field may not be any more, now that it is filled in for the user.</summary>
+    private void CheckAgain(params string[] properties)
+    {
+        foreach (var field in properties.Select(_form.Field))
+            if (_form.GetValidationMessages(field).Any())
+                _form.NotifyFieldChanged(field);
+    }
+
+    private Task SubmitAsync()
+    {
+        // Somebody who only spells the brand of an existing product in another way means that.
+        if (!SearchText.AreSame(Model.Brand, _savedBrand))
+            Model.Brand = KnownBrands.Normalize(Brands, Model.Brand);
+
+        return SaveAsync(() => FormSaving.SaveAsync(Model, Pictures));
+    }
+}

@@ -1,0 +1,21 @@
+@* What a page shows when there is nothing on it: a picture, what is missing, and what to do about it. *@
+<div class="empty-state">
+    <img src="@Picture" alt="" />
+    <MudText Typo="Typo.h5" HtmlTag="h2" Align="Align.Center">@Title</MudText>
+    @if (!string.IsNullOrEmpty(Text))
+    {
+        <MudText Align="Align.Center">@Text</MudText>
+    }
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The URL of the picture, one of the theme's, e.g. "theme/empty".</summary>
+    [Parameter, EditorRequired] public string Picture { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Buttons below the text.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

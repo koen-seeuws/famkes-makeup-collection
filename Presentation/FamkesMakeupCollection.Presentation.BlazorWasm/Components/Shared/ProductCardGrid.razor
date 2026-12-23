@@ -1,0 +1,16 @@
+@* A grid of product cards, with the open, delete and acquire actions handed to the page.
+   Cards only show what tells products apart at a glance; the rest is in the product's details. *@
+<div class="item-grid @Class">
+    @foreach (var product in Products)
+    {
+        var pictures = ItemPicturesModel.From(product);
+        <ItemCard @key="product.Key" Title="@product.Name" Subtitle="@Subtitle(product)" ThumbnailUrl="@pictures.ThumbnailUrl"
+                  OwnPicture="pictures.ShownKey is not null"
+                  Icon="@product.Category.ToIcon()" Status="product.Status" ShowStatus="ShowStatus" Notes="@product.Notes"
+                  PurchasePrice="product.PurchasePrice" PurchaseDate="product.PurchaseDate"
+                  OnOpen="() => OnOpen.InvokeAsync(product)" OnDelete="() => OnDelete.InvokeAsync(product)"
+                  OnAcquire="() => OnAcquire.InvokeAsync(product)">
+            <ProductCardTags Product="product" />
+        </ItemCard>
+    }
+</div>

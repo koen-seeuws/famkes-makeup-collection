@@ -1,0 +1,19 @@
+@* The few tags on a tool's card: what kind it is, how many there are, and whether it is wearing out. *@
+<div class="item-tags">
+    <span class="item-tag kind">
+        <MudIcon Icon="@Tool.Type.ToIcon()" Class="item-tag-icon" />
+        @Tool.Type.ToDisplayName()
+    </span>
+    @if (Tool.Quantity > 1)
+    {
+        <span class="item-tag quantity" title="@($"{Tool.Quantity} of these")">×@Tool.Quantity</span>
+    }
+    @if (Tool is { Status: CollectionStatus.Owned, Condition: ItemCondition.Worn or ItemCondition.NeedsReplacing })
+    {
+        <ConditionTag Condition="Tool.Condition" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GetMyToolsResponse Tool { get; set; } = default!;
+}

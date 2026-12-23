@@ -1,0 +1,60 @@
+@using System.Globalization
+@using FamkesMakeupCollection.Presentation.BlazorWasm.Components
+@inject IConfiguration Configuration
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <meta name="theme-color" content="#FCE1EA" />
+    @* Home-screen app (PWA): name, icons and a status bar with dark text on iOS. *@
+    <link rel="manifest" href="@Assets["manifest.webmanifest"]" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["icons/icon.svg"]" />
+    <link rel="icon" type="image/png" sizes="32x32" href="@Assets["icons/favicon-32.png"]" />
+    <link rel="apple-touch-icon" sizes="180x180" href="@Assets["icons/apple-touch-icon.png"]" />
+    <meta name="apple-mobile-web-app-title" content="Makeup" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@@9..144,500..700,100&family=Nunito:wght@@400..800&display=swap" />
+    <link rel="stylesheet" href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="PageRenderMode" />
+</head>
+
+<body>
+    @if (PageRenderMode is not null)
+    {
+        @* Until the app is downloaded and running; app.css hides it from then on. *@
+        <div class="app-loading">
+            <img src="/theme/logo" alt="" />
+            <p role="status">Opening your collection...</p>
+            <div class="app-loading-bar"></div>
+        </div>
+    }
+    <Routes @rendermode="PageRenderMode" />
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    @* Prices and dates are shown in this culture (euro, day/month/year by default), in the browser too. *@
+    <script>Blazor.start({ webAssembly: { applicationCulture: '@Culture' } });</script>
+    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    // Pages marked with [ExcludeFromInteractiveRouting] (sign-in, registration, /Error) are rendered statically on the
+    // server; every other page runs in the browser. Not prerendered: the pages call the API, which only the browser does.
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.AcceptsInteractiveRouting() ? new InteractiveWebAssemblyRenderMode(prerender: false) : null;
+
+    private string Culture => CultureInfo.GetCultureInfo(Configuration["Culture"] ?? "en-BE").Name;
+}

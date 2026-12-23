@@ -1,0 +1,46 @@
+@* Shows the item's thumbnail, or a placeholder icon when it has none or the image cannot be loaded. *@
+<div class="item-thumbnail @(_loaded ? "loaded" : null) @Class">
+    @if (!string.IsNullOrWhiteSpace(Url) && !_failed)
+    {
+        <img src="@Url" alt="@Alt" loading="@(Eager ? "eager" : "lazy")" referrerpolicy="no-referrer"
+             @onload="() => _loaded = true" @onerror="() => _failed = true" />
+    }
+    else
+    {
+        <MudIcon Icon="@Icon" Class="item-thumbnail-placeholder" />
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string? Url { get; set; }
+
+    /// <summary>Shown when there is no (working) thumbnail.</summary>
+    [Parameter]
+    public string Icon { get; set; } = Icons.Material.Outlined.Palette;
+
+    [Parameter]
+    public string Alt { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>Loads the image right away, rather than only once it is (almost) in view.</summary>
+    [Parameter]
+    public bool Eager { get; set; }
+
+    private string? _shownUrl;
+    private bool _loaded;
+    private bool _failed;
+
+    protected override void OnParametersSet()
+    {
+        // A new URL gets a new chance to load.
+        if (Url != _shownUrl)
+        {
+            _shownUrl = Url;
+            _loaded = false;
+            _failed = false;
+        }
+    }
+}

@@ -1,0 +1,19 @@
+@* Picks how an item was come by; clicking the selected option again clears it (unknown). *@
+<div role="group" aria-label="How did you get it?">
+    <MudText Typo="Typo.caption" Class="mud-text-secondary">How did you get it?</MudText>
+    <MudToggleGroup T="PurchaseOrigin?" Value="Value" ValueChanged="ValueChanged" SelectionMode="SelectionMode.ToggleSelection"
+                    Color="Color.Primary" CheckMark="true" FixedContent="true" Size="Size.Small">
+        @foreach (var origin in Enum.GetValues<PurchaseOrigin>())
+        {
+            <MudToggleItem T="PurchaseOrigin?" Value="origin" Text="@origin.ToDisplayName()" />
+        }
+    </MudToggleGroup>
+</div>
+
+@code {
+    [Parameter]
+    public PurchaseOrigin? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<PurchaseOrigin?> ValueChanged { get; set; }
+}

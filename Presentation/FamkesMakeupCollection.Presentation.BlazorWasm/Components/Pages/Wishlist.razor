@@ -1,0 +1,108 @@
+@page "/wishlist"
+
+<PageTitle>Wishlist · Famke's Makeup Collection</PageTitle>
+
+@{
+    var products = WishedProducts.ToList();
+    var tools = WishedTools.ToList();
+    var isEmpty = products.Count == 0 && tools.Count == 0;
+}
+
+<div class="d-flex align-center">
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Wishlist</MudText>
+    @if (!isEmpty)
+    {
+        <img src="theme/wishlist" alt="" class="page-mascot" />
+    }
+</div>
+
+@if (!CurrentUser.IsSignedIn)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+    }
+
+    @if (_failed)
+    {
+        <LoadFailed Title="The wishlist could not be loaded" OnRetry="LoadAsync" />
+    }
+    else if (!isEmpty)
+    {
+        <MudText Typo="Typo.body2" Class="mb-4">
+            @(Collection.IsOwn ? "Everything you are still dreaming of." : $"Everything {Collection.OwnerName} is still dreaming of.")
+            @if (Collection.CanEdit)
+            {
+                <text>
+                    Got one? Press <MudIcon Icon="@Icons.Material.Filled.AddTask" Size="Size.Small" Color="Color.Success"
+                                            Title="Got it" Style="vertical-align: middle" />
+                    to move it into the collection.
+                </text>
+            }
+        </MudText>
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="item-group-title">
+            <MudText Typo="Typo.h6" HtmlTag="h2">Products <span class="item-group-count">@products.Count</span></MudText>
+            <MudSpacer />
+            @WishForProductButton
+        </MudStack>
+        @if (products.Count == 0)
+        {
+            <MudText Class="mud-text-secondary mb-6">No products on the wishlist.</MudText>
+        }
+        else
+        {
+            <ProductCardGrid Products="products" ShowStatus="false" Class="mb-6"
+                             OnOpen="OpenProductAsync" OnDelete="DeleteProductAsync" OnAcquire="AcquireProductAsync" />
+        }
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="item-group-title">
+            <MudText Typo="Typo.h6" HtmlTag="h2">Tools <span class="item-group-count">@tools.Count</span></MudText>
+            <MudSpacer />
+            @WishForToolButton
+        </MudStack>
+        @if (tools.Count == 0)
+        {
+            <MudText Class="mud-text-secondary">No tools on the wishlist.</MudText>
+        }
+        else
+        {
+            <ToolCardGrid Tools="tools" ShowStatus="false"
+                          OnOpen="OpenToolAsync" OnDelete="DeleteToolAsync" OnAcquire="AcquireToolAsync" />
+        }
+    }
+    else if (!_loading)
+    {
+        <EmptyState Picture="theme/wishlist" Title="Nothing on the wishlist yet"
+                    Text="@(Collection.CanEdit ? "Seen something lovely? Keep it here until it is yours." : null)">
+            <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.Center" Spacing="2">
+                @WishForProductButton
+                @WishForToolButton
+            </MudStack>
+        </EmptyState>
+    }
+}
+
+@code {
+    private RenderFragment WishForProductButton => @<text>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="WishForProductAsync">
+                Wish for a product
+            </MudButton>
+        }
+    </text>;
+
+    private RenderFragment WishForToolButton => @<text>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="WishForToolAsync">
+                Wish for a tool
+            </MudButton>
+        }
+    </text>;
+}

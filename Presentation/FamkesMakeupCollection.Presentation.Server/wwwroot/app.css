@@ -1,0 +1,1640 @@
+/* =====================================================================
+   Light pink theme: blush, deep rose and a little champagne gold, with scalloped edges and pearls.
+   Colours come from the MudBlazor palette in MainLayout.razor; the --app-* tokens below repeat the ones the
+   sign-in pages need too (they have no MudBlazor), and add what MudBlazor has no slot for.
+   ===================================================================== */
+
+:root {
+    --app-rose: #B83B73;
+    --app-rose-deep: #9A2C5D;
+    --app-mauve-deep: #744883;
+    --app-text: #4A1F35;
+    --app-muted: #80566A;
+    --app-background: #FFF5F8;
+    --app-surface: #FFFFFF;
+    --app-soft: #FCE1EA;
+    --app-softer: #FFF0F5;
+
+    /* Decoration only: too light for text. */
+    --app-gold: #C79A4B;
+    --app-line: #F3CFDB;
+    --app-line-strong: #E3A9BE;
+    --app-pearl-edge: #D79AB1;
+
+    /* Text on a tint of the same colour. */
+    --app-gold-deep: #6E4F18;
+    --app-success-deep: #2F6546;
+    --app-warning-deep: #85500A;
+    --app-error: #B3261E;
+    --app-error-deep: #96201A;
+    --app-info-deep: #47569A;
+
+    --app-shadow: 0 1px 2px rgba(122, 35, 76, 0.06), 0 6px 18px rgba(122, 35, 76, 0.07);
+    --app-shadow-raised: 0 2px 4px rgba(122, 35, 76, 0.07), 0 14px 30px rgba(122, 35, 76, 0.14);
+    --app-shadow-dialog: 0 4px 10px rgba(74, 31, 53, 0.1), 0 28px 64px rgba(74, 31, 53, 0.24);
+
+    --app-radius: 14px;
+    --app-radius-small: 10px;
+    --app-heading-font: 'Fraunces', Georgia, serif;
+    --app-body-font: 'Nunito', 'Segoe UI', sans-serif;
+
+    /* A row of pearls on a thread. */
+    --app-pearls: radial-gradient(circle at 5px 4px, #FFFFFF 0 2.2px, var(--app-pearl-edge) 2.6px 3.3px, transparent 3.8px) 0 0 / 10px 8px repeat-x,
+        linear-gradient(var(--app-gold), var(--app-gold)) 0 50% / 100% 1px no-repeat;
+
+    color-scheme: light;
+}
+
+h1:focus {
+    outline: none;
+}
+
+html {
+    background-color: var(--app-background);
+}
+
+/* Transparent, or it would cover the pattern behind it. */
+body {
+    background-color: transparent;
+}
+
+/* The background picture as a faint repeating pattern, under a soft gradient. */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 70% 45% at 100% 0%, rgba(252, 225, 234, 0.85), transparent 70%),
+        linear-gradient(180deg, rgba(255, 245, 248, 0.72), rgba(255, 245, 248, 0.9)),
+        url(theme/background) 0 0 / 288px auto repeat,
+        var(--app-background);
+}
+
+.mud-layout,
+.mud-main-content {
+    background: transparent !important;
+}
+
+::selection {
+    background: #F6BDD0;
+    color: var(--app-text);
+}
+
+* {
+    scrollbar-color: var(--app-line-strong) transparent;
+    scrollbar-width: thin;
+}
+
+#blazor-error-ui {
+    background: #FDECEA;
+    border-top: 1px solid var(--app-error);
+    bottom: 0;
+    box-shadow: 0 -4px 20px rgba(74, 31, 53, 0.15);
+    box-sizing: border-box;
+    color: var(--app-text);
+    display: none;
+    left: 0;
+    padding: 0.6rem 2.5rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 2000;
+}
+
+#blazor-error-ui a {
+    color: var(--app-rose-deep);
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
+
+/* What has the focus while using the keyboard. MudBlazor only tints it, which hardly shows. */
+.mud-button-root:focus-visible,
+.mud-nav-link:focus-visible,
+.mud-link:focus-visible,
+.mud-chip:focus-visible,
+.item-card-title:focus-visible {
+    outline: 2px solid var(--app-rose);
+    outline-offset: 2px;
+}
+
+/* These have no room around them. */
+.mud-toggle-item:focus-visible,
+.app-drawer .mud-nav-link:focus-visible {
+    outline-offset: -3px;
+}
+
+.mud-switch:has(input:focus-visible),
+.mud-checkbox:has(input:focus-visible) {
+    outline: 2px solid var(--app-rose);
+    outline-offset: 2px;
+    border-radius: var(--app-radius-small);
+}
+
+/* ---- While the app is being downloaded ---- */
+
+.app-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--app-text);
+    font-family: var(--app-body-font);
+}
+
+/* The app is running. */
+body:has(.mud-layout) .app-loading {
+    display: none;
+}
+
+.app-loading img {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+}
+
+.app-loading p {
+    margin: 0;
+    font-weight: 700;
+}
+
+.app-loading-bar {
+    width: 180px;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--app-soft);
+}
+
+/* Blazor keeps track of how much is downloaded. */
+.app-loading-bar::after {
+    content: "";
+    display: block;
+    width: var(--blazor-load-percentage, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--app-rose);
+    transition: width 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-loading-bar::after {
+        transition: none;
+    }
+}
+
+/* ---- App bar and navigation ---- */
+
+.app-title {
+    font-family: var(--app-heading-font);
+    font-size: 1.3rem !important;
+    font-weight: 600 !important;
+    color: var(--app-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-logo {
+    display: block;
+    width: 42px;
+    height: 42px;
+    margin: 0 10px 0 6px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .app-title {
+        font-size: 1.05rem !important;
+    }
+
+    .app-logo {
+        width: 36px;
+        height: 36px;
+        margin: 0 8px 0 2px;
+    }
+}
+
+.app-bar {
+    background: linear-gradient(180deg, #FFF0F5, var(--app-soft)) !important;
+}
+
+/* A scalloped edge hanging below the bar. */
+.app-bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 11px;
+    pointer-events: none;
+    background: radial-gradient(circle at 12px -3px, var(--app-soft) 0 12px, var(--app-line-strong) 12.6px 13.2px, transparent 13.8px) 0 0 / 24px 11px repeat-x;
+    filter: drop-shadow(0 2px 2px rgba(122, 35, 76, 0.08));
+}
+
+.app-user.mud-chip {
+    background: var(--app-surface);
+    font-weight: 700;
+}
+
+.app-drawer {
+    background: linear-gradient(180deg, var(--app-surface), var(--app-softer)) !important;
+    border-right: 1px solid var(--app-line);
+    /* Room for the scallops of the bar above it. */
+    padding-top: 18px;
+}
+
+.app-drawer .mud-nav-link {
+    width: calc(100% - 24px);
+    margin: 3px 12px;
+    border-radius: var(--app-radius);
+    font-weight: 600;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.app-drawer .mud-nav-link:hover:not(.mud-nav-link-disabled) {
+    background-color: var(--app-softer);
+}
+
+.app-drawer .mud-navmenu .mud-nav-link.active:not(.mud-nav-link-disabled) {
+    color: var(--app-rose-deep);
+    font-weight: 800;
+    background: var(--app-soft);
+}
+
+.app-drawer .mud-navmenu .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-nav-link-icon {
+    color: var(--app-rose);
+}
+
+.collection-picker {
+    padding: 8px 14px 8px;
+}
+
+/* Who a collection is shared with: one row each, on a phone the name comes above the rest. */
+.member {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 0;
+}
+
+.member + .member {
+    border-top: 1px solid var(--mud-palette-table-lines);
+}
+
+.member-name {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.member-role {
+    flex: 0 0 180px;
+}
+
+/* ---- Headings ---- */
+
+.mud-main-content .mud-typography-h4 {
+    margin-bottom: 20px;
+}
+
+.mud-main-content .mud-typography-h4::after {
+    content: "";
+    display: block;
+    width: 90px;
+    height: 8px;
+    margin-top: 6px;
+    background: var(--app-pearls);
+}
+
+/* A small decorative picture at the right of the page title. */
+.page-mascot {
+    display: block;
+    height: 112px;
+    width: auto;
+    max-width: 180px;
+    object-fit: contain;
+    flex-shrink: 0;
+    margin: -12px 0 -8px auto;
+}
+
+@media (max-width: 599px) {
+    .page-mascot {
+        display: none;
+    }
+}
+
+/* ---- Panels, cards and dialogs ---- */
+
+.mud-main-content .mud-paper:not(.mud-paper-outlined) {
+    background: var(--app-surface);
+    border: 1px solid var(--app-line);
+    box-shadow: var(--app-shadow) !important;
+}
+
+.mud-main-content .mud-paper-outlined {
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px dashed var(--app-line-strong) !important;
+}
+
+.mud-dialog {
+    background: var(--app-surface);
+    border-radius: 20px;
+    box-shadow: var(--app-shadow-dialog) !important;
+}
+
+/* A form that is being saved. */
+.mud-dialog [inert] {
+    opacity: 0.5;
+}
+
+/* Gets the focus when the form takes the place of the details. */
+.form-area:focus {
+    outline: none;
+}
+
+.mud-dialog .mud-dialog-title {
+    position: relative;
+    background: linear-gradient(180deg, #FFF5F8, var(--app-soft));
+    border-radius: 20px 20px 0 0;
+}
+
+.mud-dialog .mud-dialog-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 9px;
+    pointer-events: none;
+    background: radial-gradient(circle at 10px -3px, var(--app-soft) 0 10.5px, var(--app-line-strong) 11px 11.5px, transparent 12px) 0 0 / 20px 9px repeat-x;
+}
+
+/* Starts below the scallops of the title. */
+.mud-dialog .mud-dialog-title + .mud-dialog-content,
+.mud-dialog .mud-dialog-title ~ * .mud-dialog-content {
+    padding-top: 24px;
+}
+
+.mud-dialog .mud-dialog-actions {
+    padding: 12px 20px 16px;
+}
+
+.mud-popover {
+    border: 1px solid var(--app-line);
+    box-shadow: var(--app-shadow-raised) !important;
+}
+
+.mud-popover .mud-list-item.mud-selected-item.mud-primary-text {
+    color: var(--app-rose-deep) !important;
+    font-weight: 700;
+}
+
+.mud-tooltip.mud-tooltip-default,
+.mud-tooltip.mud-theme-dark {
+    background-color: var(--app-text);
+    color: #FFFFFF;
+}
+
+.stat-card {
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+/* A soft shell in the corner. */
+.stat-card::after {
+    content: "";
+    position: absolute;
+    right: -34px;
+    bottom: -46px;
+    width: 116px;
+    height: 116px;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--app-softer) 0 36px, transparent 37px 42px, var(--app-softer) 43px 47px, transparent 48px 53px, var(--app-softer) 54px 57px, transparent 58px);
+}
+
+.stat-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Fills the card, so the icon stays in the middle next to a taller card. */
+.stat-card > .d-flex {
+    height: 100%;
+}
+
+/* Icons in a pastel disc, in the colour the card was given. */
+.stat-card .mud-avatar {
+    background-color: var(--app-soft);
+    color: var(--app-rose-deep);
+    box-shadow: 0 0 0 4px var(--app-surface), 0 0 0 5px var(--app-line);
+}
+
+.stat-card .mud-avatar-filled-secondary {
+    background-color: #F3E8F6;
+    color: var(--app-mauve-deep);
+}
+
+.stat-card .mud-avatar-filled-tertiary,
+.stat-card .mud-avatar-filled-warning {
+    background-color: #FAF0DA;
+    color: var(--app-warning-deep);
+}
+
+.stat-card .mud-avatar-filled-success {
+    background-color: #E6F2EA;
+    color: var(--app-success-deep);
+}
+
+.stat-card .mud-avatar-filled-info {
+    background-color: #E9ECF8;
+    color: var(--app-info-deep);
+}
+
+/* ---- The search and filter bar above the cards ---- */
+
+.item-toolbar-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.item-toolbar-search {
+    flex: 1 1 240px !important;
+    margin: 0 !important;
+}
+
+.item-toolbar-status,
+.item-toolbar-add {
+    flex-shrink: 0;
+}
+
+/* Filters of the same width, as many next to each other as fit. */
+.item-toolbar-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(192px, 1fr));
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 8px;
+}
+
+.item-toolbar .item-toolbar-toggle {
+    display: none;
+}
+
+.item-toolbar-result {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+    margin: -4px 0 12px;
+    font-weight: 700;
+    color: var(--app-muted);
+}
+
+/* Phones: the filters are behind a button. */
+@media (max-width: 599px) {
+    .item-toolbar-search,
+    .item-toolbar-status {
+        flex: 1 0 100% !important;
+    }
+
+    .item-toolbar .item-toolbar-toggle {
+        display: inline-flex;
+    }
+
+    .item-toolbar-main .mud-button {
+        flex: 1 1 0;
+        white-space: nowrap;
+    }
+
+    .item-toolbar-filters:not(.open) {
+        display: none;
+    }
+}
+
+/* ---- An empty page: a picture, a heading, what to do and a button ---- */
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 32px 20px 36px;
+    text-align: center;
+}
+
+.empty-state img {
+    width: 100%;
+    max-width: 220px;
+    height: auto;
+    margin-bottom: 4px;
+}
+
+.empty-state p {
+    max-width: 46ch;
+    color: var(--mud-palette-text-secondary);
+}
+
+.empty-state .mud-button-root {
+    margin-top: 10px;
+}
+
+/* ---- Dashboard ---- */
+
+.use-soon-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.use-soon-row {
+    display: flex;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 9px 2px;
+}
+
+.use-soon-row + .use-soon-row {
+    border-top: 1px solid var(--mud-palette-table-lines);
+}
+
+.use-soon-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.use-soon-date {
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+    white-space: nowrap;
+}
+
+a.use-soon-name,
+.use-soon-name a,
+.brand-link {
+    color: var(--app-rose);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+a.use-soon-name:hover,
+.use-soon-name a:hover,
+.brand-link:hover {
+    color: var(--app-rose-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+a.use-soon-name:focus-visible,
+.use-soon-name a:focus-visible,
+.brand-link:focus-visible {
+    outline: 2px solid var(--app-rose);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+/* ---- Buttons and inputs ---- */
+
+.mud-button-filled-primary:not(:disabled) {
+    box-shadow: 0 1px 2px rgba(122, 35, 76, 0.2), 0 4px 12px rgba(184, 59, 115, 0.22) !important;
+}
+
+.mud-button-outlined {
+    background-color: var(--app-surface);
+}
+
+.mud-button-outlined-primary:hover {
+    background-color: var(--app-softer);
+}
+
+.mud-input.mud-input-outlined {
+    background: var(--app-surface);
+    border-radius: var(--app-radius);
+}
+
+/* MudBlazor makes these too light to read. */
+.mud-input > input.mud-input-root::placeholder,
+.mud-input > textarea.mud-input-root::placeholder {
+    color: var(--mud-palette-text-secondary);
+    opacity: 1;
+}
+
+.mud-toggle-group {
+    background: var(--app-surface);
+}
+
+@media (min-width: 600px) {
+    .mud-toggle-group.mud-toggle-group-outlined .mud-toggle-item {
+        padding-inline: 12px !important;
+    }
+}
+
+/* Phones: equal-width buttons are too narrow for "Secondhand". Size each button in a form to its label instead and drop
+   the check mark (the filled button already shows the choice). */
+@media (max-width: 599px) {
+    .mud-dialog .mud-toggle-group {
+        display: flex;
+    }
+
+    .mud-dialog .mud-toggle-group .mud-toggle-item {
+        flex: 1 1 auto;
+        padding-inline: 6px;
+    }
+
+    .mud-dialog .mud-toggle-group .mud-toggle-item-check-icon {
+        display: none;
+    }
+
+    .mud-dialog .mud-toggle-group .mud-toggle-item > .mud-button-label {
+        display: flex !important;
+        justify-content: center;
+    }
+}
+
+.mud-toggle-item.mud-toggle-item-selected {
+    color: var(--app-rose-deep);
+    background-color: var(--app-soft);
+    font-weight: 800;
+}
+
+/* ---- Tables ---- */
+
+.mud-main-content .mud-simple-table,
+.mud-main-content .mud-table {
+    background: transparent !important;
+}
+
+.mud-simple-table thead th,
+.mud-table-head .mud-table-cell {
+    font-size: 0.8125rem !important;
+    font-weight: 700 !important;
+    color: var(--mud-palette-text-secondary) !important;
+}
+
+/* Phones: a table with several columns shows each row as a small list, with the name of the column before each value. */
+@media (max-width: 599px) {
+    .mud-simple-table.stacked-table table thead {
+        display: none;
+    }
+
+    .mud-simple-table.stacked-table table,
+    .mud-simple-table.stacked-table table tbody {
+        display: block;
+    }
+
+    .mud-simple-table.stacked-table table tbody tr {
+        display: block;
+        position: relative;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--mud-palette-table-lines);
+    }
+
+    .mud-simple-table.stacked-table table tbody td {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 4px !important;
+        border: none !important;
+        overflow-wrap: anywhere;
+    }
+
+    .mud-simple-table.stacked-table table tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 96px;
+        font-weight: 700;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    /* The button of the row. */
+    .mud-simple-table.stacked-table table tbody td:not([data-label]) {
+        position: absolute;
+        top: 4px;
+        right: 0;
+    }
+}
+
+/* ---- Alerts and snackbars ---- */
+
+.mud-main-content .mud-alert[class*="mud-alert-outlined"] {
+    background: var(--app-surface);
+}
+
+.mud-alert a.mud-link {
+    font-weight: 700;
+}
+
+.mud-snackbar {
+    font-weight: 600;
+    box-shadow: var(--app-shadow-raised) !important;
+}
+
+/* Below the bar at the top. */
+#mud-snackbar-container.mud-snackbar-location-top-center {
+    top: 64px;
+}
+
+@media (max-width: 599px) {
+    #mud-snackbar-container.mud-snackbar-location-top-center {
+        left: 16px;
+        right: 16px;
+        transform: none;
+    }
+
+    .mud-snackbar {
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+/* ---- Barcode lookup in the product form ---- */
+
+/* The Look up and scan buttons beside the dense lookup field: same top margin (8px) and height (40px) as its box. */
+.catalog-lookup-action {
+    margin-top: 8px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.catalog-lookup-action.square {
+    width: 40px;
+}
+
+.catalog-lookup-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.catalog-lookup-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.catalog-lookup-buttons {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Phones: the field takes the full width, the buttons sit on their own row below it, Look up filling that row. */
+@media (max-width: 599px) {
+    .catalog-lookup-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .catalog-lookup-buttons .catalog-lookup-action {
+        margin-top: 0;
+    }
+
+    .catalog-lookup-buttons .catalog-lookup-action.search {
+        flex-grow: 1;
+    }
+}
+
+.catalog-suggestion.mud-alert {
+    border-color: var(--app-line-strong);
+}
+
+/* Where the found details come from. */
+.catalog-attribution {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* A MudLink insists on its own colour. */
+.catalog-attribution a {
+    color: var(--mud-palette-text-secondary) !important;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.catalog-attribution a:hover {
+    color: var(--app-rose-deep) !important;
+}
+
+/* Camera view of the barcode scanner. */
+.barcode-scanner-view {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 4 / 3;
+    margin: 0 auto;
+    border: 1px solid var(--app-line-strong);
+    border-radius: var(--app-radius);
+    overflow: hidden;
+    background: #2B121F;
+}
+
+.barcode-scanner-view video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.barcode-scanner-guide {
+    position: absolute;
+    inset: 30% 12%;
+    border: 2px solid #FFFFFF;
+    border-radius: var(--app-radius-small);
+    box-shadow: 0 0 0 9999px rgba(43, 18, 31, 0.42);
+    pointer-events: none;
+}
+
+/* ---- Card lists (products, tools, wishlist) ---- */
+
+.item-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 18px;
+}
+
+.item-grid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+/* Phones: two pictures side by side instead of one huge one. */
+@media (max-width: 600px) {
+    .item-grid,
+    .item-grid.wide {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+.item-group-title {
+    margin: 28px 0 12px;
+}
+
+.item-group-title:first-child {
+    margin-top: 0;
+}
+
+.item-group-count {
+    display: inline-block;
+    min-width: 1.7em;
+    margin-left: 6px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--app-soft);
+    color: var(--app-rose-deep);
+    font-family: var(--app-body-font);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    line-height: 1.7em;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.item-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.mud-main-content .item-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--app-line-strong);
+    box-shadow: var(--app-shadow-raised) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .item-card,
+    .app-drawer .mud-nav-link {
+        transition: none;
+    }
+
+    .mud-main-content .item-card:hover {
+        transform: none;
+    }
+}
+
+/* Product photos: whole, on white. */
+.item-card-media {
+    position: relative;
+    aspect-ratio: 1;
+    /* Or an upright picture would make it higher. */
+    min-height: 0;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-line);
+}
+
+.item-card-media .item-thumbnail {
+    width: 100%;
+    height: 100%;
+}
+
+.item-card-media img {
+    padding: 14px;
+}
+
+/* Pictures the owner took reach the edges. */
+.item-card-media.own-picture img {
+    padding: 0;
+}
+
+.item-card-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    margin: 0 !important;
+}
+
+.item-card-badge.end {
+    left: auto;
+    right: 8px;
+}
+
+.item-card-media .mud-chip.item-card-badge {
+    background-color: var(--app-surface);
+    color: var(--app-rose-deep);
+    border: 1px solid var(--app-line-strong);
+    font-weight: 700;
+}
+
+.item-card-content {
+    flex-grow: 1;
+    padding: 12px 14px 4px !important;
+}
+
+/* A button that looks like a heading. */
+.item-card-title {
+    width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.item-card:hover .item-card-title {
+    color: var(--app-rose-deep);
+}
+
+.item-card-subtitle {
+    color: var(--mud-palette-text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.item-card-actions {
+    padding: 0 4px 4px 14px !important;
+    min-height: 40px;
+}
+
+.item-card-delete.mud-icon-button {
+    color: var(--app-muted);
+}
+
+.item-card-delete.mud-icon-button:hover,
+.item-card-delete.mud-icon-button:focus-visible {
+    color: var(--app-error);
+}
+
+.item-card-price {
+    font-weight: 800 !important;
+    color: var(--app-rose);
+}
+
+/* ---- Tags ---- */
+
+.item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.item-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: #F8EEF2;
+    color: var(--app-text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.item-tag-icon.mud-icon-root {
+    font-size: 0.9rem;
+}
+
+.item-tag.category {
+    background: var(--app-soft);
+    color: var(--app-rose-deep);
+}
+
+.item-tag.shade,
+.item-tag.kind {
+    background: #F3E8F6;
+    color: var(--app-mauve-deep);
+}
+
+.item-tag.finish {
+    background: #FAF0DA;
+    color: var(--app-gold-deep);
+}
+
+.item-tag.label {
+    background: #E6F2EA;
+    color: var(--app-success-deep);
+}
+
+.item-tag.quantity {
+    background: var(--app-surface);
+    border-color: var(--app-line-strong);
+    color: var(--app-rose-deep);
+}
+
+.item-tag.condition,
+.item-tag.use-by {
+    background: var(--app-surface);
+    border-color: var(--app-line-strong);
+    color: var(--app-muted);
+}
+
+.item-tag.condition.needsreplacing {
+    background: #FDEFD9;
+    border-color: transparent;
+    color: var(--app-warning-deep);
+}
+
+.item-tag.origin {
+    background: var(--app-surface);
+    border-color: var(--app-line-strong);
+}
+
+.item-tag.origin.gift {
+    background: var(--app-softer);
+    color: var(--app-rose-deep);
+}
+
+.item-tag.origin.secondhand {
+    border-style: dashed;
+    color: var(--app-muted);
+}
+
+/* Usage status: coloured while it can be used, muted once it is gone. */
+.item-tag.usage-status.unopened {
+    background: #E9ECF8;
+    color: var(--app-info-deep);
+}
+
+.item-tag.usage-status.inuse {
+    background: #E6F2EA;
+    color: var(--app-success-deep);
+}
+
+.item-tag.usage-status.finished {
+    background: #FAF0DA;
+    color: var(--app-gold-deep);
+}
+
+.item-tag.usage-status.decluttered {
+    background: var(--app-surface);
+    border: 1px dashed var(--app-line-strong);
+    color: var(--app-muted);
+}
+
+.item-tag.use-by.soon {
+    background: #FDEFD9;
+    border-color: transparent;
+    color: var(--app-warning-deep);
+}
+
+.item-tag.use-by.past {
+    background: #FCE8E6;
+    border-color: transparent;
+    color: var(--app-error-deep);
+}
+
+/* The best-before date a form works out from what is filled in. */
+.use-by-result {
+    padding: 8px 14px;
+    border-radius: var(--app-radius-small);
+    background: var(--app-softer);
+}
+
+.status-chip.mud-chip {
+    font-weight: 700;
+}
+
+.status-chip.mud-chip-color-success {
+    color: var(--app-success-deep);
+}
+
+.status-chip.mud-chip-color-warning {
+    color: var(--app-warning-deep);
+}
+
+/* ---- Thumbnails ---- */
+
+.item-thumbnail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--app-surface);
+}
+
+.item-thumbnail img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    box-sizing: border-box;
+}
+
+.item-thumbnail-placeholder {
+    width: 36% !important;
+    height: 36% !important;
+    color: var(--app-line-strong);
+}
+
+.thumbnail-preview {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    border-radius: var(--app-radius-small);
+    border: 1px solid var(--app-line);
+}
+
+/* ---- Sign-in and registration (statically rendered, no MudBlazor) ---- */
+
+.account-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    color: var(--app-text);
+    font-family: var(--app-body-font);
+    line-height: 1.5;
+}
+
+.account-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--app-surface);
+    border: 1px solid var(--app-line);
+    border-radius: 24px;
+    padding: 28px 32px 32px;
+    box-sizing: border-box;
+    box-shadow: var(--app-shadow-raised);
+}
+
+.account-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.account-brand::after {
+    content: "";
+    width: 90px;
+    height: 8px;
+    background: var(--app-pearls);
+}
+
+.account-brand .app-title {
+    font-size: 1.45rem !important;
+    line-height: 1.25;
+    white-space: normal;
+}
+
+.account-welcome {
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    max-height: 240px;
+    object-fit: contain;
+}
+
+.account-card h1 {
+    font-family: var(--app-heading-font);
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+.account-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.account-form label {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--app-text);
+    margin: 12px 0 4px;
+}
+
+.account-form input[type="text"],
+.account-form input[type="email"],
+.account-form input[type="password"],
+.account-form input:not([type]) {
+    font: inherit;
+    color: var(--app-text);
+    background: var(--app-surface);
+    border: 1px solid #B67C94;
+    border-radius: var(--app-radius);
+    padding: 10px 14px;
+}
+
+.account-error:focus {
+    outline: none;
+}
+
+.account-form input:focus-visible {
+    outline: 2px solid var(--app-rose);
+    outline-offset: 1px;
+}
+
+.account-form input.invalid {
+    border-color: var(--app-error);
+}
+
+.account-form .account-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    margin-top: 16px;
+}
+
+.account-form .account-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--app-rose);
+}
+
+.account-label-hint {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--app-muted);
+}
+
+.account-form .validation-message {
+    color: var(--app-error);
+    font-size: 0.8125rem;
+    margin-top: 4px;
+}
+
+.account-button {
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+    font: inherit;
+    font-weight: 800;
+    margin-top: 24px;
+    padding: 11px 20px;
+    border: none;
+    border-radius: var(--app-radius);
+    cursor: pointer;
+    background: var(--app-rose);
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(122, 35, 76, 0.2), 0 4px 12px rgba(184, 59, 115, 0.22);
+    transition: background-color 150ms ease;
+}
+
+.account-button:hover {
+    background: var(--app-rose-deep);
+}
+
+.account-button:focus-visible {
+    outline: 2px solid var(--app-rose);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .account-button {
+        transition: none;
+    }
+}
+
+.account-error {
+    border: 1px solid #EDB9B5;
+    background: #FCE8E6;
+    color: var(--app-error-deep);
+    border-radius: var(--app-radius-small);
+    padding: 10px 14px;
+    font-size: 0.875rem;
+}
+
+.account-hint {
+    color: var(--app-muted);
+    font-size: 0.875rem;
+    margin: 16px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.invite-link {
+    font-family: monospace;
+    font-size: 0.8rem;
+    word-break: break-all;
+    user-select: all;
+}
+
+/* ---- Read-only product and tool details ---- */
+
+.item-details {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.item-details-thumbnail {
+    width: 190px;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    border-radius: var(--app-radius);
+    border: 1px solid var(--app-line);
+    background: var(--app-surface);
+}
+
+.item-details-thumbnail img {
+    padding: 10px;
+}
+
+.item-details-thumbnail.own-picture img,
+.item-details-thumbnail .own-picture img {
+    padding: 0;
+}
+
+.item-details-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.detail-label {
+    display: block;
+    font-weight: 600;
+    color: var(--mud-palette-text-secondary) !important;
+}
+
+.detail-value {
+    overflow-wrap: anywhere;
+}
+
+.detail-notes {
+    white-space: pre-line;
+}
+
+@media (max-width: 599px) {
+    .item-details {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .item-details-body {
+        width: 100%;
+    }
+}
+
+/* ---- Pictures of an item: from the web and the owner's own ---- */
+
+.item-pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.item-picture {
+    border: 1px solid var(--app-line);
+    border-radius: var(--app-radius-small);
+    overflow: hidden;
+}
+
+.item-picture.selected {
+    border-color: var(--app-rose);
+    box-shadow: 0 0 0 1px var(--app-rose);
+}
+
+.item-picture-open {
+    all: unset;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+}
+
+.item-picture-open:focus-visible {
+    outline: 2px solid var(--app-rose);
+    outline-offset: -2px;
+}
+
+.item-picture .item-thumbnail {
+    aspect-ratio: 1;
+}
+
+.item-picture-bar {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--app-line);
+    background: var(--app-softer);
+}
+
+.item-picture-source {
+    flex: 1;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.item-picture-source:only-child {
+    padding: 4px 8px;
+}
+
+.item-picture-buttons .mud-button-root {
+    white-space: nowrap;
+}
+
+/* Computers have no camera to take a picture of a product with: they get the file picker only. */
+@media not all and (pointer: coarse) {
+    .take-picture {
+        display: none;
+    }
+}
+
+.picture-dialog {
+    display: flex;
+    justify-content: center;
+}
+
+@media (max-width: 599px) {
+    .mud-dialog .mud-dialog-content.picture-dialog {
+        padding-inline: 8px;
+    }
+}
+
+.picture-dialog img {
+    max-width: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+}
+
+.picture-dialog .picture-carousel {
+    width: 100%;
+    height: min(80vh, 100dvh - 170px);
+}
+
+/* When the width is no whole number of pixels, the edge of the next picture would show. */
+.picture-dialog .picture-slide {
+    padding-inline: 2px;
+}
+
+/* Small pictures aren't blown up. */
+.picture-dialog .picture-slide img {
+    width: auto;
+    height: auto;
+    max-height: 100%;
+}
+
+/* ---- Pictures to swipe through, one in view ---- */
+
+.picture-carousel {
+    position: relative;
+    overflow: hidden;
+}
+
+.picture-track {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    /* Swiping past the last picture doesn't leave the page. */
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+/* Not visibility: what is hidden that way can't get the focus. */
+.picture-track.starting {
+    opacity: 0;
+}
+
+.picture-track:focus-visible {
+    outline: 2px solid var(--app-rose);
+    outline-offset: -2px;
+}
+
+.picture-slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    /* A quick swipe goes to the next picture, not past it. */
+    scroll-snap-stop: always;
+}
+
+.picture-slide .item-picture-open,
+.picture-slide .item-thumbnail {
+    width: 100%;
+    height: 100%;
+}
+
+.picture-carousel .picture-step {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--app-rose-deep);
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 0 1px var(--app-line-strong);
+}
+
+.picture-carousel .picture-step:hover,
+.picture-carousel .picture-step:focus-visible {
+    background: var(--app-soft);
+}
+
+.picture-step.previous {
+    left: 6px;
+}
+
+.picture-step.next {
+    right: 6px;
+}
+
+.picture-count {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 9px;
+    border-radius: 999px;
+    color: #FFFFFF;
+    background: rgba(74, 31, 53, 0.82);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.7;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* ---- Form sections (grouped fields in the add/edit dialogs) ---- */
+
+.form-section {
+    padding-bottom: 0 !important;
+}
+
+.form-section-divider {
+    margin: 10px 0 14px;
+}
+
+.form-section:first-child .form-section-divider {
+    display: none;
+}
+
+.form-section-title {
+    font-family: var(--app-heading-font);
+    font-weight: 600;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--app-text);
+}

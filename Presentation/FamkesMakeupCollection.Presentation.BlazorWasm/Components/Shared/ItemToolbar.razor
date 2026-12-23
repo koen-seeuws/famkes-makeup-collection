@@ -1,0 +1,76 @@
+@inject OpenCollection Collection
+
+@* The bar above the cards of products or tools: searching, whether they are owned or wished for, the other filters, and a
+   button to add one. On a phone the other filters are behind a button, so the cards aren't pushed off the screen. *@
+<MudPaper Elevation="1" Class="pa-3 mb-4 item-toolbar">
+    <div class="item-toolbar-main">
+        <MudTextField T="string" Value="Search" ValueChanged="SearchChanged" Placeholder="@SearchPlaceholder" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Clearable="true"
+                      aria-label="@($"Search the {ItemName}s")" Class="item-toolbar-search" />
+        <MudToggleGroup T="CollectionStatus?" Value="Status" ValueChanged="StatusChanged" Size="Size.Small" Color="Color.Primary"
+                        CheckMark="true" role="radiogroup" aria-label="Status" Class="item-toolbar-status">
+            <MudToggleItem T="CollectionStatus?" Value="null" Text="All" role="radio" />
+            <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Owned" Text="Owned" role="radio" />
+            <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Wishlist" Text="Wishlist" role="radio" />
+        </MudToggleGroup>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
+                   Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")" aria-controls="@_filtersId"
+                   OnClick="() => _showFilters = !_showFilters">
+            Filters@(FilterCount > 0 ? $" ({FilterCount})" : null)
+        </MudButton>
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       Class="item-toolbar-add" OnClick="OnAdd">
+                Add @ItemName
+            </MudButton>
+        }
+    </div>
+    <div id="@_filtersId" class="item-toolbar-filters @(_showFilters ? "open" : null)">
+        @Filters
+    </div>
+</MudPaper>
+
+@if (IsFiltered && FoundCount > 0)
+{
+    <div class="item-toolbar-result">
+        <span role="status">@DisplayNames.Count(FoundCount, ItemName)</span>
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterAltOff"
+                   OnClick="OnClear">
+            Clear filters
+        </MudButton>
+    </div>
+}
+
+@code {
+    /// <summary>What the page is about: "product" or "tool".</summary>
+    [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
+
+    [Parameter] public string? Search { get; set; }
+    [Parameter] public EventCallback<string?> SearchChanged { get; set; }
+
+    /// <summary>What can be searched for, shown while nothing is typed.</summary>
+    [Parameter, EditorRequired] public string SearchPlaceholder { get; set; } = string.Empty;
+
+    [Parameter] public CollectionStatus? Status { get; set; }
+    [Parameter] public EventCallback<CollectionStatus?> StatusChanged { get; set; }
+
+    /// <summary>The other filters, and how to sort.</summary>
+    [Parameter] public RenderFragment? Filters { get; set; }
+
+    /// <summary>How many of the <see cref="Filters"/> are on.</summary>
+    [Parameter, EditorRequired] public int FilterCount { get; set; }
+
+    /// <summary>How many items the search and the filters leave.</summary>
+    [Parameter, EditorRequired] public int FoundCount { get; set; }
+
+    [Parameter] public EventCallback OnAdd { get; set; }
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    private readonly string _filtersId = $"filters-{Guid.NewGuid():N}";
+
+    /// <summary>Whether the filters are open; only matters on a phone.</summary>
+    private bool _showFilters;
+
+    private bool IsFiltered => FilterCount > 0 || Status is not null || !string.IsNullOrWhiteSpace(Search);
+}

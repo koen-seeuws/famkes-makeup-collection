@@ -1,0 +1,11 @@
+@* What a page shows when its contents could not be loaded, rather than that there is nothing. *@
+<EmptyState Picture="theme/not-found" Title="@Title" Text="Check your connection and try again.">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Refresh" OnClick="OnRetry">Try again</MudButton>
+</EmptyState>
+
+@code {
+    /// <summary>What went wrong, e.g. "The products could not be loaded".</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public EventCallback OnRetry { get; set; }
+}

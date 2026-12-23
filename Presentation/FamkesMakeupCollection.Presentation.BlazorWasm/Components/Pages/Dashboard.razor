@@ -1,0 +1,197 @@
+@page "/"
+
+<PageTitle>Famke's Makeup Collection</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Dashboard</MudText>
+
+@if (_failed)
+{
+    <LoadFailed Title="The dashboard could not be loaded" OnRetry="LoadAsync" />
+}
+else if (_summary is null)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+}
+else if (IsEmpty)
+{
+    <EmptyState Picture="theme/empty" Title="@(Collection.IsOwn ? "Your collection is still empty" : "This collection is still empty")"
+                Text="@(Collection.CanEdit ? "Start with whatever is in your makeup bag today." : null)">
+        @if (Collection.CanEdit)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="AddProductAsync">Add your first product</MudButton>
+        }
+    </EmptyState>
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" sm="6" lg="StatWidth">
+            <StatCard Label="Products" Value="@_summary.OwnedProducts.ToString()" Icon="@Icons.Material.Filled.FaceRetouchingNatural"
+                      Detail="@ProductsDetail" />
+        </MudItem>
+        <MudItem xs="12" sm="6" lg="StatWidth">
+            <StatCard Label="Tools" Value="@_summary.OwnedTools.ToString()" Icon="@Icons.Material.Filled.Brush"
+                      Color="Color.Secondary" />
+        </MudItem>
+        <MudItem xs="12" sm="@(ShowsTotal ? 6 : 12)" lg="StatWidth">
+            <StatCard Label="On the wishlist" Value="@((_summary.WishlistProducts + _summary.WishlistTools).ToString())"
+                      Icon="@Icons.Material.Filled.Favorite" Color="Color.Info" Detail="@WishlistDetail" />
+        </MudItem>
+        @if (_summary.TotalSpent is { } totalSpent)
+        {
+            <MudItem xs="12" sm="6" lg="StatWidth">
+                <StatCard Label="Total spent" Value="@DisplayNames.Money(totalSpent)" Icon="@Icons.Material.Filled.Savings"
+                          Color="Color.Success" />
+            </MudItem>
+        }
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="use-soon">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Use these first</MudText>
+                @if (_summary.UseSoon.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">
+                        Nothing is past its best, or will be in the next @ShelfLife.SoonDays days.
+                        @if (Collection.CanEdit)
+                        {
+                            <text>Fill in when you opened a product and how long it keeps, and it shows up here in time.</text>
+                        }
+                    </MudText>
+                }
+                else
+                {
+                    <ul class="use-soon-list">
+                        @foreach (var product in _summary.UseSoon)
+                        {
+                            <li @key="product.Key" class="use-soon-row">
+                                <MudIcon Icon="@product.Category.ToIcon()" Size="Size.Small" Color="Color.Secondary" />
+                                <div class="use-soon-name">
+                                    <a href="@Collection.Link($"products?search={Uri.EscapeDataString(product.Name)}")">@product.Name</a>
+                                    <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">
+                                        @(string.IsNullOrWhiteSpace(product.Shade) ? product.Brand : $"{product.Brand} · {product.Shade}")
+                                    </MudText>
+                                </div>
+                                <div class="use-soon-date" style="text-align: right">
+                                    <UseByTag Date="product.UseBy" />
+                                    @if (ShelfLife.IsPast(product.UseBy))
+                                    {
+                                        <MudText Typo="Typo.caption" Class="d-block">since @DisplayNames.Date(product.UseBy)</MudText>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="usage-status">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Usage</MudText>
+                @if (TrackedProducts == 0)
+                {
+                    <MudText Typo="Typo.body2">
+                        @(Collection.CanEdit
+                            ? "Set a usage status on the products (Unopened, In use, Finished...) to see it here."
+                            : "No product has a usage status yet.")
+                    </MudText>
+                }
+                else
+                {
+                    <MudStack Spacing="3">
+                        @foreach (var status in Enum.GetValues<UsageStatus>())
+                        {
+                            var count = _summary.OwnedProductsByUsageStatus.GetValueOrDefault(status);
+                            var percentage = 100.0 * count / TrackedProducts;
+                            <div class="breakdown-item">
+                                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-1">
+                                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                        <MudIcon Icon="@status.ToIcon()" Size="Size.Small" Color="Color.Secondary" />
+                                        <a class="brand-link" href="@Collection.Link($"products?usageStatus={status}")">@status.ToDisplayName()</a>
+                                    </MudStack>
+                                    <MudText Typo="Typo.body2">@count (@percentage.ToString("0")%)</MudText>
+                                </MudStack>
+                                <MudProgressLinear Color="Color.Primary" Value="percentage" Rounded="true" Size="Size.Medium" aria-hidden="true" />
+                            </div>
+                        }
+                    </MudStack>
+                    @if (_summary.OwnedProducts > TrackedProducts)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block mt-3 mud-text-secondary">
+                            @DisplayNames.Products(_summary.OwnedProducts - TrackedProducts) not tracked
+                        </MudText>
+                    }
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="categories">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Products per category</MudText>
+                @if (_categories.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">No products owned yet.</MudText>
+                }
+                else
+                {
+                    @* Bars on one baseline, with the exact number at the end of each. *@
+                    <MudStack Spacing="2">
+                        @foreach (var (category, count) in _categories)
+                        {
+                            var width = 100.0 * count / _categories[0].Count;
+                            <div class="breakdown-item d-flex align-center" title="@($"{category.ToDisplayName()}: {DisplayNames.Products(count)}, {100.0 * count / _summary.OwnedProducts:0}%")">
+                                <div style="flex: 0 0 88px">
+                                    <a class="brand-link" href="@Collection.Link($"products?category={category}&status={CollectionStatus.Owned}")">@category.ToDisplayName()</a>
+                                </div>
+                                <div class="d-flex align-center flex-grow-1" style="gap: 8px; min-width: 0">
+                                    <div aria-hidden="true" style="@BarStyle(width)"></div>
+                                    <MudText Typo="Typo.body2">@count</MudText>
+                                </div>
+                            </div>
+                        }
+                    </MudStack>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="brands">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Brands</MudText>
+                @if (_summary.Brands.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">No products yet.</MudText>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true" Hover="true" Elevation="0">
+                        <thead>
+                            <tr>
+                                <th>Brand</th>
+                                <th style="text-align: right">Owned</th>
+                                <th style="text-align: right">Wishlist</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var brand in _summary.Brands.Take(_showAllBrands ? int.MaxValue : MaxBrands))
+                            {
+                                <tr @key="brand.Brand">
+                                    <td><a class="brand-link" href="@Collection.Link($"products?brand={Uri.EscapeDataString(brand.Brand)}")">@brand.Brand</a></td>
+                                    <td style="text-align: right">@brand.OwnedProducts</td>
+                                    <td style="text-align: right">@brand.WishlistProducts</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                    @if (_summary.Brands.Count > MaxBrands)
+                    {
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" Class="mt-2" aria-expanded="@(_showAllBrands ? "true" : "false")"
+                                   OnClick="() => _showAllBrands = !_showAllBrands">
+                            @(_showAllBrands ? "Show fewer" : $"Show all {_summary.Brands.Count} brands")
+                        </MudButton>
+                    }
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}

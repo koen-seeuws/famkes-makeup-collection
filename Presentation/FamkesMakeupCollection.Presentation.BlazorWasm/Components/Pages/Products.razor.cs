@@ -1,0 +1,280 @@
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
+using FamkesMakeupCollection.Presentation.BlazorWasm.Components.Dialogs;
+using FamkesMakeupCollection.Presentation.BlazorWasm.Models;
+using FamkesMakeupCollection.Presentation.BlazorWasm.Security;
+using FamkesMakeupCollection.Presentation.BlazorWasm.Services;
+
+namespace FamkesMakeupCollection.Presentation.BlazorWasm.Components.Pages;
+
+public partial class Products : IDisposable
+{
+    [Inject] private ProductsApiService ProductsApi { get; set; } = default!;
+    [Inject] private ToolsApiService ToolsApi { get; set; } = default!;
+    [Inject] private CurrentUser CurrentUser { get; set; } = default!;
+    [Inject] private OpenCollection Collection { get; set; } = default!;
+    [Inject] private IDialogService DialogService { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private ILogger<Products> Logger { get; set; } = default!;
+
+    private IReadOnlyList<GetMyProductsResponse> _products = [];
+
+    /// <summary>The brands of the products and tools, suggested first when entering a product.</summary>
+    private IReadOnlyList<string> _brands = [];
+
+    private bool _loading;
+
+    /// <summary>Whether the products could not be loaded, so it is not known whether there are any.</summary>
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUser.Changed += OnUserChanged;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!CurrentUser.IsSignedIn)
+        {
+            _products = [];
+            _brands = [];
+            return;
+        }
+
+        _loading = true;
+        _failed = false;
+        try
+        {
+            _products = (await ProductsApi.GetMyProductsAsync()).ToList();
+            var tools = await ToolsApi.GetMyToolsAsync();
+            _brands = _products.Select(p => p.Brand)
+                .Concat(tools.Select(t => t.Brand).OfType<string>())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (KeyNotFoundException) when (!Collection.IsOwn)
+        {
+            _failed = true;
+            Collection.CheckAccess();
+        }
+        catch (Exception ex)
+        {
+            _failed = true;
+            Logger.LogError(ex, "Could not load the products.");
+            Snackbar.Add($"Could not load the products: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task AddProductAsync() => ShowProductDialogAsync("Add product", new ProductFormModel { Status = CollectionStatus.Owned },
+        ItemPicturesModel.ForNew(CollectionItemType.Product));
+
+    private Task OpenProductAsync(GetMyProductsResponse product) => ShowProductDialogAsync(product.Name, ProductFormModel.From(product),
+        ItemPicturesModel.From(product));
+
+    private async Task DeleteProductAsync(GetMyProductsResponse product)
+    {
+        if (await ConfirmDialog.AskAsync(DialogService, "Delete", $"Are you sure you want to delete '{product.Name}'?", "Delete"))
+            await ExecuteAsync(() => ProductsApi.DeleteProductAsync(product.Key), $"'{product.Name}' deleted.");
+    }
+
+    private async Task AcquireProductAsync(GetMyProductsResponse product)
+    {
+        if (await AcquireDialog.ShowAsync(DialogService, product.Name) is not { } model)
+            return;
+
+        await ExecuteAsync(() => ProductsApi.AcquireProductAsync(product.Key, new AcquireItemRequest
+        {
+            PurchaseDate = DateOnly.FromDateTime(model.PurchaseDate ?? DateTime.Today),
+            PurchasePrice = model.PurchasePrice,
+            PurchaseOrigin = model.PurchaseOrigin
+        }), $"'{product.Name}' is now part of the collection!");
+    }
+
+    /// <summary>Shows the product form; an existing product opens read-only, with its pictures.</summary>
+    private Task ShowProductDialogAsync(string title, ProductFormModel model, ItemPicturesModel pictures)
+    {
+        var parameters = new DialogParameters<ProductDialog>
+        {
+            { d => d.Model, model },
+            { d => d.ReadOnly, !pictures.IsNew },
+            { d => d.Pictures, pictures },
+            { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
+            { d => d.Brands, _brands }
+        };
+        return DialogService.ShowAsync<ProductDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
+    }
+
+    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    {
+        try
+        {
+            await call();
+            Snackbar.Add(successMessage, Severity.Success);
+        }
+        catch (KeyNotFoundException)
+        {
+            Snackbar.Add("That product no longer exists.", Severity.Warning);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not change a product.");
+            Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
+        }
+
+        await LoadAsync();
+    }
+
+    // ---- Filters in the address, so other pages can link to part of the products ----
+
+    [SupplyParameterFromQuery(Name = "search")] private string? SearchInUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "status")] private string? StatusInUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "brand")] private string? BrandInUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] private string? CategoryInUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "usageStatus")] private string? UsageStatusInUrl { get; set; }
+
+    /// <summary>The filters that were taken from the address the last time.</summary>
+    private (string?, string?, string?, string?, string?) _filtersInUrl;
+
+    protected override void OnParametersSet()
+    {
+        // Only when the address changes: what the user chose on the page itself stays that way.
+        var filtersInUrl = (SearchInUrl, StatusInUrl, BrandInUrl, CategoryInUrl, UsageStatusInUrl);
+        if (filtersInUrl == _filtersInUrl)
+            return;
+
+        _filtersInUrl = filtersInUrl;
+        _search = SearchInUrl;
+        _statusFilter = Parse<CollectionStatus>(StatusInUrl);
+        _brandFilter = string.IsNullOrWhiteSpace(BrandInUrl) ? null : BrandInUrl;
+        _categoryFilter = Parse<ProductCategory>(CategoryInUrl);
+        _usageFilter = Parse<UsageFilter>(UsageStatusInUrl);
+        _finishFilter = null;
+    }
+
+    /// <returns>Empty when the text is none of the values: then there is nothing to filter on.</returns>
+    private static TEnum? Parse<TEnum>(string? text) where TEnum : struct, Enum =>
+        Enum.TryParse<TEnum>(text, ignoreCase: true, out var value) && Enum.IsDefined(value) ? value : null;
+
+    // ---- Filtering and sorting ----
+
+    private enum ProductSort { Name, Brand, RecentlyBought, Price, UseBy }
+
+    private string? _search;
+    private CollectionStatus? _statusFilter;
+    private string? _brandFilter;
+    private ProductCategory? _categoryFilter;
+    private ProductFinish? _finishFilter;
+
+    /// <summary>The usage statuses, by the same names, and the products that have none.</summary>
+    private enum UsageFilter { Unopened, InUse, Finished, Decluttered, NotTracked }
+
+    private UsageFilter? _usageFilter;
+
+    private static string UsageFilterLabel(UsageFilter? filter) => filter switch
+    {
+        UsageFilter.Unopened => UsageStatus.Unopened.ToDisplayName(),
+        UsageFilter.InUse => UsageStatus.InUse.ToDisplayName(),
+        UsageFilter.Finished => UsageStatus.Finished.ToDisplayName(),
+        UsageFilter.Decluttered => UsageStatus.Decluttered.ToDisplayName(),
+        UsageFilter.NotTracked => "Not tracked",
+        _ => "Any usage status"
+    };
+
+    private static bool MatchesUsage(GetMyProductsResponse product, UsageFilter filter) => filter switch
+    {
+        UsageFilter.Unopened => product.UsageStatus == UsageStatus.Unopened,
+        UsageFilter.InUse => product.UsageStatus == UsageStatus.InUse,
+        UsageFilter.Finished => product.UsageStatus == UsageStatus.Finished,
+        UsageFilter.Decluttered => product.UsageStatus == UsageStatus.Decluttered,
+        // Nothing to track about what is still wished for.
+        _ => product is { Status: CollectionStatus.Owned, UsageStatus: null }
+    };
+
+    /// <summary>The brands of the products in the collection, to filter on.</summary>
+    private IEnumerable<string> BrandsInUse =>
+        _products.Select(p => p.Brand)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.CurrentCultureIgnoreCase);
+
+    private ProductSort _sort = ProductSort.Name;
+    private bool _groupByCategory;
+
+    private static string SortLabel(ProductSort sort) => sort switch
+    {
+        ProductSort.Brand => "Brand",
+        ProductSort.RecentlyBought => "Recently bought",
+        ProductSort.Price => "Price",
+        ProductSort.UseBy => "Use by",
+        _ => "Name"
+    };
+
+    /// <summary>How many filters are on, apart from the search and the status.</summary>
+    private int FilterCount => new object?[] { _brandFilter, _categoryFilter, _usageFilter, _finishFilter }.Count(filter => filter is not null);
+
+    private void ClearFilters()
+    {
+        _search = null;
+        _statusFilter = null;
+        _brandFilter = null;
+        _categoryFilter = null;
+        _usageFilter = null;
+        _finishFilter = null;
+    }
+
+    private IEnumerable<GetMyProductsResponse> VisibleProducts
+    {
+        get
+        {
+            var products = _products.Where(MatchesSearch);
+            if (_statusFilter is { } status)
+                products = products.Where(p => p.Status == status);
+            if (_brandFilter is { } brand)
+                products = products.Where(p => string.Equals(p.Brand, brand, StringComparison.OrdinalIgnoreCase));
+            if (_categoryFilter is { } category)
+                products = products.Where(p => p.Category == category);
+            if (_usageFilter is { } usage)
+                products = products.Where(p => MatchesUsage(p, usage));
+            if (_finishFilter is { } finish)
+                products = products.Where(p => p.Finish == finish);
+
+            var byName = products.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(p => p.Shade, StringComparer.CurrentCultureIgnoreCase);
+
+            // Sorting keeps the order by name within equal ones.
+            return _sort switch
+            {
+                ProductSort.Brand => byName.OrderBy(p => p.Brand, StringComparer.CurrentCultureIgnoreCase),
+                ProductSort.RecentlyBought => byName.OrderByDescending(p => p.PurchaseDate ?? DateOnly.MinValue),
+                ProductSort.Price => byName.OrderByDescending(p => p.PurchasePrice ?? -1),
+                // The ones without a date, or for which it doesn't matter any more, come last.
+                ProductSort.UseBy => byName.OrderBy(p => p.RelevantUseBy() ?? DateOnly.MaxValue),
+                _ => byName
+            };
+        }
+    }
+
+    private bool MatchesSearch(GetMyProductsResponse product) =>
+        SearchText.ContainsWords(
+            [
+                product.Name, product.Brand, product.Shade, product.Type, product.Line, product.Edition, product.Barcode, product.Notes,
+                .. product.Labels
+            ],
+            _search);
+
+    private void OnUserChanged() => InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => CurrentUser.Changed -= OnUserChanged;
+}

@@ -1,0 +1,77 @@
+@inject OpenCollection Collection
+
+@* A tool's details, read-only, shown when opening it before choosing to edit.
+   Grouped like the tool form, so everything that was filled in can be found again. *@
+<div class="item-details">
+    <ItemDetailsPicture Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" Icon="@Model.Type.ToIcon()" />
+    <div class="item-details-body">
+        <StatusChip Status="Model.Status" />
+
+        <MudGrid Spacing="2" Class="mt-1">
+            <FormSection Title="Tool" Icon="@Icons.Material.Outlined.Brush" />
+            <DetailField Label="Type">
+                <span class="item-tag kind">
+                    <MudIcon Icon="@Model.Type.ToIcon()" Class="item-tag-icon" />
+                    @Model.Type.ToDisplayName()
+                </span>
+            </DetailField>
+            @if (!string.IsNullOrWhiteSpace(Model.Brand))
+            {
+                <DetailField Label="Brand">@Model.Brand</DetailField>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Model))
+            {
+                <DetailField Label="Model">@Model.Model</DetailField>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Colour))
+            {
+                <DetailField Label="Colour">@Model.Colour</DetailField>
+            }
+
+            <FormSection Title="This one" Icon="@Icons.Material.Outlined.Sell" />
+            <DetailField Label="Quantity">@Model.Quantity</DetailField>
+            @if (Owned)
+            {
+                <DetailField Label="Condition"><ConditionTag Condition="Model.Condition" /></DetailField>
+
+                <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                <DetailField Label="Purchased">
+                    @(Model.PurchaseDate is { } purchased ? DisplayNames.Date(DateOnly.FromDateTime(purchased)) : "Unknown")
+                </DetailField>
+                @if (Collection.SeesPricesAndNotes)
+                {
+                    <DetailField Label="@(Model.Quantity > 1 ? "Price paid (all together)" : "Price paid")">
+                        @(Model.PurchasePrice is not null ? DisplayNames.Money(Model.PurchasePrice) : "Unknown")
+                    </DetailField>
+                }
+                <DetailField Label="Origin">
+                    @if (Model.PurchaseOrigin is { } origin)
+                    {
+                        <PurchaseOriginTag Origin="origin" />
+                    }
+                    else
+                    {
+                        <span>Unknown</span>
+                    }
+                </DetailField>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <FormSection Title="Notes" Icon="@Icons.Material.Outlined.StickyNote2" />
+                <DetailField Wide="true"><span class="detail-notes">@Model.Notes</span></DetailField>
+            }
+
+            <ItemPictures Pictures="Pictures" ItemName="@Model.Name" WebUrl="@Model.ThumbnailUrl" />
+        </MudGrid>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ToolFormModel Model { get; set; } = default!;
+
+    /// <summary>The tool's pictures, to look at them.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
+
+    private bool Owned => Model.Status == CollectionStatus.Owned;
+}

@@ -1,0 +1,87 @@
+@* A product or tool in the collection, shown as a card with its thumbnail. *@
+@inject OpenCollection Collection
+
+<MudCard Elevation="2" Class="item-card" role="group" aria-label="@Title">
+    <div class="item-card-media @(OwnPicture ? "own-picture" : null)" @onclick="OnOpen" title="Open @Title">
+        <ItemThumbnail Url="@ThumbnailUrl" Icon="@Icon" Alt="@Title" />
+        @if (ShowStatus && Status == CollectionStatus.Wishlist)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled"
+                     Icon="@Icons.Material.Filled.Favorite" Class="item-card-badge">
+                Wishlist
+            </MudChip>
+        }
+    </div>
+
+    <MudCardContent Class="item-card-content">
+        <MudText Typo="Typo.subtitle1" HtmlTag="h3">
+            <button type="button" class="item-card-title" title="@Title" aria-haspopup="dialog" @onclick="OnOpen">@Title</button>
+        </MudText>
+        @if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            <MudText Typo="Typo.body2" Class="item-card-subtitle" title="@Subtitle">@Subtitle</MudText>
+        }
+        @ChildContent
+    </MudCardContent>
+
+    <MudCardActions Class="item-card-actions">
+        @if (Collection.SeesPricesAndNotes && Status == CollectionStatus.Owned && (PurchasePrice is not null || PurchaseDate is not null))
+        {
+            <MudTooltip Text="@($"Purchased {DisplayNames.Date(PurchaseDate)}")">
+                <MudText Typo="Typo.body2" Class="item-card-price">@DisplayNames.Money(PurchasePrice)</MudText>
+            </MudTooltip>
+        }
+        <MudSpacer />
+        @if (!string.IsNullOrWhiteSpace(Notes))
+        {
+            <MudTooltip Text="@Notes">
+                <MudIcon Icon="@Icons.Material.Outlined.StickyNote2" Size="Size.Small" Class="mx-1 item-card-notes" Color="Color.Default"
+                         Style="vertical-align: middle" />
+            </MudTooltip>
+        }
+        @if (Collection.CanEdit && Status == CollectionStatus.Wishlist)
+        {
+            <MudTooltip Text="Got it!">
+                <MudIconButton Icon="@Icons.Material.Filled.AddTask" Color="Color.Success"
+                               aria-label="Got it" OnClick="OnAcquire" />
+            </MudTooltip>
+        }
+        @if (Collection.CanEdit)
+        {
+            <MudTooltip Text="Delete">
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" aria-label="Delete" Class="item-card-delete" OnClick="OnDelete" />
+            </MudTooltip>
+        }
+    </MudCardActions>
+</MudCard>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? ThumbnailUrl { get; set; }
+
+    /// <summary>The thumbnail is a picture the owner took, rather than one from a website.</summary>
+    [Parameter] public bool OwnPicture { get; set; }
+
+    /// <summary>Placeholder icon when there is no thumbnail.</summary>
+    [Parameter] public string Icon { get; set; } = Icons.Material.Outlined.Palette;
+
+    [Parameter, EditorRequired] public CollectionStatus Status { get; set; }
+
+    /// <summary>Marks wishlist items; off on pages that only show the wishlist.</summary>
+    [Parameter] public bool ShowStatus { get; set; } = true;
+
+    [Parameter] public decimal? PurchasePrice { get; set; }
+    [Parameter] public DateOnly? PurchaseDate { get; set; }
+    [Parameter] public string? Notes { get; set; }
+
+    /// <summary>Details below the title: a few tags.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Shows the item read-only; it can be edited from there.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>Only offered to somebody who may change the open collection, like <see cref="OnAcquire"/>.</summary>
+    [Parameter] public EventCallback OnDelete { get; set; }
+    [Parameter] public EventCallback OnAcquire { get; set; }
+}

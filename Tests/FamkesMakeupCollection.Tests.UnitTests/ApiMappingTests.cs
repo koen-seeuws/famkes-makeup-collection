@@ -1,0 +1,289 @@
+using Microsoft.AspNetCore.Http;
+using FamkesMakeupCollection.Application.Abstractions;
+using FamkesMakeupCollection.Application.Abstractions.Commands;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.SubmitProductBarcode;
+using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
+using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
+using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
+using FamkesMakeupCollection.Presentation.Contracts;
+using FamkesMakeupCollection.Presentation.Contracts.Pictures;
+using FamkesMakeupCollection.Presentation.Contracts.Products;
+using FamkesMakeupCollection.Presentation.Contracts.Tools;
+using FamkesMakeupCollection.Presentation.Server.Controllers;
+using Domain = FamkesMakeupCollection.Core.Domain.Abstractions;
+
+namespace FamkesMakeupCollection.Tests.UnitTests;
+
+/// <summary>
+/// The controllers copy every detail between the API contracts and the use cases by hand: none of them may get lost, or end
+/// up in the place of another.
+/// </summary>
+public class ApiMappingTests
+{
+    private static readonly Guid Key = Guid.NewGuid();
+    private static readonly Guid Picture = Guid.NewGuid();
+    private static readonly Guid DeletedPicture = Guid.NewGuid();
+
+    private readonly FakeDispatcher _dispatcher = new();
+
+    // ---- Requests ----
+
+    [Fact]
+    public async Task Everything_about_a_new_product_reaches_the_command()
+    {
+        var request = new AddProductRequest
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
+            Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = ["Vegan"], Barcode = "3614273955539", Quantity = 2,
+            Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
+            ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
+            Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png", ThumbnailPictureIndex = 1
+        };
+
+        await new ProductsController(_dispatcher).AddProduct(request, [File(PictureSamples.Jpeg), File(PictureSamples.Png)], "alice", default);
+
+        var command = Sent<AddProductCommand>();
+        IsFilledIn(request);
+        command.Should().BeEquivalentTo(request, options => options.ComparingEnumsByName());
+        command.CollectionKey.Should().Be("alice");
+        command.Pictures.Should().BeEquivalentTo([PictureSamples.Jpeg, PictureSamples.Png], options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task Everything_about_a_changed_product_reaches_the_command()
+    {
+        var request = new UpdateProductRequest
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
+            Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = ["Vegan"], Barcode = "3614273955539", Quantity = 2,
+            Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
+            ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
+            Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png",
+            Pictures = new PictureChangesRequest { Deleted = [DeletedPicture], Thumbnail = new() { AddedIndex = 0 } }
+        };
+
+        await new ProductsController(_dispatcher).UpdateProduct(Key, request, [File(PictureSamples.Jpeg)], default);
+
+        var command = Sent<UpdateProductCommand>();
+        IsFilledIn(request);
+        command.Should().BeEquivalentTo(request, options => options.ComparingEnumsByName().Excluding(r => r.Pictures));
+        command.Key.Should().Be(Key);
+        command.Pictures.Should().BeEquivalentTo(new PictureChanges
+        {
+            Added = [PictureSamples.Jpeg], Deleted = [DeletedPicture], Thumbnail = new ThumbnailChoice { AddedIndex = 0 }
+        });
+    }
+
+    [Fact]
+    public async Task Everything_about_a_new_tool_reaches_the_command()
+    {
+        var request = new AddToolRequest
+        {
+            Name = "Angled blush brush", Type = ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold", Quantity = 2,
+            Condition = ItemCondition.Worn, Status = CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
+            PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png", ThumbnailPictureIndex = 1
+        };
+
+        await new ToolsController(_dispatcher).AddTool(request, [File(PictureSamples.Jpeg), File(PictureSamples.Png)], "alice", default);
+
+        var command = Sent<AddToolCommand>();
+        IsFilledIn(request);
+        command.Should().BeEquivalentTo(request, options => options.ComparingEnumsByName());
+        command.CollectionKey.Should().Be("alice");
+        command.Pictures.Should().BeEquivalentTo([PictureSamples.Jpeg, PictureSamples.Png], options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task Everything_about_a_changed_tool_reaches_the_command()
+    {
+        var request = new UpdateToolRequest
+        {
+            Name = "Angled blush brush", Type = ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold", Quantity = 2,
+            Condition = ItemCondition.Worn, Status = CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
+            PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png",
+            Pictures = new PictureChangesRequest { Deleted = [DeletedPicture], Thumbnail = new() { PictureKey = Picture } }
+        };
+
+        await new ToolsController(_dispatcher).UpdateTool(Key, request, null, default);
+
+        var command = Sent<UpdateToolCommand>();
+        IsFilledIn(request);
+        command.Should().BeEquivalentTo(request, options => options.ComparingEnumsByName().Excluding(r => r.Pictures));
+        command.Key.Should().Be(Key);
+        command.Pictures.Should().BeEquivalentTo(new PictureChanges { Deleted = [DeletedPicture], Thumbnail = new ThumbnailChoice { PictureKey = Picture } });
+    }
+
+    [Fact]
+    public async Task Everything_about_an_acquired_item_reaches_the_command()
+    {
+        var request = new AcquireItemRequest { PurchaseDate = new DateOnly(2026, 12, 23), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Secondhand };
+
+        await new ProductsController(_dispatcher).AcquireProduct(Key, request, default);
+        await new ToolsController(_dispatcher).AcquireTool(Key, request, default);
+
+        IsFilledIn(request);
+        Sent<AcquireProductCommand>().Should().Be(new AcquireProductCommand
+        {
+            Key = Key, PurchaseDate = request.PurchaseDate, PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Secondhand
+        });
+        Sent<AcquireToolCommand>().Should().Be(new AcquireToolCommand
+        {
+            Key = Key, PurchaseDate = request.PurchaseDate, PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Secondhand
+        });
+    }
+
+    [Fact]
+    public async Task Everything_about_a_suggested_product_reaches_the_command()
+    {
+        await new ProductsController(_dispatcher).SubmitProductBarcode(
+            new SubmitProductBarcodeRequest { Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier" }, default);
+
+        Sent<SubmitProductBarcodeCommand>().Should()
+            .Be(new SubmitProductBarcodeCommand { Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier" });
+    }
+
+    // ---- Responses ----
+
+    [Fact]
+    public async Task Everything_about_a_product_is_in_the_response()
+    {
+        var reply = new GetMyProductsQueryReply
+        {
+            Key = Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
+            Shade = "04 Rosewood", Finish = Domain.ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = ["Vegan"],
+            Barcode = "3614273955539", Quantity = 2, Status = Domain.CollectionStatus.Wishlist, UsageStatus = Domain.UsageStatus.InUse,
+            OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
+            PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "A gift.",
+            ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2027, 5, 1), PictureKeys = [Picture], ThumbnailPictureKey = Picture
+        };
+        _dispatcher.Reply = new[] { reply };
+
+        var response = await new ProductsController(_dispatcher).GetMyProducts("alice", default);
+
+        IsFilledIn(reply);
+        response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName());
+        Sent<GetMyProductsQuery>().CollectionKey.Should().Be("alice");
+    }
+
+    [Fact]
+    public async Task Everything_about_a_tool_is_in_the_response()
+    {
+        var reply = new GetMyToolsQueryReply
+        {
+            Key = Key, Name = "Angled blush brush", Type = Domain.ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold",
+            Quantity = 2, Condition = Domain.ItemCondition.Worn, Status = Domain.CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30),
+            PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png",
+            PictureKeys = [Picture], ThumbnailPictureKey = Picture
+        };
+        _dispatcher.Reply = new[] { reply };
+
+        var response = await new ToolsController(_dispatcher).GetMyTools("alice", default);
+
+        IsFilledIn(reply);
+        response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName());
+        Sent<GetMyToolsQuery>().CollectionKey.Should().Be("alice");
+    }
+
+    [Fact]
+    public async Task Everything_the_catalog_knows_is_in_the_response()
+    {
+        var reply = new FindProductByBarcodeQueryReply
+        {
+            Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick",
+            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18
+        };
+        _dispatcher.Reply = reply;
+
+        var response = await new ProductsController(_dispatcher).FindProductByBarcode("3614273955539", default);
+
+        IsFilledIn(reply);
+        response.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName());
+        Sent<FindProductByBarcodeQuery>().Barcode.Should().Be("3614273955539");
+
+        _dispatcher.Reply = null;
+        (await new ProductsController(_dispatcher).FindProductByBarcode("12345678", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task All_figures_are_in_the_response()
+    {
+        var reply = new GetMyCollectionSummaryQueryReply
+        {
+            OwnedProducts = 1, WishlistProducts = 2, OwnedTools = 3, WishlistTools = 4, TotalSpent = 5m,
+            Brands = [new() { Brand = "Rose Atelier", OwnedProducts = 6, WishlistProducts = 7 }],
+            OwnedProductsByCategory = new Dictionary<Domain.ProductCategory, int> { [Domain.ProductCategory.SunCare] = 8 },
+            OwnedProductsByUsageStatus = new Dictionary<Domain.UsageStatus, int> { [Domain.UsageStatus.Finished] = 9 },
+            UseSoon =
+            [
+                new()
+                {
+                    Key = Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Shade = "04 Rosewood", Category = Domain.ProductCategory.Lips,
+                    UseBy = new DateOnly(2027, 1, 1)
+                }
+            ]
+        };
+        _dispatcher.Reply = reply;
+
+        var response = await new CollectionController(_dispatcher).GetMyCollectionSummary("alice", default);
+
+        IsFilledIn(reply);
+        IsFilledIn(reply.UseSoon[0]);
+        response.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName()
+            .Excluding(r => r.OwnedProductsByCategory).Excluding(r => r.OwnedProductsByUsageStatus));
+        response.OwnedProductsByCategory.Should().Equal(new Dictionary<ProductCategory, int> { [ProductCategory.SunCare] = 8 });
+        response.OwnedProductsByUsageStatus.Should().Equal(new Dictionary<UsageStatus, int> { [UsageStatus.Finished] = 9 });
+        Sent<GetMyCollectionSummaryQuery>().CollectionKey.Should().Be("alice");
+    }
+
+    // ---- Helpers ----
+
+    private T Sent<T>() => _dispatcher.Sent.OfType<T>().Should().ContainSingle().Subject;
+
+    /// <summary>
+    /// Everything has another value than the one it has by itself: otherwise a detail that is not copied goes unnoticed. Also
+    /// fails for a detail that is added later and not here.
+    /// </summary>
+    private static void IsFilledIn(object item)
+    {
+        foreach (var property in item.GetType().GetProperties())
+        {
+            var value = property.GetValue(item);
+            var isEmpty = value is null or "" or 0 or 0m or System.Collections.ICollection { Count: 0 }
+                || (value.GetType().IsEnum && Convert.ToInt32(value) == 0)
+                || (property.Name == "Quantity" && value is 1);
+            isEmpty.Should().BeFalse($"{property.Name} has to be filled in to be tested");
+        }
+    }
+
+    private static FormFile File(byte[] content) => new(new MemoryStream(content), 0, content.Length, "pictures", "picture");
+
+    private sealed class FakeDispatcher : IUseCaseDispatcher
+    {
+        public List<object> Sent { get; } = [];
+
+        /// <summary>What every query is replied with.</summary>
+        public object? Reply { get; set; }
+
+        public Task SendAsync(ICommand command, CancellationToken cancellationToken = default)
+        {
+            Sent.Add(command);
+            return Task.CompletedTask;
+        }
+
+        public Task<TReply> SendAsync<TReply>(ICommandInterfaces<TReply> command, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<TReply> QueryAsync<TReply>(IQuery<TReply> query, CancellationToken cancellationToken = default)
+        {
+            Sent.Add(query);
+            return Task.FromResult((TReply)Reply!);
+        }
+    }
+}

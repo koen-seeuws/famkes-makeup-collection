@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+
+@* Sign-in and registration are rendered statically (they set the login cookie), so this layout uses plain HTML. *@
+<div class="account-page">
+    <main class="account-card">
+        <div class="account-brand">
+            <img src="/theme/welcome" alt="" class="account-welcome" />
+            <span class="app-title">Famke's Makeup Collection</span>
+        </div>
+        @Body
+    </main>
+</div>
