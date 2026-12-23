@@ -13,6 +13,7 @@ using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSum
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
 using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProducts;
+using FamkesMakeupCollection.Application.Abstractions.Queries.SearchMakeupApiProducts;
 using FamkesMakeupCollection.Presentation.Contracts;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
@@ -228,6 +229,23 @@ public class ApiMappingTests
         IsFilledIn(reply);
         response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName());
         Sent<SearchCatalogProductsQuery>().Search.Should().Be("velvet");
+    }
+
+    [Fact]
+    public async Task Everything_about_a_product_of_Makeup_API_is_in_the_response()
+    {
+        var reply = new SearchMakeupApiProductsQueryReply
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick", Labels = ["Vegan"],
+            ThumbnailUrl = "https://example.com/lipstick.png"
+        };
+        _dispatcher.Reply = new[] { reply };
+
+        var response = await new ProductsController(_dispatcher).SearchMakeupApiProducts("velvet", default);
+
+        IsFilledIn(reply);
+        response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName());
+        Sent<SearchMakeupApiProductsQuery>().Search.Should().Be("velvet");
     }
 
     [Fact]

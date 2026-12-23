@@ -11,7 +11,7 @@ public sealed class OwnThemePicturesTests : PlaywrightTest
 
     public OwnThemePicturesTests(TestEnvironment environment) : base(environment)
     {
-        _ownApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts);
+        _ownApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts, environment.MakeupApi);
     }
 
     private ILocator Welcome => Page.ThemePicture("welcome");

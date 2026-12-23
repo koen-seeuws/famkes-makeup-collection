@@ -4,6 +4,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteProduct;
 using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProducts;
+using FamkesMakeupCollection.Application.Abstractions.Queries.SearchMakeupApiProducts;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
@@ -79,6 +80,12 @@ public sealed class ProductsController : ControllerBase
     [HttpGet("catalog")]
     public async Task<IReadOnlyList<SearchCatalogProductsResponse>> SearchCatalogProducts([FromQuery] string search, CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new SearchCatalogProductsQuery { Search = search }, cancellationToken)).Select(product => product.ToResponse()).ToList();
+
+    /// <summary>The products whose name, brand and type match the search, as Makeup API knows them.</summary>
+    /// <remarks>Replies 503 Service Unavailable when Makeup API could not be reached.</remarks>
+    [HttpGet("catalog/makeup-api")]
+    public async Task<IReadOnlyList<SearchMakeupApiProductsResponse>> SearchMakeupApiProducts([FromQuery] string search, CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new SearchMakeupApiProductsQuery { Search = search }, cancellationToken)).Select(product => product.ToResponse()).ToList();
 
     /// <summary>Suggests a product to the catalog (INCI API) whose barcode it does not know yet.</summary>
     [HttpPost("barcodes")]

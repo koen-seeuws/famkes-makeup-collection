@@ -218,6 +218,8 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
             .ToHaveAttributeAsync("href", "https://inciapi.com");
         await Expect(form.Root.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Product data and pictures by Open Beauty Facts" }))
             .ToHaveAttributeAsync("href", "https://world.openbeautyfacts.org");
+        await Expect(form.Root.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "More products by Makeup API" }))
+            .ToHaveAttributeAsync("href", "https://makeup-api.herokuapp.com");
     }
 
     // ---- Choosing from several products ----
@@ -264,9 +266,58 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
         await Expect(form.Field("Name")).ToHaveValueAsync("");
     }
 
+    [Fact]
+    public async Task Search_ByName_OnMakeupApi_FillsInTheChosenProduct()
+    {
+        var user = await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync("bloomly marble");
+        await Expect(form.Choices()).ToHaveCountAsync(1);
+        await form.Choice("Marble Haze").ClickAsync();
+
+        await form.ExpectFilledInFromAsync("Marble Haze Lip Lacquer Coral");
+        await form.SaveAsync();
+        (await user.GetProductAsync("Marble Haze Lip Lacquer Coral")).Should().BeEquivalentTo(new
+        {
+            Brand = "Bloomly",
+            Category = ProductCategory.Lips,
+            Type = "Lip gloss",
+            Labels = new[] { "Vegan" },
+            Barcode = (string?)null,
+            ThumbnailUrl = "https://images.example.com/marble-haze.png"
+        });
+    }
+
+    [Fact]
+    public async Task Search_ByName_OfWhatBothCatalogsHave_TellsWhichOneEachProductIsFrom()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync("honey dew");
+
+        await Expect(form.Choices()).ToHaveCountAsync(3);
+        await Expect(form.Choice("Vanilla")).ToContainTextAsync("Open Beauty Facts");
+        await Expect(form.Choice("Tinted Lipstick").Locator(".catalog-result-details")).ToHaveTextAsync("Bloomly · Makeup API");
+    }
+
+    [Fact]
+    public async Task Search_ByName_WhenOneCatalogFails_StillListsTheProductsOfTheOther()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeMakeupApi.WordsThatFailElsewhere);
+
+        await form.ExpectToTellAsync("Choose the product to fill in the form with.");
+        await Expect(form.Choices()).ToHaveCountAsync(1);
+        await Expect(form.Choice("Stormy Waterproof Liner")).ToBeVisibleAsync();
+    }
+
     /// <summary>INCI API can't be searched by name, and every question counts towards its monthly limit.</summary>
     [Fact]
-    public async Task Search_ByName_OnlyAsksOpenBeautyFacts()
+    public async Task Search_ByName_DoesNotAskInciApi()
     {
         await SignInAsync();
         var form = await OpenFormAsync();

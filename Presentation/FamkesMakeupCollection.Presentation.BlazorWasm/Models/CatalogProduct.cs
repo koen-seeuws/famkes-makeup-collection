@@ -5,6 +5,7 @@ public sealed record CatalogProduct
 {
     public const string InciApi = "INCI API";
     public const string OpenBeautyFacts = "Open Beauty Facts";
+    public const string MakeupApi = "Makeup API";
 
     /// <summary>The name of the catalog it is in.</summary>
     public required string Source { get; init; }
@@ -51,6 +52,19 @@ public sealed record CatalogProduct
         Labels = product.Labels,
         PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
         PreviewUrl = product.PreviewUrl,
+        ThumbnailUrl = product.ThumbnailUrl
+    };
+
+    public static CatalogProduct From(SearchMakeupApiProductsResponse product) => new()
+    {
+        Source = MakeupApi,
+        Name = product.Name,
+        Brand = product.Brand,
+        Category = product.Category,
+        Type = product.Type,
+        Labels = product.Labels,
+        // Makeup API has no smaller ones, but they are small already.
+        PreviewUrl = product.ThumbnailUrl,
         ThumbnailUrl = product.ThumbnailUrl
     };
 }

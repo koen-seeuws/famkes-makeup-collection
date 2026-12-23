@@ -11,7 +11,7 @@ public sealed partial class FirstAdministratorTests : PlaywrightTest
 
     public FirstAdministratorTests(TestEnvironment environment) : base(environment)
     {
-        _newApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts);
+        _newApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts, environment.MakeupApi);
     }
 
     public override async ValueTask InitializeAsync()

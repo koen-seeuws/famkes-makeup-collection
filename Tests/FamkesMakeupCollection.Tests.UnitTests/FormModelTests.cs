@@ -152,6 +152,25 @@ public class FormModelTests
     }
 
     [Fact]
+    public void A_product_of_Makeup_API_fills_in_what_it_knows_and_keeps_the_barcode()
+    {
+        var form = new ProductFormModel { Barcode = "3614273955539", Size = "3.5 g" };
+
+        form.Prefill(CatalogProduct.From(new SearchMakeupApiProductsResponse
+        {
+            Name = "Velvet Lipstick", Brand = "ROSE ATELIER", Category = ProductCategory.Lips, Type = "Lipstick", Labels = ["Vegan"],
+            ThumbnailUrl = "https://example.com/lipstick.png"
+        }), ["Rose Atelier"]);
+
+        form.Should().BeEquivalentTo(new ProductFormModel
+        {
+            Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
+            Size = "3.5 g", Labels = ["Vegan"], ThumbnailUrl = "https://example.com/lipstick.png"
+        });
+        IsValid(form).Should().BeTrue();
+    }
+
+    [Fact]
     public void What_the_catalog_does_not_know_is_left_as_it_is()
     {
         var form = ProductFormModel.From(Lipstick);

@@ -42,7 +42,7 @@ public sealed class FakeOpenBeautyFactsServer : IAsyncDisposable
     private IResult Search([Microsoft.AspNetCore.Mvc.FromQuery(Name = "search_terms")] string words)
     {
         _searches.Enqueue(words);
-        if (words == FakeOpenBeautyFacts.FailingWords)
+        if (words is FakeOpenBeautyFacts.FailingWords or FakeMakeupApi.WordsThatFailElsewhere)
             return Results.Text("<html>Too busy</html>", "text/html", statusCode: StatusCodes.Status503ServiceUnavailable);
 
         var products = FakeOpenBeautyFacts.Products.Values

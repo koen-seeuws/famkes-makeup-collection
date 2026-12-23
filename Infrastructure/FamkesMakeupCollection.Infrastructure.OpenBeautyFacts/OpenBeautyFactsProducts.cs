@@ -19,29 +19,6 @@ internal static class OpenBeautyFactsProducts
         "non food products", "non open products facts", "open beauty facts", "incorrect product type"
     };
 
-    /// <summary>
-    /// The labels worth keeping, as this app writes them. The others are mostly about the packaging or the country it was
-    /// made in, or are whole sentences.
-    /// </summary>
-    private static readonly Dictionary<string, string> KnownLabels = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["alcohol free"] = "Alcohol-free", ["no alcohol"] = "Alcohol-free",
-        ["cruelty free"] = "Cruelty-free", ["crueltyfree"] = "Cruelty-free", ["not tested on animals"] = "Cruelty-free",
-        ["dermatologically tested"] = "Dermatologically tested",
-        ["fragrance free"] = "Fragrance-free", ["no fragrance"] = "Fragrance-free", ["no perfume"] = "Fragrance-free",
-        ["gluten free"] = "Gluten-free", ["no gluten"] = "Gluten-free",
-        ["hypoallergenic"] = "Hypoallergenic",
-        ["natural"] = "Natural",
-        ["non comedogenic"] = "Non-comedogenic",
-        ["oil free"] = "Oil-free",
-        ["organic"] = "Organic",
-        ["paraben free"] = "Paraben-free", ["no parabens"] = "Paraben-free",
-        ["silicone free"] = "Silicone-free", ["no silicones"] = "Silicone-free",
-        ["sulfate free"] = "Sulphate-free", ["no sulfates"] = "Sulphate-free",
-        ["vegan"] = "Vegan",
-        ["waterproof"] = "Waterproof"
-    };
-
     /// <summary>Empty when Open Beauty Facts has a page for the product, but not what it is called.</summary>
     public static SearchCatalogProductsQueryReply? ToReply(OpenBeautyFactsProduct product)
     {
@@ -57,7 +34,7 @@ internal static class OpenBeautyFactsProducts
             Category = CatalogCategories.CategoryOf(product.Categories.Select(NameOf).ToList()),
             Type = CatalogTexts.Limit(TypeOf(product.Categories), CollectionItemLimits.MaxShortTextLength),
             Size = CatalogTexts.Limit(product.Quantity, CollectionItemLimits.MaxShortTextLength),
-            Labels = product.Labels.Select(label => KnownLabels.GetValueOrDefault(NameOf(label))).OfType<string>().Distinct().ToList(),
+            Labels = CatalogLabels.KnownOf(product.Labels.Select(NameOf)),
             PeriodAfterOpeningMonths = CatalogTexts.ToMonths(product.PeriodAfterOpening is { } period ? NameOf(period) : null),
             PreviewUrl = CatalogTexts.PictureUrlOrNull(product.SmallImageUrl),
             ThumbnailUrl = CatalogTexts.PictureUrlOrNull(product.ImageUrl)

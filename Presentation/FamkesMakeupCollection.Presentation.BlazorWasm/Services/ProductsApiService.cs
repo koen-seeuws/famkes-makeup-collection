@@ -35,6 +35,11 @@ public sealed class ProductsApiService(HttpClient http, NavigationManager naviga
     public Task<IReadOnlyList<SearchCatalogProductsResponse>> SearchCatalogProductsAsync(string search, CancellationToken cancellationToken = default) =>
         GetAsync<IReadOnlyList<SearchCatalogProductsResponse>>($"api/products/catalog?search={Escape(search)}", cancellationToken);
 
+    /// <summary>The products on Makeup API whose name, brand and type match the search.</summary>
+    /// <exception cref="ServiceUnavailableException">Makeup API can't be asked right now; the message says why.</exception>
+    public Task<IReadOnlyList<SearchMakeupApiProductsResponse>> SearchMakeupApiProductsAsync(string search, CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<SearchMakeupApiProductsResponse>>($"api/products/catalog/makeup-api?search={Escape(search)}", cancellationToken);
+
     /// <summary>Suggests a product the catalog (INCI API) does not know yet.</summary>
     /// <exception cref="ServiceUnavailableException">The catalog can't be reached or refused it; the message says why.</exception>
     public Task SubmitProductBarcodeAsync(SubmitProductBarcodeRequest request, CancellationToken cancellationToken = default) =>
