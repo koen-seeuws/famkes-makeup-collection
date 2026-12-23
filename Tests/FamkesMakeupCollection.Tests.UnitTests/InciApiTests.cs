@@ -67,7 +67,8 @@ public sealed class InciApiTests : IDisposable
                 "category": ["Cosmetics", "Makeup", "Lips", "Lipstick"], "vertical": "makeup",
                 "labels": ["Vegan", "Cruelty-free"],
                 "ingredients": [{ "name": "Ricinus communis seed oil" }],
-                "details": { "periodAfterOpening": "18M", "spf": "15" }
+                "details": { "periodAfterOpening": "18M", "spf": "15" },
+                "imageUrls": ["https://images.example.com/front.jpg", "https://images.example.com/back.jpg"]
               }
             }
             """);
@@ -77,7 +78,7 @@ public sealed class InciApiTests : IDisposable
         product.Should().BeEquivalentTo(new FindProductByBarcodeQueryReply
         {
             Barcode = Barcode, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
-            Labels = ["Vegan", "Cruelty-free", "SPF 15"], PeriodAfterOpeningMonths = 18
+            Labels = ["Vegan", "Cruelty-free", "SPF 15"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://images.example.com/front.jpg"
         });
         _inciApi.Requests.Should().Equal($"GET https://inciapi.com/v1/products/{Barcode}");
         _inciApi.Keys.Should().Equal(Key);

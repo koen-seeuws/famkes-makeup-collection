@@ -19,7 +19,7 @@ namespace FamkesMakeupCollection.Presentation.Server.Api;
 /// <item>403: <see cref="UnauthorizedAccessException"/>.</item>
 /// <item>404: <see cref="KeyNotFoundException"/>, the item does not exist (anymore).</item>
 /// <item>409: <see cref="InvalidOperationException"/>, not possible in the item's current state.</item>
-/// <item>503: <see cref="CatalogUnavailableException"/>, INCI API could not be reached or refused the request.</item>
+/// <item>503: <see cref="CatalogUnavailableException"/>, a product catalog could not be reached or refused the request.</item>
 /// <item>503: <see cref="PictureStorageUnavailableException"/>, the picture storage could not be reached.</item>
 /// </list>
 /// </remarks>

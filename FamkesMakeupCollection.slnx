@@ -15,6 +15,7 @@
     <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.Identity/FamkesMakeupCollection.Infrastructure.Identity.csproj" />
     <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.InciApi/FamkesMakeupCollection.Infrastructure.InciApi.csproj" />
     <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.Migrations/FamkesMakeupCollection.Infrastructure.Migrations.csproj" />
+    <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.OpenBeautyFacts/FamkesMakeupCollection.Infrastructure.OpenBeautyFacts.csproj" />
     <Project Path="Infrastructure/FamkesMakeupCollection.Infrastructure.PictureDownload/FamkesMakeupCollection.Infrastructure.PictureDownload.csproj" />
   </Folder>
   <Folder Name="/4. Presentation/">

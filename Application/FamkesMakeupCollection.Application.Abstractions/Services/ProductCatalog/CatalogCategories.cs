@@ -1,9 +1,9 @@
 using FamkesMakeupCollection.Core.Domain.Abstractions;
 
-namespace FamkesMakeupCollection.Infrastructure.InciApi;
+namespace FamkesMakeupCollection.Application.Abstractions.Services.ProductCatalog;
 
-/// <summary>Turns INCI API's category path and vertical into a category and a type of this app.</summary>
-internal static class InciApiCategories
+/// <summary>Turns the category path of a product in an external catalog into a category and a type of this app.</summary>
+public static class CatalogCategories
 {
     /// <summary>
     /// Words (or how they start) that tell the category, whatever the vertical is: a lip balm is for the lips, also when
@@ -53,7 +53,9 @@ internal static class InciApiCategories
     ];
 
     /// <summary>Empty when neither the path nor the vertical tells.</summary>
-    public static ProductCategory? CategoryOf(IReadOnlyList<string> path, string? vertical) =>
+    /// <param name="path">From general to specific, e.g. "Cosmetics", "Makeup", "Lips", "Lipstick".</param>
+    /// <param name="vertical">The kind of product, e.g. "makeup" or "skincare". Empty when the catalog doesn't tell.</param>
+    public static ProductCategory? CategoryOf(IReadOnlyList<string> path, string? vertical = null) =>
         Match(path, Distinct)
         ?? VerticalCategoryOf(vertical)
         ?? Match(path, General);

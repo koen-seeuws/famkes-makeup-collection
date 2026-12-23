@@ -116,16 +116,37 @@ public class FormModelTests
     {
         var form = new ProductFormModel { Shade = "04 Rosewood", PurchasePrice = 15m, Notes = "Soft." };
 
-        form.Prefill(new FindProductByBarcodeResponse
+        form.Prefill(CatalogProduct.From(new FindProductByBarcodeResponse
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "ROSE ATELIER", Category = ProductCategory.Lips, Type = "Lipstick",
-            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18
-        }, ["Rose Atelier"]);
+            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png"
+        }), ["Rose Atelier"]);
 
         form.Should().BeEquivalentTo(new ProductFormModel
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
-            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, Shade = "04 Rosewood", PurchasePrice = 15m, Notes = "Soft."
+            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png", Shade = "04 Rosewood",
+            PurchasePrice = 15m, Notes = "Soft."
+        });
+        IsValid(form).Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_product_that_was_searched_fills_in_what_the_catalog_knows()
+    {
+        var form = new ProductFormModel { Shade = "04 Rosewood" };
+
+        form.Prefill(CatalogProduct.From(new SearchCatalogProductsResponse
+        {
+            Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "ROSE ATELIER", Category = ProductCategory.Lips, Type = "Lipsticks",
+            Size = "3.5 g", Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, PreviewUrl = "https://example.com/small.png",
+            ThumbnailUrl = "https://example.com/lipstick.png"
+        }), ["Rose Atelier"]);
+
+        form.Should().BeEquivalentTo(new ProductFormModel
+        {
+            Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
+            Size = "3.5 g", Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png", Shade = "04 Rosewood"
         });
         IsValid(form).Should().BeTrue();
     }
@@ -135,10 +156,10 @@ public class FormModelTests
     {
         var form = ProductFormModel.From(Lipstick);
 
-        form.Prefill(new FindProductByBarcodeResponse { Barcode = "12345678", Name = "Satin Lipstick" }, []);
+        form.Prefill(CatalogProduct.From(new SearchCatalogProductsResponse { Name = "Satin Lipstick" }), []);
 
         var expected = ProductFormModel.From(Lipstick);
-        (expected.Barcode, expected.Name) = ("12345678", "Satin Lipstick");
+        expected.Name = "Satin Lipstick";
         form.Should().BeEquivalentTo(expected);
     }
 

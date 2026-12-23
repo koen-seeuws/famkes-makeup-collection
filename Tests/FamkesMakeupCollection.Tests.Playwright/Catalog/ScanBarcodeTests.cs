@@ -29,18 +29,22 @@ public sealed class ScanBarcodeTests(TestEnvironment environment) : ScannerTest(
 
         await ScanAsync(form, barcode);
 
-        await form.ExpectToTellAsync($"INCI API does not know barcode {barcode} yet, so fill it in by hand.");
+        await form.ExpectToTellAsync($"INCI API and Open Beauty Facts do not know barcode {barcode} yet, so fill it in by hand.");
         await Expect(form.Field("Barcode")).ToHaveValueAsync(barcode);
     }
 
-    [Fact]
-    public async Task Scan_SomethingElseThanAProductBarcode_SaysWhatIsNeeded()
+    /// <summary>Also a code with letters in it, which would be searched for when it is typed in.</summary>
+    [Theory]
+    [InlineData("1234567")]
+    [InlineData("LOT-A1234")]
+    public async Task Scan_SomethingElseThanAProductBarcode_SaysWhatIsNeeded(string code)
     {
         var form = await OpenFormAsync();
 
-        await ScanAsync(form, "1234567");
+        await ScanAsync(form, code);
 
-        await form.ExpectToTellAsync("'1234567' is not a product barcode. Enter the 8 to 14 digits under the stripes.");
+        await form.ExpectToTellAsync($"'{code}' is not a product barcode. Enter the 8 to 14 digits under the stripes.");
+        Environment.OpenBeautyFacts.Searches.Should().NotContain(code);
         await Expect(form.Field("Barcode")).ToHaveValueAsync("");
     }
 }

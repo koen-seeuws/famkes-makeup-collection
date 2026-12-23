@@ -27,6 +27,9 @@ internal sealed record InciApiProduct
     /// <summary>The sun protection factor, e.g. "30".</summary>
     public string? Spf { get; init; }
 
+    /// <summary>The addresses of its pictures. INCI API only sends them to subscriptions that include pictures (Starter and up).</summary>
+    public IReadOnlyList<string> ImageUrls { get; init; } = [];
+
     /// <summary>The product in a reply to a lookup. Empty when there is none in it.</summary>
     public static InciApiProduct? Read(JsonElement reply)
     {
@@ -43,7 +46,8 @@ internal sealed record InciApiProduct
             Vertical = product.Text("vertical"),
             Labels = product.Texts("labels"),
             PeriodAfterOpening = details?.Text("periodAfterOpening"),
-            Spf = details?.Text("spf")
+            Spf = details?.Text("spf"),
+            ImageUrls = product.Texts("imageUrls")
         };
     }
 }

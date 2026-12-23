@@ -62,8 +62,10 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
    as the Portainer stack's name. The INCI API key can be the same,
    but then both count towards the same monthly number of lookups (2,000 on the free plan).
 
-   Looking products up by their barcode needs `INCI_API_KEY`: create an account on [inciapi.com](https://inciapi.com)
-   and copy its API key. Without one everything else works, and products are entered by hand.
+   Products are found by their name or barcode on [Open Beauty Facts](https://world.openbeautyfacts.org), which needs no
+   account. To look barcodes up on INCI API as well, set `INCI_API_KEY`: create an account on
+   [inciapi.com](https://inciapi.com) and copy its API key. It only sends pictures to accounts on Starter or higher;
+   the free one gets everything else.
 
    The pictures people add of their items are kept on the server, in `<DATA_DIR>/pictures`. To keep them in Azure
    Blob Storage instead, set `PICTURE_STORAGE_PROVIDER` to `AzureBlobStorage` and `AZURE_STORAGE_CONNECTION_STRING` to

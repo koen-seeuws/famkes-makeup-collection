@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.InciApi\FamkesMakeupCollection.Infrastructure.InciApi.csproj" />
     <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.PictureDownload\FamkesMakeupCollection.Infrastructure.PictureDownload.csproj" />
     <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.Migrations\FamkesMakeupCollection.Infrastructure.Migrations.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\FamkesMakeupCollection.Infrastructure.OpenBeautyFacts\FamkesMakeupCollection.Infrastructure.OpenBeautyFacts.csproj" />
   </ItemGroup>
 
 </Project>

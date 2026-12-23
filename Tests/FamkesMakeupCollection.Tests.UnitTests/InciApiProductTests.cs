@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FamkesMakeupCollection.Application.Abstractions.Services.ProductCatalog;
 using FamkesMakeupCollection.Core.Domain.Abstractions;
 using FamkesMakeupCollection.Infrastructure.InciApi;
 
@@ -42,7 +43,7 @@ public class InciApiProductTests
     [InlineData("Something else", "petcare", null)]
     [InlineData("", null, null)]
     public void The_category_comes_from_the_path_and_the_kind_of_product(string path, string? vertical, ProductCategory? expected) =>
-        InciApiCategories.CategoryOf(Path(path), vertical).Should().Be(expected);
+        CatalogCategories.CategoryOf(Path(path), vertical).Should().Be(expected);
 
     [Theory]
     [InlineData("Cosmetics > Makeup > Lips > Lipstick", "Lipstick")]
@@ -51,7 +52,7 @@ public class InciApiProductTests
     [InlineData("Cosmetics > Skin-Care", null)]
     [InlineData("", null)]
     public void The_type_is_the_last_part_unless_that_only_groups_products(string path, string? expected) =>
-        InciApiCategories.TypeOf(Path(path)).Should().Be(expected);
+        CatalogCategories.TypeOf(Path(path)).Should().Be(expected);
 
     [Theory]
     [InlineData("12M", 12)]
@@ -74,7 +75,7 @@ public class InciApiProductTests
     [InlineData("99999999999M", null)]
     [InlineData("unknown", null)]
     [InlineData(null, null)]
-    public void The_period_after_opening_is_read_in_months(string? text, int? expected) => InciApiProducts.ToMonths(text).Should().Be(expected);
+    public void The_period_after_opening_is_read_in_months(string? text, int? expected) => CatalogTexts.ToMonths(text).Should().Be(expected);
 
     [Theory]
     [InlineData("30", "SPF 30")]
@@ -113,6 +114,16 @@ public class InciApiProductTests
         reply.Brand.Should().Be(new string('b', CollectionItemLimits.MaxShortTextLength - 1), "a space is not left at the end");
         reply.Type.Should().HaveLength(CollectionItemLimits.MaxShortTextLength);
     }
+
+    /// <summary>Subscriptions without pictures don't get the list at all.</summary>
+    [Theory]
+    [InlineData("""{ "name": "Day cream" }""", null)]
+    [InlineData("""{ "name": "Day cream", "imageUrls": null }""", null)]
+    [InlineData("""{ "name": "Day cream", "imageUrls": [] }""", null)]
+    [InlineData("""{ "name": "Day cream", "imageUrls": ["https://images.example.com/1.jpg", "https://images.example.com/2.jpg"] }""", "https://images.example.com/1.jpg")]
+    [InlineData("""{ "name": "Day cream", "imageUrls": ["http://images.example.com/1.jpg", "2.jpg", "javascript:alert(3)", null, "https://images.example.com/5.jpg"] }""", "https://images.example.com/5.jpg")]
+    public void The_picture_is_the_first_one_that_a_browser_can_show(string product, string? expected) =>
+        InciApiProducts.ToReply(Barcode.Parse("12345678"), Read($$"""{ "product": {{product}} }""")!)!.ThumbnailUrl.Should().Be(expected);
 
     [Theory]
     [InlineData("""{ "spf": 30 }""", "30")]

@@ -10,4 +10,5 @@ public record FindProductByBarcodeResponse
     public string? Type { get; init; }
     public IReadOnlyList<string> Labels { get; init; } = [];
     public int? PeriodAfterOpeningMonths { get; init; }
+    public string? ThumbnailUrl { get; init; }
 }

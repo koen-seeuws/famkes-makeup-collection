@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteProduct;
 using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
+using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProducts;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
@@ -12,7 +13,7 @@ using FamkesMakeupCollection.Presentation.Server.Api.Mapping;
 
 namespace FamkesMakeupCollection.Presentation.Server.Controllers;
 
-/// <summary>The products in the signed-in user's collection and wishlist, or in one that is shared with them (<c>?collection=</c>), and finding products by their barcode.</summary>
+/// <summary>The products in the signed-in user's collection and wishlist, or in one that is shared with them (<c>?collection=</c>), and finding products in the external catalogs.</summary>
 [ApiController]
 [Authorize]
 [Route("api/products")]
@@ -72,6 +73,12 @@ public sealed class ProductsController : ControllerBase
     [HttpGet("barcodes/{barcode}")]
     public async Task<FindProductByBarcodeResponse?> FindProductByBarcode(string barcode, CancellationToken cancellationToken) =>
         (await _dispatcher.QueryAsync(new FindProductByBarcodeQuery { Barcode = barcode }, cancellationToken))?.ToResponse();
+
+    /// <summary>The products that match the search, a name or a barcode, as the catalog (Open Beauty Facts) knows them.</summary>
+    /// <remarks>Replies 503 Service Unavailable when Open Beauty Facts could not be reached or is too busy.</remarks>
+    [HttpGet("catalog")]
+    public async Task<IReadOnlyList<SearchCatalogProductsResponse>> SearchCatalogProducts([FromQuery] string search, CancellationToken cancellationToken) =>
+        (await _dispatcher.QueryAsync(new SearchCatalogProductsQuery { Search = search }, cancellationToken)).Select(product => product.ToResponse()).ToList();
 
     /// <summary>Suggests a product to the catalog (INCI API) whose barcode it does not know yet.</summary>
     [HttpPost("barcodes")]
