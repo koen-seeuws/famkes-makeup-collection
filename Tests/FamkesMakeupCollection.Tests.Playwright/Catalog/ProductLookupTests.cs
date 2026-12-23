@@ -5,8 +5,8 @@ using FamkesMakeupCollection.Tests.Playwright.Pages;
 
 namespace FamkesMakeupCollection.Tests.Playwright.Catalog;
 
-/// <summary>Filling in the product form by a barcode that is typed in.</summary>
-public sealed class BarcodeLookupTests(TestEnvironment environment) : PlaywrightTest(environment)
+/// <summary>Filling in the product form by a barcode or a name that is typed in.</summary>
+public sealed class ProductLookupTests(TestEnvironment environment) : PlaywrightTest(environment)
 {
     [Fact]
     public async Task LookUp_AndSave_KeepsEverythingInciApiKnows()
@@ -27,6 +27,7 @@ public sealed class BarcodeLookupTests(TestEnvironment environment) : Playwright
             Labels = new[] { "Vegan", "Cruelty-free" },
             PeriodAfterOpeningMonths = 18,
             Barcode = FakeCatalog.LipstickBarcode,
+            ThumbnailUrl = "https://images.example.com/lipstick.jpg",
             Status = CollectionStatus.Owned
         });
     }
@@ -100,7 +101,7 @@ public sealed class BarcodeLookupTests(TestEnvironment environment) : Playwright
 
         await form.LookUpAsync(barcode);
         await form.ExpectToTellAsync(
-            $"INCI API does not know barcode {barcode} yet, so fill it in by hand. The barcode is already in the form.");
+            $"INCI API and Open Beauty Facts do not know barcode {barcode} yet, so fill it in by hand. The barcode is already in the form.");
         await form.FillAsync("Name", "Velvet Lipstick");
         await form.FillAsync("Brand", "Bloomly");
         await form.ChooseAsync("Category", "Lips");
@@ -112,7 +113,6 @@ public sealed class BarcodeLookupTests(TestEnvironment environment) : Playwright
     [Theory]
     [InlineData("1234567")]
     [InlineData("123456789012345")]
-    [InlineData("lipstick")]
     public async Task LookUp_SomethingElseThanABarcode_SaysWhatIsNeeded(string text)
     {
         await SignInAsync();
@@ -216,6 +216,108 @@ public sealed class BarcodeLookupTests(TestEnvironment environment) : Playwright
 
         await Expect(form.Root.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Ingredient data powered by INCI API (inciapi.com)" }))
             .ToHaveAttributeAsync("href", "https://inciapi.com");
+        await Expect(form.Root.GetByRole(AriaRole.Link, new LocatorGetByRoleOptions { Name = "Product data and pictures by Open Beauty Facts" }))
+            .ToHaveAttributeAsync("href", "https://world.openbeautyfacts.org");
+    }
+
+    // ---- Choosing from several products ----
+
+    [Fact]
+    public async Task Search_ByName_ListsTheProducts_AndFillsInTheChosenOne()
+    {
+        var user = await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync("honey balm");
+        await form.ExpectToTellAsync("Choose the product to fill in the form with.");
+        await Expect(form.Choices()).ToHaveCountAsync(2);
+        await Expect(form.Choice("Vanilla").Locator(".catalog-result-details")).ToHaveTextAsync($"Bloomly · 4,8g · {FakeOpenBeautyFacts.LipBalmBarcode}");
+        await Expect(form.Field("Name")).ToHaveValueAsync("");
+        await form.Choice("Vanilla").ClickAsync();
+
+        await form.ExpectFilledInFromAsync("Honey Dew Lip Balm Vanilla");
+        await Expect(form.Choices()).ToHaveCountAsync(0);
+        await form.SaveAsync();
+        (await user.GetProductAsync("Honey Dew Lip Balm Vanilla")).Should().BeEquivalentTo(new
+        {
+            Brand = "Bloomly",
+            Category = ProductCategory.Lips,
+            Type = "Lip balm",
+            Size = "4,8g",
+            Labels = new[] { "Vegan" },
+            PeriodAfterOpeningMonths = 12,
+            Barcode = FakeOpenBeautyFacts.LipBalmBarcode,
+            ThumbnailUrl = "https://images.example.com/lip-balm.400.jpg"
+        });
+    }
+
+    /// <summary>The one product that is found doesn't have to be the one that was meant.</summary>
+    [Fact]
+    public async Task Search_ByName_WithOneResult_StillAsks()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync("honey cherry");
+
+        await Expect(form.Choices()).ToHaveCountAsync(1);
+        await Expect(form.Field("Name")).ToHaveValueAsync("");
+    }
+
+    /// <summary>INCI API can't be searched by name, and every question counts towards its monthly limit.</summary>
+    [Fact]
+    public async Task Search_ByName_OnlyAsksOpenBeautyFacts()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(" nothing like it ");
+
+        await form.ExpectToTellAsync("Nothing found for 'nothing like it'. Try fewer or other words, or fill in the form by hand.");
+        Environment.OpenBeautyFacts.Searches.Should().Contain("nothing like it");
+        Environment.Catalog.Lookups.Should().NotContain(lookup => lookup.Contains("nothing"));
+    }
+
+    [Fact]
+    public async Task Search_ByName_WhenOpenBeautyFactsDoesNotHelp_SaysWhy()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeOpenBeautyFacts.FailingWords);
+
+        await form.ExpectToTellAsync("Open Beauty Facts has a problem right now. Try again later. You can still enter products by hand.");
+    }
+
+    [Fact]
+    public async Task LookUp_ABarcodeThatOnlyOpenBeautyFactsKnows_FillsInTheForm()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeOpenBeautyFacts.LipBalmBarcode);
+
+        await form.ExpectFilledInFromAsync("Honey Dew Lip Balm Vanilla");
+        await Expect(form.Field("Size")).ToHaveValueAsync("4,8g");
+        await Expect(form.SuggestButton()).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task LookUp_ABarcodeThatBothKnow_LetsTheUserChoose()
+    {
+        await SignInAsync();
+        var form = await OpenFormAsync();
+
+        await form.LookUpAsync(FakeCatalog.PowderBarcode);
+        await form.ExpectToTellAsync("More than one catalog knows this barcode. Choose what to fill in the form with.");
+        await Expect(form.Choices()).ToHaveCountAsync(2);
+        await Expect(form.Choice("Cloud Veil Loose Powder")).ToContainTextAsync("Open Beauty Facts");
+        await Expect(form.Choice("Cloud Veil Setting Powder")).ToContainTextAsync("INCI API");
+        await form.Choice("Cloud Veil Setting Powder").PressAsync("Enter");
+
+        await form.ExpectFilledInFromAsync("Cloud Veil Setting Powder");
+        await Expect(form.Field("Name")).ToHaveValueAsync("Cloud Veil Setting Powder");
+        await Expect(form.Field("Barcode")).ToHaveValueAsync(FakeCatalog.PowderBarcode);
     }
 
     private Task<DialogElement> OpenFormAsync() => App.OpenAddFormAsync("/products", "Add product");

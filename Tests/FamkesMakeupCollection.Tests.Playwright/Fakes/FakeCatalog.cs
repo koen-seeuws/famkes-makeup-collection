@@ -27,6 +27,9 @@ public static class FakeCatalog
     /// <summary>Looking this up is one lookup more than there were left this month.</summary>
     public const string TooManyBarcode = "2000000000077";
 
+    /// <summary>A powder that Open Beauty Facts knows too, by another name.</summary>
+    public const string PowderBarcode = "2000000000299";
+
     /// <summary>What INCI API replies for each barcode it knows.</summary>
     public static IReadOnlyDictionary<string, object> Products { get; } = new Dictionary<string, object>
     {
@@ -39,7 +42,8 @@ public static class FakeCatalog
             vertical = "makeup",
             labels = new[] { "Vegan", "Cruelty-free" },
             ingredients = new[] { new { name = "Ricinus Communis Seed Oil", position = 1 } },
-            details = new { periodAfterOpening = "18M", spf = (string?)null }
+            details = new { periodAfterOpening = "18M", spf = (string?)null },
+            imageUrls = new[] { "https://images.example.com/lipstick.jpg" }
         }),
         [DayCreamBarcode] = Reply(new
         {
@@ -59,6 +63,14 @@ public static class FakeCatalog
             brand = "Bloomly",
             category = new[] { "Cosmetics", "Fragrance", "Eau de parfum" },
             vertical = "fragrance"
+        }),
+        [PowderBarcode] = Reply(new
+        {
+            barcode = PowderBarcode,
+            name = "Cloud Veil Setting Powder",
+            brand = "Bloomly",
+            category = new[] { "Cosmetics", "Makeup", "Face", "Setting powder" },
+            vertical = "makeup"
         })
     };
 

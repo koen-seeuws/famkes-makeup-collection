@@ -1,21 +1,21 @@
 @inject IJSRuntime JS
 @inject ProductsApiService ProductsApi
-@inject ILogger<BarcodeLookup> Logger
+@inject ILogger<ProductLookup> Logger
 @implements IAsyncDisposable
 
-@* Finds a product in the catalog (INCI API) by its barcode, typed or scanned, to fill in the product form. Lives outside
-   that form, so pressing Enter here looks the barcode up instead of saving. The catalog allows a limited number of
-   lookups a month: it is only asked when the user wants to. *@
+@* Finds a product in the catalogs, to fill in the product form: by its name on Open Beauty Facts, or by its barcode, typed
+   or scanned, on INCI API as well. Lives outside that form, so pressing Enter here looks the product up instead of saving.
+   The catalogs allow a limited number of lookups: they are only asked when the user wants to. *@
 <div class="mb-4">
     @* Field and buttons side by side; on narrow screens the buttons drop below the field so it gets the full width. *@
     <div class="catalog-lookup-bar">
-        <MudTextField T="string" @bind-Value="_text" Label="Fill in by barcode" Variant="Variant.Outlined" Margin="Margin.Dense"
-                      Immediate="true" OnKeyDown="OnKeyDownAsync" Clearable="true" MaxLength="30"
-                      InputMode="InputMode.numeric" autocomplete="off" Placeholder="The digits under the stripes"
+        <MudTextField T="string" @bind-Value="_text" Label="Find by name or barcode" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Immediate="true" OnKeyDown="OnKeyDownAsync" Clearable="true" MaxLength="100"
+                      autocomplete="off" Placeholder="e.g. a brand and a name"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.ManageSearch"
                       Class="catalog-lookup-field" />
         <div class="catalog-lookup-buttons">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LookUpAsync"
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => LookUpAsync()"
                        Disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" Class="catalog-lookup-action search">
                 Look up
             </MudButton>
@@ -43,6 +43,10 @@
         @if (_message is { } message)
         {
             <MudAlert Severity="message.Severity" Dense="true" Class="mt-2">@message.Text</MudAlert>
+        }
+        @foreach (var problem in _problems)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@problem</MudAlert>
         }
 
         @if (_unknownBarcode is not null)
@@ -81,8 +85,28 @@
         }
     </div>
 
+    @if (_choices.Count > 0)
+    {
+        <ul class="catalog-results" aria-label="Products found">
+            @foreach (var product in _choices)
+            {
+                <li @key="product">
+                    <button type="button" class="catalog-result" @onclick="() => ChooseAsync(product)">
+                        <ItemThumbnail Url="@product.PreviewUrl" Class="catalog-result-picture" />
+                        <span class="catalog-result-text">
+                            <span class="catalog-result-name">@product.Name</span>
+                            <span class="catalog-result-details">@DetailsOf(product)</span>
+                        </span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+
     <div class="catalog-attribution">
         <MudLink Href="https://inciapi.com" Target="_blank" rel="noopener" Typo="Typo.caption">Ingredient data powered by INCI API (inciapi.com)</MudLink>
+        &middot;
+        <MudLink Href="https://world.openbeautyfacts.org" Target="_blank" rel="noopener" Typo="Typo.caption">Product data and pictures by Open Beauty Facts</MudLink>
     </div>
     <MudDivider Class="mt-4" />
 </div>
@@ -92,11 +116,11 @@
     [Parameter]
     public string? Barcode { get; set; }
 
-    /// <summary>Raised with the digits of a barcode that is looked up, whether the catalog knows it or not.</summary>
+    /// <summary>Raised with the digits of a barcode that is looked up, whether the catalogs know it or not.</summary>
     [Parameter]
     public EventCallback<string?> BarcodeChanged { get; set; }
 
-    /// <summary>The name in the form, to suggest the product when the catalog doesn't know its barcode.</summary>
+    /// <summary>The name in the form, to suggest the product when the catalogs don't know its barcode.</summary>
     [Parameter]
     public string? Name { get; set; }
 
@@ -104,13 +128,20 @@
     [Parameter]
     public string? Brand { get; set; }
 
-    /// <summary>Raised with the product the barcode belongs to: prefill the form from it.</summary>
+    /// <summary>Raised with the product that was found, or chosen from several: prefill the form from it.</summary>
     [Parameter, EditorRequired]
-    public EventCallback<FindProductByBarcodeResponse> OnFound { get; set; }
+    public EventCallback<CatalogProduct> OnFound { get; set; }
 
     private string? _text;
     private bool _busy;
     private (Severity Severity, string Text)? _message;
+
+    /// <summary>Why catalogs could not be asked. Only told when nothing was found.</summary>
+    private IReadOnlyList<string> _problems = [];
+
+    /// <summary>The products to choose from.</summary>
+    private IReadOnlyList<CatalogProduct> _choices = [];
+
     private readonly CancellationTokenSource _closed = new();
 
     private IJSObjectReference? _scannerModule;
@@ -153,38 +184,30 @@
     {
         _scanning = false;
         _text = scanned;
-        await LookUpAsync();
+        await LookUpAsync(isScanned: true);
     }
 
-    private async Task LookUpAsync()
+    private async Task LookUpAsync(bool isScanned = false)
     {
         if (_busy || string.IsNullOrWhiteSpace(_text))
             return;
 
         _scanning = false;
         Forget();
-        if (!BarcodeInput.TryNormalize(_text, out var barcode))
+        var isBarcode = BarcodeInput.TryNormalize(_text, out var barcode);
+        if (!isBarcode && (isScanned || !_text.Any(char.IsLetter)))
         {
             _message = (Severity.Warning, $"'{_text.Trim()}' is not a product barcode. Enter the 8 to 14 digits under the stripes.");
             return;
         }
 
         _busy = true;
-        _text = barcode;
         try
         {
-            // Kept in the form, also when the catalog can't tell anything about it.
-            await BarcodeChanged.InvokeAsync(barcode);
-
-            if (await ProductsApi.FindProductByBarcodeAsync(barcode, _closed.Token) is not { } product)
-            {
-                _unknownBarcode = barcode;
-                _message = (Severity.Info, $"INCI API does not know barcode {barcode} yet, so fill it in by hand. The barcode is already in the form.");
-                return;
-            }
-
-            await OnFound.InvokeAsync(product);
-            _message = (Severity.Success, $"Filled in from '{product.Name}'. You can still change anything below.");
+            if (isBarcode)
+                await LookUpBarcodeAsync(barcode!);
+            else
+                await SearchAsync(_text.Trim());
         }
         catch (Exception ex) when (ex is ServiceUnavailableException or ArgumentException)
         {
@@ -196,7 +219,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "The barcode lookup failed.");
+            Logger.LogError(ex, "The lookup failed.");
             _message = (Severity.Error, $"The lookup failed: {ex.Message}");
         }
         finally
@@ -205,9 +228,85 @@
         }
     }
 
-    // ---- Suggesting a product the catalog doesn't know ----
+    /// <summary>Lets the user choose, also from only one product: it doesn't have to be the one that was meant.</summary>
+    private async Task SearchAsync(string words)
+    {
+        _choices = await SearchOpenBeautyFactsAsync(words);
+        _message = _choices.Count == 0
+            ? (Severity.Info, $"Nothing found for '{words}'. Try fewer or other words, or fill in the form by hand.")
+            : (Severity.Info, "Choose the product to fill in the form with.");
+    }
 
-    /// <summary>The barcode that was looked up last, when the catalog doesn't know it.</summary>
+    /// <summary>Asks both catalogs, and lets the user choose when both know the barcode.</summary>
+    private async Task LookUpBarcodeAsync(string barcode)
+    {
+        _text = barcode;
+
+        // Kept in the form, also when the catalogs can't tell anything about it.
+        await BarcodeChanged.InvokeAsync(barcode);
+
+        // One that can't be asked doesn't get in the way of the other.
+        var answers = await Task.WhenAll(
+            AskAsync(CatalogProduct.InciApi, async () =>
+                await ProductsApi.FindProductByBarcodeAsync(barcode, _closed.Token) is { } product ? [CatalogProduct.From(product)] : []),
+            AskAsync(CatalogProduct.OpenBeautyFacts, () => SearchOpenBeautyFactsAsync(barcode)));
+
+        var products = answers.SelectMany(answer => answer.Products).ToList();
+        if (products.Count == 1)
+        {
+            await ChooseAsync(products[0]);
+            return;
+        }
+        if (products.Count > 1)
+        {
+            _choices = products;
+            _message = (Severity.Info, "More than one catalog knows this barcode. Choose what to fill in the form with.");
+            return;
+        }
+
+        _problems = answers.Select(answer => answer.Problem).OfType<string>().ToList();
+        var unknownTo = answers.Where(answer => answer.Problem is null).Select(answer => answer.Source).ToList();
+        if (unknownTo.Count > 0)
+        {
+            var who = unknownTo.Count == 1 ? $"{unknownTo[0]} does not know" : $"{string.Join(" and ", unknownTo)} do not know";
+            _message = (Severity.Info, $"{who} barcode {barcode} yet, so fill it in by hand. The barcode is already in the form.");
+        }
+        if (unknownTo.Contains(CatalogProduct.InciApi))
+            _unknownBarcode = barcode;
+    }
+
+    private async Task<IReadOnlyList<CatalogProduct>> SearchOpenBeautyFactsAsync(string search) =>
+        (await ProductsApi.SearchCatalogProductsAsync(search, _closed.Token)).Select(CatalogProduct.From).ToList();
+
+    /// <summary>What a catalog knows, or why it can't be asked.</summary>
+    private static async Task<(string Source, IReadOnlyList<CatalogProduct> Products, string? Problem)> AskAsync(string source,
+        Func<Task<IReadOnlyList<CatalogProduct>>> ask)
+    {
+        try
+        {
+            return (source, await ask(), null);
+        }
+        catch (Exception ex) when (ex is ServiceUnavailableException or ArgumentException)
+        {
+            return (source, [], ex.Message);
+        }
+    }
+
+    private async Task ChooseAsync(CatalogProduct product)
+    {
+        Forget();
+        await OnFound.InvokeAsync(product);
+        _message = (Severity.Success, $"Filled in from '{product.Name}'. You can still change anything below.");
+    }
+
+    /// <summary>What tells products with about the same name apart; also the catalog, when they are from different ones.</summary>
+    private string DetailsOf(CatalogProduct product) => string.Join(" · ",
+        new[] { product.Brand, product.Size, product.Barcode, _choices.Any(other => other.Source != product.Source) ? product.Source : null }
+            .Where(detail => !string.IsNullOrWhiteSpace(detail)));
+
+    // ---- Suggesting a product to INCI API that it doesn't know ----
+
+    /// <summary>The barcode that was looked up last, when INCI API and the other catalogs don't know it.</summary>
     private string? _unknownBarcode;
 
     private bool _suggesting;
@@ -255,6 +354,8 @@
     private void Forget()
     {
         _message = null;
+        _problems = [];
+        _choices = [];
         _unknownBarcode = null;
         _suggestion = null;
     }

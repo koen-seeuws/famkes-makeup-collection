@@ -10,7 +10,7 @@
         else
         {
             <div @ref="FormArea" class="form-area" tabindex="-1" role="group" aria-label="Edit" inert="@IsSaving">
-                <BarcodeLookup @bind-Barcode="Model.Barcode" Name="@Model.Name" Brand="@KnownBrands.Normalize(Brands, Model.Brand)"
+                <ProductLookup @bind-Barcode="Model.Barcode" Name="@Model.Name" Brand="@KnownBrands.Normalize(Brands, Model.Brand)"
                                OnFound="Prefill" />
                 <EditForm id="@_formId" EditContext="_form" OnValidSubmit="SubmitAsync" novalidate>
                     <DataAnnotationsValidator />
@@ -205,7 +205,7 @@
         CheckAgain(nameof(Model.Category));
     }
 
-    private void Prefill(FindProductByBarcodeResponse product)
+    private void Prefill(CatalogProduct product)
     {
         Model.Prefill(product, Brands);
         CheckAgain(nameof(Model.Name), nameof(Model.Brand), nameof(Model.Category), nameof(Model.Barcode));

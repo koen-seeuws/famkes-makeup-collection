@@ -39,6 +39,15 @@ public class KnownProductTypesTests
     public void The_category_follows_from_a_well_known_type(string? type, ProductCategory? expected) =>
         KnownProductTypes.CategoryOf(type).Should().Be(expected);
 
+    [Theory]
+    [InlineData("Lipsticks", "Lipstick")]
+    [InlineData(" lip balms ", "Lip balm")]
+    [InlineData("Mascara", "Mascara")]
+    [InlineData("Eye shadows", "Eyeshadow")]
+    [InlineData("False lashes", "False lashes")]
+    [InlineData(" Sunscreen sprays ", "Sunscreen sprays")]
+    public void A_well_known_type_is_recognised(string type, string expected) => KnownProductTypes.Normalize(type).Should().Be(expected);
+
     [Fact]
     public void Types_of_the_category_are_suggested()
     {

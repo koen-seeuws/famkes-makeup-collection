@@ -20,8 +20,8 @@
 #   IMAGE_TAG             latest = the newest version tag, test = the newest merge to main, or a version like 1.2.0
 #   PICTURE_STORAGE_PROVIDER   where the pictures people add are kept: Disk (default) or AzureBlobStorage
 #   AZURE_STORAGE_CONNECTION_STRING   the Azure storage account's connection string; only for AzureBlobStorage
-#   INCI_API_KEY          optional: the key of your INCI API account (https://inciapi.com), to look products up by
-#                         their barcode
+#   INCI_API_KEY          optional: the key of your INCI API account (https://inciapi.com), to look barcodes up
+#                         there too, next to Open Beauty Facts
 
 name: ${STACK_NAME:-famkes-makeup-collection}
 

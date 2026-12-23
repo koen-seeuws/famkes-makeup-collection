@@ -6,6 +6,7 @@ using FamkesMakeupCollection.Application.Business;
 using FamkesMakeupCollection.Infrastructure.EFC;
 using FamkesMakeupCollection.Infrastructure.Identity;
 using FamkesMakeupCollection.Infrastructure.InciApi;
+using FamkesMakeupCollection.Infrastructure.OpenBeautyFacts;
 
 namespace FamkesMakeupCollection.Tests.UnitTests;
 
@@ -29,7 +30,8 @@ public class UseCaseRegistrationTests
         var services = new ServiceCollection()
             .AddMakeupCollectionApplicationServices()
             .AddSqlLitePersistenceServices(configuration)
-            .AddInciApiServices(configuration);
+            .AddInciApiServices(configuration)
+            .AddOpenBeautyFactsServices(configuration);
         services.AddAccountServices(options => options.UseSqlite("Data Source=:memory:"));
 
         services.Where(s => s.ServiceType == Handlers[useCase]).Should().ContainSingle();

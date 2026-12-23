@@ -810,6 +810,61 @@ a.use-soon-name:focus-visible,
     border-color: var(--app-line-strong);
 }
 
+/* The found products, to choose one from. */
+.catalog-results {
+    max-height: 320px;
+    margin: 8px 0 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--app-line-strong);
+    border-radius: var(--app-radius);
+}
+
+.catalog-result {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: calc(var(--app-radius) - 4px);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.catalog-result:hover {
+    background: var(--mud-palette-action-default-hover);
+}
+
+.catalog-result:focus-visible {
+    outline: 2px solid var(--app-rose-deep);
+    outline-offset: -2px;
+}
+
+.catalog-result-picture {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 6px;
+}
+
+.catalog-result-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.catalog-result-details {
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
 /* Where the found details come from. */
 .catalog-attribution {
     display: block;

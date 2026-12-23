@@ -12,6 +12,7 @@ using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarco
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
+using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProducts;
 using FamkesMakeupCollection.Presentation.Contracts;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
@@ -197,7 +198,7 @@ public class ApiMappingTests
         var reply = new FindProductByBarcodeQueryReply
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick",
-            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18
+            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png"
         };
         _dispatcher.Reply = reply;
 
@@ -209,6 +210,24 @@ public class ApiMappingTests
 
         _dispatcher.Reply = null;
         (await new ProductsController(_dispatcher).FindProductByBarcode("12345678", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Everything_about_a_product_that_was_searched_is_in_the_response()
+    {
+        var reply = new SearchCatalogProductsQueryReply
+        {
+            Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick",
+            Size = "3.5 g", Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, PreviewUrl = "https://example.com/small.png",
+            ThumbnailUrl = "https://example.com/lipstick.png"
+        };
+        _dispatcher.Reply = new[] { reply };
+
+        var response = await new ProductsController(_dispatcher).SearchCatalogProducts("velvet", default);
+
+        IsFilledIn(reply);
+        response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply, options => options.ComparingEnumsByName());
+        Sent<SearchCatalogProductsQuery>().Search.Should().Be("velvet");
     }
 
     [Fact]

@@ -68,6 +68,17 @@ public static class KnownProductTypes
             .FirstOrDefault(category => For(category!.Value).Contains(type?.Trim(), StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
+    /// The well-known type that is meant, also when it is written as several of them ("Lip balms" becomes "Lip balm"), else
+    /// the type as it is, trimmed.
+    /// </summary>
+    public static string Normalize(string type)
+    {
+        var trimmed = type.Trim();
+        return Enum.GetValues<ProductCategory>().SelectMany(For)
+            .FirstOrDefault(known => SearchText.AreSame(known, trimmed) || SearchText.AreSame(known + "s", trimmed)) ?? trimmed;
+    }
+
+    /// <summary>
     /// Suggestions matching <paramref name="search"/>: the well-known types of the category, or of all of them while none
     /// is chosen.
     /// </summary>

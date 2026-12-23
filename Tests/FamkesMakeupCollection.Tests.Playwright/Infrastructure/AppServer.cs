@@ -15,18 +15,20 @@ namespace FamkesMakeupCollection.Tests.Playwright.Infrastructure;
 
 /// <summary>
 /// The real server and browser app on a free local port, with an empty database and picture folders of its own. Only what
-/// is on the internet is replaced: INCI API by <see cref="FakeCatalogServer"/>, and other websites by
-/// <see cref="FakePictureDownloadService"/>.
+/// is on the internet is replaced: INCI API by <see cref="FakeCatalogServer"/>, Open Beauty Facts by
+/// <see cref="FakeOpenBeautyFactsServer"/>, and other websites by <see cref="FakePictureDownloadService"/>.
 /// </summary>
 /// <remarks>Any class of the server tells the base class which app to start: "Program" is also the browser app's.</remarks>
 public sealed class AppServer : WebApplicationFactory<ProductsController>
 {
     private readonly string _dataFolder = Directory.CreateTempSubdirectory("famkes-makeup-collection-tests-").FullName;
     private readonly FakeCatalogServer _catalog;
+    private readonly FakeOpenBeautyFactsServer _openBeautyFacts;
 
-    public AppServer(FakeCatalogServer catalog)
+    public AppServer(FakeCatalogServer catalog, FakeOpenBeautyFactsServer openBeautyFacts)
     {
         _catalog = catalog;
+        _openBeautyFacts = openBeautyFacts;
         UseKestrel(0);
     }
 
@@ -62,6 +64,7 @@ public sealed class AppServer : WebApplicationFactory<ProductsController>
         builder.UseSetting("Theme:PicturesPath", ThemeFolder);
         builder.UseSetting("InciApi:ApiKey", FakeCatalogServer.ApiKey);
         builder.UseSetting("InciApi:BaseUrl", _catalog.Url);
+        builder.UseSetting("OpenBeautyFacts:BaseUrl", _openBeautyFacts.Url);
 
         builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(Logs));
         builder.ConfigureTestServices(services =>

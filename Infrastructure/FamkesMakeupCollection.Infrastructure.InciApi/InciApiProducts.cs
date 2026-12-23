@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
+using FamkesMakeupCollection.Application.Abstractions.Services.ProductCatalog;
 using FamkesMakeupCollection.Core.Domain.Abstractions;
 
 namespace FamkesMakeupCollection.Infrastructure.InciApi;
@@ -18,12 +19,13 @@ internal static partial class InciApiProducts
         {
             // As asked for: INCI API can write it with another number of leading zeros.
             Barcode = barcode.Value,
-            Name = Limit(name, CollectionItemLimits.MaxNameLength)!,
-            Brand = Limit(product.Brand, CollectionItemLimits.MaxShortTextLength),
-            Category = InciApiCategories.CategoryOf(product.Category, product.Vertical),
-            Type = Limit(InciApiCategories.TypeOf(product.Category), CollectionItemLimits.MaxShortTextLength),
+            Name = CatalogTexts.Limit(name, CollectionItemLimits.MaxNameLength)!,
+            Brand = CatalogTexts.Limit(product.Brand, CollectionItemLimits.MaxShortTextLength),
+            Category = CatalogCategories.CategoryOf(product.Category, product.Vertical),
+            Type = CatalogTexts.Limit(CatalogCategories.TypeOf(product.Category), CollectionItemLimits.MaxShortTextLength),
             Labels = ToLabels(product.Labels, product.Spf),
-            PeriodAfterOpeningMonths = ToMonths(product.PeriodAfterOpening)
+            PeriodAfterOpeningMonths = CatalogTexts.ToMonths(product.PeriodAfterOpening),
+            ThumbnailUrl = product.ImageUrls.Select(CatalogTexts.PictureUrlOrNull).FirstOrDefault(url => url is not null)
         };
     }
 
@@ -40,17 +42,6 @@ internal static partial class InciApiProducts
             .ToList();
     }
 
-    /// <summary>Reads e.g. "12M", "12 months", "1 year" or just "12". Empty when it is something else, or can't be right.</summary>
-    internal static int? ToMonths(string? periodAfterOpening)
-    {
-        if (periodAfterOpening is null || PeriodPattern().Match(periodAfterOpening) is not { Success: true } match)
-            return null;
-
-        var number = int.Parse(match.Groups["number"].ValueSpan, CultureInfo.InvariantCulture);
-        var months = match.Groups["years"].Success ? number * 12 : number;
-        return months is >= 1 and <= CollectionItemLimits.MaxPeriodAfterOpeningMonths ? months : null;
-    }
-
     /// <summary>Reads e.g. "30", "SPF30" or "50+". Empty when there is none.</summary>
     private static string? ToSpfLabel(string? spf)
     {
@@ -63,12 +54,6 @@ internal static partial class InciApiProducts
 
     private static bool IsSame(string label, string? spfLabel) =>
         string.Equals(label.Replace(" ", ""), spfLabel?.Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
-
-    private static string? Limit(string? text, int maxLength) =>
-        text is null || text.Length <= maxLength ? text : text[..maxLength].TrimEnd();
-
-    [GeneratedRegex(@"^\s*(?<number>\d{1,3})(\.0+)?\s*(m|mo|mth|mths|months?|(?<years>y|yr|yrs|years?))?\.?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex PeriodPattern();
 
     [GeneratedRegex(@"^\s*(spf)?\s*(?<factor>\d{1,3})(\.0+)?\s*(?<plus>\+)?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SpfPattern();

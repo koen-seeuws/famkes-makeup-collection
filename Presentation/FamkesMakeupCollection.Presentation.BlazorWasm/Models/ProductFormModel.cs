@@ -78,20 +78,22 @@ public sealed class ProductFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(CollectionItemLimits.MaxUrlLength)]
     public string? ThumbnailUrl { get; set; }
 
-    /// <summary>Fills in what the catalog knows about a product, and leaves the rest as it is.</summary>
+    /// <summary>Fills in what a catalog knows about a product, and leaves the rest as it is.</summary>
     /// <param name="brands">The brands in the collection, whose spelling is kept.</param>
-    public void Prefill(FindProductByBarcodeResponse product, IEnumerable<string> brands)
+    public void Prefill(CatalogProduct product, IEnumerable<string> brands)
     {
-        Barcode = product.Barcode;
+        Barcode = product.Barcode ?? Barcode;
         Name = product.Name;
         if (!string.IsNullOrWhiteSpace(product.Brand))
             Brand = KnownBrands.Normalize(brands, product.Brand);
         Category = product.Category ?? Category;
         if (!string.IsNullOrWhiteSpace(product.Type))
-            Type = product.Type;
+            Type = KnownProductTypes.Normalize(product.Type);
+        Size = product.Size ?? Size;
         if (product.Labels.Count > 0)
             Labels = product.Labels.Take(CollectionItemLimits.MaxLabels).ToList();
         PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths ?? PeriodAfterOpeningMonths;
+        ThumbnailUrl = product.ThumbnailUrl ?? ThumbnailUrl;
     }
 
     public static ProductFormModel From(GetMyProductsResponse product) => new()

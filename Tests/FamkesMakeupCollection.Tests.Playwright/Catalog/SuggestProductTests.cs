@@ -81,7 +81,7 @@ public sealed class SuggestProductTests(TestEnvironment environment) : Playwrigh
         await SignInAsync();
         var form = await App.OpenAddFormAsync("/products", "Add product");
         await form.LookUpAsync(barcode);
-        await form.ExpectToTellAsync($"INCI API does not know barcode {barcode} yet");
+        await form.ExpectToTellAsync($"INCI API and Open Beauty Facts do not know barcode {barcode} yet");
         return form;
     }
 }

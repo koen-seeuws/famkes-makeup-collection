@@ -24,4 +24,7 @@ public record FindProductByBarcodeQueryReply
 
     /// <summary>How many months it keeps once opened. Empty when unknown.</summary>
     public int? PeriodAfterOpeningMonths { get; init; }
+
+    /// <summary>The picture for in the collection. Empty when there is none, or when the subscription doesn't include pictures.</summary>
+    public string? ThumbnailUrl { get; init; }
 }
