@@ -60,6 +60,32 @@ public sealed class ProductFiltersTests(TestEnvironment environment) : Playwrigh
         await App.ExpectProductsAsync(expected);
     }
 
+    [Fact]
+    public async Task Type_OffersTheTypesInUse_AndShowsOnlyProductsOfOne()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Type = "Lipstick" });
+        await user.AddAsync(Items.Product("Rosy Lipstick") with { Type = "lipstick" });
+        await user.AddAsync(Items.Product("Mirror Gloss") with { Type = "Lip gloss" });
+        await user.AddAsync(Items.Product("Day Cream"));
+        await App.OpenAsync("/products");
+        await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Rosy Lipstick", "Velvet Lipstick");
+
+        // The same type, written with another case, is offered once.
+        await App.Toolbar.Field("Type").ClickAsync();
+        await Expect(App.Toolbar.ListOptions).ToHaveCountAsync(3);
+        await App.Toolbar.ListOption("Lip gloss").ClickAsync();
+        await App.ExpectProductsAsync("Mirror Gloss");
+
+        await App.Toolbar.Field("Type").ClickAsync();
+        await App.Toolbar.ListOptions.Last.ClickAsync();
+        await App.ExpectProductsAsync("Rosy Lipstick", "Velvet Lipstick");
+
+        await App.Button("Clear filters").ClickAsync();
+        await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Rosy Lipstick", "Velvet Lipstick");
+        await Expect(App.Toolbar.Field("Type")).ToHaveValueAsync("All types");
+    }
+
     /// <summary>A wished product has no usage status, but isn't one that somebody forgot to track either.</summary>
     [Theory]
     [InlineData("Unopened", "Brow Wax")]

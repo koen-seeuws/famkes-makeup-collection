@@ -170,6 +170,7 @@ public partial class Products : IDisposable
         _statusFilter = Parse<CollectionStatus>(StatusInUrl);
         _brandFilter = string.IsNullOrWhiteSpace(BrandInUrl) ? null : BrandInUrl;
         _categoryFilter = Parse<ProductCategory>(CategoryInUrl);
+        _typeFilter = null;
         _usageFilter = Parse<UsageFilter>(UsageStatusInUrl);
         _finishFilter = null;
         _labelFilter = Guid.TryParse(LabelInUrl, out var label) ? [label] : [];
@@ -187,6 +188,7 @@ public partial class Products : IDisposable
     private CollectionStatus? _statusFilter;
     private string? _brandFilter;
     private ProductCategory? _categoryFilter;
+    private string? _typeFilter;
     private ProductFinish? _finishFilter;
 
     /// <summary>The keys of the labels a product must all have.</summary>
@@ -223,6 +225,13 @@ public partial class Products : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.CurrentCultureIgnoreCase);
 
+    /// <summary>The types of the products in the collection, to filter on. Not every product has one.</summary>
+    private IEnumerable<string> TypesInUse =>
+        _products.Select(p => p.Type)
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.CurrentCultureIgnoreCase);
+
     /// <summary>The labels of the products in the collection, to filter on.</summary>
     private IReadOnlyList<(Guid Key, string Name)> LabelsInUse =>
         _products.SelectMany(p => p.Labels)
@@ -244,7 +253,7 @@ public partial class Products : IDisposable
     };
 
     /// <summary>How many filters are on, apart from the search and the status.</summary>
-    private int FilterCount => new object?[] { _brandFilter, _categoryFilter, _usageFilter, _finishFilter }.Count(filter => filter is not null)
+    private int FilterCount => new object?[] { _brandFilter, _categoryFilter, _typeFilter, _usageFilter, _finishFilter }.Count(filter => filter is not null)
                                + (_labelFilter.Count > 0 ? 1 : 0);
 
     private void ClearFilters()
@@ -253,6 +262,7 @@ public partial class Products : IDisposable
         _statusFilter = null;
         _brandFilter = null;
         _categoryFilter = null;
+        _typeFilter = null;
         _usageFilter = null;
         _finishFilter = null;
         _labelFilter = [];
@@ -269,6 +279,8 @@ public partial class Products : IDisposable
                 products = products.Where(p => string.Equals(p.Brand, brand, StringComparison.OrdinalIgnoreCase));
             if (_categoryFilter is { } category)
                 products = products.Where(p => p.Category == category);
+            if (_typeFilter is { } type)
+                products = products.Where(p => string.Equals(p.Type, type, StringComparison.OrdinalIgnoreCase));
             if (_usageFilter is { } usage)
                 products = products.Where(p => MatchesUsage(p, usage));
             if (_finishFilter is { } finish)

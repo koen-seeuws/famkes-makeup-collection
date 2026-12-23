@@ -32,6 +32,14 @@ else
                     <MudSelectItem T="ProductCategory?" Value="category">@category.ToDisplayName()</MudSelectItem>
                 }
             </MudSelect>
+            <MudSelect T="string" @bind-Value="_typeFilter" Label="Type" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="@(type => type ?? "All types")">
+                <MudSelectItem T="string" Value="null">All types</MudSelectItem>
+                @foreach (var type in TypesInUse)
+                {
+                    <MudSelectItem T="string" Value="type">@type</MudSelectItem>
+                }
+            </MudSelect>
             <MudSelect T="UsageFilter?" @bind-Value="_usageFilter" Label="Usage status" Dense="true" Margin="Margin.Dense"
                        Variant="Variant.Outlined" ToStringFunc="UsageFilterLabel">
                 <MudSelectItem T="UsageFilter?" Value="null">@UsageFilterLabel(null)</MudSelectItem>
