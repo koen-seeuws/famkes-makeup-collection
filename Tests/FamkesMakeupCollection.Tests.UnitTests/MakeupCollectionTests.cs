@@ -4,7 +4,7 @@ using static FamkesMakeupCollection.Tests.UnitTests.ItemBuilder;
 
 namespace FamkesMakeupCollection.Tests.UnitTests;
 
-/// <summary>Who may do what with a collection.</summary>
+/// <summary>Who may do what with a collection, and its labels.</summary>
 public sealed class MakeupCollectionTests
 {
     private const string Friend = "friend-id";
@@ -76,5 +76,58 @@ public sealed class MakeupCollectionTests
         Collection.Invoking(c => c.ChangeRole(Stranger, CollectionRole.Editor)).Should().Throw<KeyNotFoundException>();
         Collection.Invoking(c => c.RemoveMember(Stranger)).Should().Throw<KeyNotFoundException>();
         Collection.Invoking(c => c.RemoveMember(Owner)).Should().Throw<KeyNotFoundException>();
+    }
+
+    // ---- Labels ----
+
+    [Fact]
+    public void Labels_can_be_added_renamed_and_deleted()
+    {
+        var added = Collection.AddLabel("  Vegan ").AddLabel("Holy grail");
+        added.Labels.Select(l => l.Name).Should().Equal("Vegan", "Holy grail");
+
+        var renamed = added.RenameLabel(added.Labels[0].Key, " Cruelty-free ");
+        renamed.Labels.Should().Equal(added.Labels[0] with { Name = "Cruelty-free" }, added.Labels[1]);
+
+        renamed.DeleteLabel(added.Labels[0].Key).Labels.Should().Equal(added.Labels[1]);
+    }
+
+    [Fact]
+    public void Two_labels_cannot_have_the_same_name()
+    {
+        var collection = Collection.AddLabel("Vegan").AddLabel("Holy grail");
+        var (vegan, holyGrail) = (collection.Labels[0].Key, collection.Labels[1].Key);
+
+        collection.Invoking(c => c.AddLabel(" VEGAN ")).Should().Throw<InvalidOperationException>().WithMessage("There already is a label 'Vegan'.");
+        collection.Invoking(c => c.RenameLabel(holyGrail, "vegan")).Should().Throw<InvalidOperationException>();
+        collection.RenameLabel(vegan, "VEGAN").Labels[0].Name.Should().Be("VEGAN", "it is the same label");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("Ve\0gan")]
+    public void A_label_needs_a_name(string name)
+    {
+        var collection = Collection.AddLabel("Vegan");
+
+        collection.Invoking(c => c.AddLabel(name)).Should().Throw<ArgumentException>().WithParameterName("name");
+        collection.Invoking(c => c.RenameLabel(c.Labels[0].Key, name)).Should().Throw<ArgumentException>().WithParameterName("name");
+    }
+
+    [Fact]
+    public void A_label_has_a_name_of_a_limited_length()
+    {
+        var longest = new string('x', CollectionItemLimits.MaxShortTextLength);
+
+        Collection.AddLabel(longest).Labels.Single().Name.Should().Be(longest);
+        Collection.Invoking(c => c.AddLabel(longest + "x")).Should().Throw<ArgumentException>().WithParameterName("name");
+    }
+
+    [Fact]
+    public void A_label_that_is_not_there_cannot_be_changed()
+    {
+        Collection.Invoking(c => c.RenameLabel(Guid.NewGuid(), "Vegan")).Should().Throw<KeyNotFoundException>().WithMessage("This label no longer exists.");
+        Collection.Invoking(c => c.DeleteLabel(Guid.NewGuid())).Should().Throw<KeyNotFoundException>();
     }
 }

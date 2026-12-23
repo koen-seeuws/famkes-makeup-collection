@@ -52,13 +52,13 @@
             {
                 <DetailField Label="Barcode">@Model.Barcode</DetailField>
             }
-            @if (Model.Labels.Count > 0)
+            @if (Labels.Where(label => Model.LabelKeys.Contains(label.Key)).ToList() is { Count: > 0 } labels)
             {
                 <DetailField Label="Labels" Wide="true">
                     <div class="item-tags">
-                        @foreach (var label in Model.Labels)
+                        @foreach (var label in labels)
                         {
-                            <span class="item-tag label" style="white-space: normal">@label</span>
+                            <span class="item-tag label" style="white-space: normal">@label.Name</span>
                         }
                     </div>
                 </DetailField>
@@ -140,6 +140,9 @@
 
     /// <summary>The product's pictures, to look at them.</summary>
     [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
+
+    /// <summary>The labels of the collection, for the names of the ones it has.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<GetMyLabelsResponse> Labels { get; set; } = [];
 
     private bool Owned => Model.Status == CollectionStatus.Owned;
 

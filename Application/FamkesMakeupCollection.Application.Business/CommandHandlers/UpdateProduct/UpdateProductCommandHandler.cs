@@ -40,7 +40,7 @@ public class UpdateProductCommandHandler : ICommandHandler<UpdateProductCommand>
             finish: command.Finish,
             edition: command.Edition,
             size: command.Size,
-            labels: command.Labels,
+            labelKeys: command.LabelKeys,
             barcode: command.Barcode,
             quantity: command.Quantity,
             status: command.Status,

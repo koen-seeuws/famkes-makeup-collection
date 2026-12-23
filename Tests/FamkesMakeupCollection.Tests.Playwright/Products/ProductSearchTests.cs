@@ -25,7 +25,7 @@ public sealed class ProductSearchTests(TestEnvironment environment) : Playwright
             Line = "Infinite",
             Edition = "Holiday 2026",
             Barcode = "2000000000244",
-            Labels = ["Cruelty-free"],
+            LabelKeys = await user.AddLabelsAsync("Cruelty-free"),
             Notes = "From the flea market."
         });
         await user.AddAsync(Items.Product("Silk Blush"));

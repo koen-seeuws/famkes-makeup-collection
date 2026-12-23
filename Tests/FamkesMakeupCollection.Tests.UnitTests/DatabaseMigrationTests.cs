@@ -46,7 +46,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L);
     }
 
     [Fact]
@@ -77,14 +77,79 @@ public sealed class DatabaseMigrationTests : IDisposable
         var database = ConnectionString("undone.db");
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
-        using (var services = new ServiceCollection().AddFluentMigratorCore()
-                   .ConfigureRunner(runner => runner.AddSQLite().WithGlobalConnectionString(database)
-                       .ScanIn(typeof(DatabaseMigrator).Assembly).For.Migrations())
-                   .BuildServiceProvider())
-            services.GetRequiredService<IMigrationRunner>().MigrateDown(0);
+        Migrate(database, runner => runner.MigrateDown(0));
 
         DescribeSchema(database).Should().BeEmpty();
         AppliedVersions(database).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Names_in_the_list_of_a_product_become_labels_of_its_collection_and_the_other_way_around()
+    {
+        var database = ConnectionString("labels.db");
+        Migrate(database, runner => runner.MigrateUp(3));
+        Execute(database, """
+            INSERT INTO "MakeupCollections" ("Id", "Owner") VALUES (1, 'ALICE'), (2, 'BOB');
+            INSERT INTO "Products" ("Id", "Key", "Name", "Brand", "Category", "Quantity", "Status", "MakeupCollectionId", "Labels") VALUES
+                (1, '11111111-1111-1111-1111-111111111111', 'Lipstick', 'Bloom', 'Lips', 1, 'Owned', 1, '["Vegan","Crème \"rose\""]'),
+                (2, '22222222-2222-2222-2222-222222222222', 'Mascara', 'Bloom', 'Eyes', 1, 'Owned', 1, '["vegan"]'),
+                (3, '33333333-3333-3333-3333-333333333333', 'Blush', 'Bloom', 'Cheeks', 1, 'Owned', 1, '[]'),
+                (4, '44444444-4444-4444-4444-444444444444', 'Primer', 'Bloom', 'Face', 1, 'Owned', 2, '["Vegan"]');
+            """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+
+        var options = new DbContextOptionsBuilder<MakeupCollectionDbContext>().UseSqlite(database).Options;
+        await using (var dbContext = new MakeupCollectionDbContext(options))
+        {
+            var products = await dbContext.Products.Include(p => p.Labels).OrderBy(p => p.Id).ToListAsync();
+            products.Select(p => p.Labels.Select(l => l.Name).Order(StringComparer.Ordinal)).Should()
+                .BeEquivalentTo(new string[][] { ["Crème \"rose\"", "Vegan"], ["Vegan"], [], ["Vegan"] }, o => o.WithStrictOrdering());
+            products[1].Labels.Should().BeSubsetOf(products[0].Labels);
+            products[3].Labels.Should().NotIntersectWith(products[0].Labels, "everybody has labels of their own");
+
+            // The keys are written the way Entity Framework looks for them.
+            var key = products[1].Labels.Single().Key;
+            (await dbContext.Labels.CountAsync(l => l.Key == key)).Should().Be(1);
+            (await dbContext.Labels.CountAsync()).Should().Be(3);
+        }
+
+        Migrate(database, runner => runner.MigrateDown(3));
+
+        Texts(database, """SELECT (SELECT group_concat(value, '|') FROM (SELECT value FROM json_each(p."Labels") ORDER BY value)) FROM "Products" p ORDER BY "Id" """)
+            .Should().Equal("Crème \"rose\"|Vegan", "Vegan", null, "Vegan");
+    }
+
+    private static void Migrate(string connectionString, Action<IMigrationRunner> migrate)
+    {
+        using var services = new ServiceCollection().AddFluentMigratorCore()
+            .ConfigureRunner(runner => runner.AddSQLite().WithGlobalConnectionString(connectionString)
+                .ScanIn(typeof(DatabaseMigrator).Assembly).For.Migrations())
+            .BuildServiceProvider();
+        migrate(services.GetRequiredService<IMigrationRunner>());
+    }
+
+    private static void Execute(string connectionString, string sql)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private static List<string?> Texts(string connectionString, string sql)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        using var reader = command.ExecuteReader();
+
+        var texts = new List<string?>();
+        while (reader.Read())
+            texts.Add(reader.IsDBNull(0) ? null : reader.GetString(0));
+        return texts;
     }
 
     private string ConnectionString(string fileName) => $"Data Source={Path.Combine(_directory, fileName)}";

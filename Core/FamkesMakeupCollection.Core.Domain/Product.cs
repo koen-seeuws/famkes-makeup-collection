@@ -35,8 +35,8 @@ public partial record Product : CollectionItem
     /// <summary>How much is in it, as printed on it, e.g. "3.5 g" or "30 ml". Empty when unknown.</summary>
     public string? Size { get; init; }
 
-    /// <summary>What it says about itself, e.g. "Vegan" or "SPF 30". Empty when unknown.</summary>
-    public IReadOnlyList<string> Labels { get; init; } = [];
+    /// <summary>The labels of its collection that it is marked with, in no particular order.</summary>
+    public IReadOnlyList<Guid> LabelKeys { get; init; } = [];
 
     /// <summary>The digits of its EAN or UPC barcode. Empty when unknown.</summary>
     public string? Barcode { get; init; }

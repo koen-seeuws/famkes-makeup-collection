@@ -18,7 +18,7 @@ internal static class ItemValidation
             Shade = Optional(product.Shade, "shade", MaxShortTextLength),
             Edition = Optional(product.Edition, "edition", MaxShortTextLength),
             Size = Optional(product.Size, "size", MaxShortTextLength),
-            Labels = Names(product.Labels, "labels", MaxLabels),
+            LabelKeys = Labels(product.LabelKeys),
             Barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : Barcode.Parse(product.Barcode).Value,
             Notes = Optional(product.Notes, "notes", MaxNotesLength),
             ThumbnailUrl = OptionalUrl(product.ThumbnailUrl, "thumbnailUrl"),
@@ -91,7 +91,7 @@ internal static class ItemValidation
             throw new ArgumentOutOfRangeException(name, value, $"Unknown {name}.");
     }
 
-    private static string Required(string value, string name, int maxLength)
+    public static string Required(string value, string name, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new ArgumentException($"{name} is required.", name);
@@ -109,17 +109,13 @@ internal static class ItemValidation
     private static string? Optional(string? value, string name, int maxLength) =>
         string.IsNullOrWhiteSpace(value) ? null : Required(value, name, maxLength);
 
-    /// <summary>A list of names (labels) trimmed, without blanks or duplicates (ignoring case), in their original order.</summary>
-    private static IReadOnlyList<string> Names(IReadOnlyList<string>? values, string name, int maxCount)
+    /// <summary>The keys of a product's labels, without duplicates.</summary>
+    private static IReadOnlyList<Guid> Labels(IReadOnlyList<Guid> keys)
     {
-        var normalised = (values ?? [])
-            .Where(value => !string.IsNullOrWhiteSpace(value))
-            .Select(value => Required(value, name, MaxShortTextLength))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var normalised = keys.Distinct().ToList();
 
-        if (normalised.Count > maxCount)
-            throw new ArgumentException($"A product cannot have more than {maxCount} {name}.", name);
+        if (normalised.Count > MaxLabels)
+            throw new ArgumentException($"A product cannot have more than {MaxLabels} labels.", "labelKeys");
 
         return normalised;
     }

@@ -34,8 +34,8 @@ public record GetMyProductsQueryReply
     /// <summary>How much is in it, as printed on it, e.g. "3.5 g" or "30 ml". Empty when unknown.</summary>
     public string? Size { get; init; }
 
-    /// <summary>What it says about itself, e.g. "Vegan" or "SPF 30". Empty when unknown.</summary>
-    public IReadOnlyList<string> Labels { get; init; } = [];
+    /// <summary>What the owner marked it with, by name.</summary>
+    public IReadOnlyList<LabelReply> Labels { get; init; } = [];
 
     /// <summary>The digits of its EAN or UPC barcode. Empty when unknown.</summary>
     public string? Barcode { get; init; }
@@ -79,4 +79,11 @@ public record GetMyProductsQueryReply
 
     /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
     public Guid? ThumbnailPictureKey { get; init; }
+
+    /// <summary>A label of the collection.</summary>
+    public record LabelReply
+    {
+        public required Guid Key { get; init; }
+        public required string Name { get; init; }
+    }
 }

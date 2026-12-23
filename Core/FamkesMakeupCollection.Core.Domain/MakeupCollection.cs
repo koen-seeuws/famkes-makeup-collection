@@ -4,7 +4,7 @@ using FamkesMakeupCollection.Core.Domain.Abstractions;
 namespace FamkesMakeupCollection.Core.Domain;
 
 /// <summary>
-/// Whose collection it is, and who else may look at it or change it. The products and tools in it are
+/// Whose collection it is, who else may look at it or change it, and the labels for its products. The products and tools in it are
 /// aggregates of their own, which refer to it by its key (see <see cref="CollectionItem.CollectionKey"/>).
 /// </summary>
 public partial record MakeupCollection : IAggregate<string>
@@ -14,6 +14,9 @@ public partial record MakeupCollection : IAggregate<string>
 
     /// <summary>Who it is shared with, in the order they were added. The owner is not one of them.</summary>
     public ImmutableList<CollectionMember> Members { get; init; } = [];
+
+    /// <summary>What its products can be marked with, in no particular order.</summary>
+    public ImmutableList<CollectionLabel> Labels { get; init; } = [];
 
     string IAggregate<string>.AggregateKey
     {

@@ -39,6 +39,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
     public async Task AddProduct_WithEverythingFilledIn_KeepsEverything()
     {
         var user = await SignInAsync();
+        await user.AddLabelsAsync("Vegan", "Refillable", "Smells like roses");
         var dialog = await OpenFormAsync();
         var firstOfTheMonth = DateOnly.FromDateTime(DateTime.Today.AddDays(1 - DateTime.Today.Day));
 
@@ -53,8 +54,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
         await dialog.FillAsync("Quantity", "2");
         await dialog.FillAsync("Size", "3.5 g");
         await dialog.FillAsync("Barcode", "2000000 000206");
-        await dialog.AddNameAsync("Labels", "Vegan");
-        await dialog.AddNameAsync("Labels", "Smells like roses");
+        await dialog.ToggleAsync("Labels", ["Vegan", "Smells like roses"], chosen: "Smells like roses, Vegan");
         await dialog.ChooseAsync("Usage status", "In use");
         await dialog.PickDayAsync("Opened on", 1);
         await dialog.FillAsync("Period after opening (months)", "12");
@@ -78,7 +78,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
             Quantity = 2,
             Size = "3.5 g",
             Barcode = "2000000000206",
-            Labels = new[] { "Vegan", "Smells like roses" },
+            Labels = new[] { new { Name = "Smells like roses" }, new { Name = "Vegan" } },
             Status = CollectionStatus.Owned,
             UsageStatus = UsageStatus.InUse,
             OpenedOn = firstOfTheMonth,

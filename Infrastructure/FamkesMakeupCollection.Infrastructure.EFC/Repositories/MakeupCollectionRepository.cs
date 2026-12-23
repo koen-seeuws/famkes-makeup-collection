@@ -13,7 +13,7 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
     {
     }
 
-    protected override IQueryable<MakeupCollection> Query() => DbSet.Include(row => row.Members);
+    protected override IQueryable<MakeupCollection> Query() => DbSet.Include(row => row.Members).Include(row => row.Labels).AsSplitQuery();
 
     protected override Expression<Func<MakeupCollection, bool>> HasKey(string key) => row => row.Owner.ToUpper() == key.ToUpper();
 
@@ -26,6 +26,9 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
         Members = row.Members
             .OrderBy(m => m.Id)
             .Select(m => new Domain.CollectionMember { UserId = m.UserId, Role = m.Role })
+            .ToImmutableList(),
+        Labels = row.Labels
+            .Select(l => new Domain.CollectionLabel { Key = l.Key, Name = l.Name })
             .ToImmutableList()
     };
 
@@ -39,6 +42,16 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
             if (stored is null)
                 row.Members.Add(stored = new CollectionMember { UserId = member.UserId.ToUpper() });
             stored.Role = member.Role;
+        }
+
+        row.Labels.RemoveAll(stored => !collection.Labels.Exists(l => l.Key == stored.Key));
+
+        foreach (var label in collection.Labels)
+        {
+            var stored = row.Labels.Find(l => l.Key == label.Key);
+            if (stored is null)
+                row.Labels.Add(stored = new Label { Key = label.Key, Name = label.Name });
+            stored.Name = label.Name;
         }
     }
 

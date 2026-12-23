@@ -12,7 +12,10 @@ public record AddProductRequest
     public ProductFinish? Finish { get; init; }
     public string? Edition { get; init; }
     public string? Size { get; init; }
-    public IReadOnlyList<string> Labels { get; init; } = [];
+
+    /// <summary>The labels of the collection that it is marked with.</summary>
+    public IReadOnlyList<Guid> LabelKeys { get; init; } = [];
+
     public string? Barcode { get; init; }
     public int Quantity { get; init; } = 1;
     public CollectionStatus Status { get; init; }

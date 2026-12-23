@@ -38,7 +38,7 @@ public class AddProductTests
 
         product.Status.Should().Be(CollectionStatus.Owned);
         product.Quantity.Should().Be(1);
-        product.Labels.Should().BeEmpty();
+        product.LabelKeys.Should().BeEmpty();
         product.UseBy.Should().BeNull();
     }
 

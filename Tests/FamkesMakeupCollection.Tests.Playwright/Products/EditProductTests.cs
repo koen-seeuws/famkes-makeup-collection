@@ -37,7 +37,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
             Edition = "Holiday 2026",
             Size = "3.5 g",
             Barcode = "2000000000213",
-            Labels = ["Vegan"],
+            LabelKeys = await user.AddLabelsAsync("Vegan"),
             UsageStatus = UsageStatus.InUse,
             OpenedOn = new DateOnly(2024, 3, 9),
             PeriodAfterOpeningMonths = 12,
@@ -52,9 +52,8 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
 
         foreach (var field in new[] { "Line", "Shade", "Edition", "Size", "Barcode", "Price paid", "Notes" })
             await form.FillAsync(field, "");
-        await form.RemoveNameAsync("Labels", "Vegan");
         // Before the usage status: without one, nothing is asked about opening the product.
-        foreach (var field in new[] { "Type", "Finish", "Opened on", "Period after opening (months)", "Expires on", "Usage status", "Purchase date" })
+        foreach (var field in new[] { "Type", "Finish", "Labels", "Opened on", "Period after opening (months)", "Expires on", "Usage status", "Purchase date" })
             await form.ClearAsync(field);
         await form.Option("Secondhand").ClickAsync();
         await form.SaveAsync();
@@ -68,7 +67,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
             Edition = (string?)null,
             Size = (string?)null,
             Barcode = (string?)null,
-            Labels = Array.Empty<string>(),
+            Labels = Array.Empty<object>(),
             UsageStatus = (UsageStatus?)null,
             OpenedOn = (DateOnly?)null,
             PeriodAfterOpeningMonths = (int?)null,
@@ -99,15 +98,15 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
     public async Task Edit_RemovingALabel_KeepsTheOthers()
     {
         var user = await SignInAsync();
-        await user.AddAsync(Items.Product("Velvet Lipstick") with { Labels = ["Vegan", "Waterproof"] });
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { LabelKeys = await user.AddLabelsAsync("Vegan", "Waterproof") });
         await App.OpenAsync("/products");
         var form = await App.OpenEditFormAsync("Velvet Lipstick");
 
-        await form.RemoveNameAsync("Labels", "Vegan");
-        await Expect(form.Names("Labels")).ToHaveTextAsync(["Waterproof"]);
+        await Expect(form.Field("Labels")).ToHaveValueAsync("Vegan, Waterproof");
+        await form.ToggleAsync("Labels", ["Vegan"], chosen: "Waterproof");
         await form.SaveAsync();
 
-        (await user.GetProductAsync("Velvet Lipstick")).Labels.Should().Equal("Waterproof");
+        (await user.GetProductAsync("Velvet Lipstick")).Labels.Select(label => label.Name).Should().Equal("Waterproof");
     }
 
     [Fact]

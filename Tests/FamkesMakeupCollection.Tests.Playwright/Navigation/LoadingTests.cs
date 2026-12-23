@@ -31,12 +31,14 @@ public sealed class LoadingTests(TestEnvironment environment) : PlaywrightTest(e
     [InlineData("/products", "The products could not be loaded")]
     [InlineData("/tools", "The tools could not be loaded")]
     [InlineData("/wishlist", "The wishlist could not be loaded")]
+    [InlineData("/labels", "The labels could not be loaded")]
     public async Task Page_ThatCanNotBeLoaded_CanBeTriedAgain(string path, string title)
     {
-        var api = new Regex("/api/(products|tools|collection/summary)");
+        var api = new Regex("/api/(products|tools|labels|collection/summary)");
         var user = await SignInAsync();
         await user.AddAsync(Items.Product("Velvet Lipstick") with { Status = Presentation.Contracts.CollectionStatus.Wishlist });
         await user.AddAsync(Items.Tool("Fan Brush"));
+        await user.AddLabelsAsync("Vegan");
         await Page.RouteAsync(api, route => route.AbortAsync());
 
         await App.OpenAsync(path);
@@ -45,6 +47,40 @@ public sealed class LoadingTests(TestEnvironment environment) : PlaywrightTest(e
         await App.EmptyState.Button("Try again").ClickAsync();
 
         await Expect(App.EmptyState.Root).ToBeHiddenAsync();
-        await Expect(Page.Locator(".item-card, .stat-card").First).ToBeVisibleAsync();
+        await Expect(Page.Locator(".item-card, .stat-card, .label-row").First).ToBeVisibleAsync();
+    }
+
+    /// <summary>Otherwise the form would say that there are no labels.</summary>
+    [Fact]
+    public async Task AddProduct_WaitsUntilTheLabelsAreLoaded()
+    {
+        var user = await SignInAsync();
+        await user.AddLabelsAsync("Vegan");
+        var loaded = new TaskCompletionSource();
+        await Page.RouteAsync(new Regex("/api/labels"), async route =>
+        {
+            await loaded.Task;
+            await route.ContinueAsync();
+        });
+
+        await App.OpenAsync("/products");
+        await Expect(App.Button("Add product")).ToBeDisabledAsync();
+        loaded.SetResult();
+        await App.Button("Add product").ClickAsync();
+
+        await Expect(App.Dialog("Add product").Field("Labels")).ToBeEnabledAsync();
+    }
+
+    [Fact]
+    public async Task AddProduct_WhenTheLabelsCanNotBeLoaded_SaysSo()
+    {
+        await SignInAsync();
+        await Page.RouteAsync(new Regex("/api/labels"), route => route.AbortAsync());
+        await App.OpenAsync("/products");
+        await Expect(App.EmptyState.Root.GetByText("The products could not be loaded")).ToBeVisibleAsync();
+
+        await App.Button("Add product").ClickAsync();
+
+        await Expect(App.Dialog("Add product").Root.GetByText("The labels could not be loaded.")).ToBeVisibleAsync();
     }
 }

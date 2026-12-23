@@ -27,7 +27,7 @@ internal static class ProductMappings
         Finish = request.Finish?.Map<Domain.ProductFinish>(),
         Edition = request.Edition,
         Size = request.Size,
-        Labels = request.Labels,
+        LabelKeys = request.LabelKeys,
         Barcode = request.Barcode,
         Quantity = request.Quantity,
         Status = request.Status.Map<Domain.CollectionStatus>(),
@@ -56,7 +56,7 @@ internal static class ProductMappings
         Finish = request.Finish?.Map<Domain.ProductFinish>(),
         Edition = request.Edition,
         Size = request.Size,
-        Labels = request.Labels,
+        LabelKeys = request.LabelKeys,
         Barcode = request.Barcode,
         Quantity = request.Quantity,
         Status = request.Status.Map<Domain.CollectionStatus>(),
@@ -99,7 +99,7 @@ internal static class ProductMappings
         Finish = product.Finish?.Map<ProductFinish>(),
         Edition = product.Edition,
         Size = product.Size,
-        Labels = product.Labels,
+        Labels = product.Labels.Select(label => label.ToResponse()).ToList(),
         Barcode = product.Barcode,
         Quantity = product.Quantity,
         Status = product.Status.Map<CollectionStatus>(),
@@ -115,6 +115,12 @@ internal static class ProductMappings
         UseBy = product.UseBy,
         PictureKeys = product.PictureKeys,
         ThumbnailPictureKey = product.ThumbnailPictureKey
+    };
+
+    private static GetMyProductsResponse.LabelResponse ToResponse(this GetMyProductsQueryReply.LabelReply label) => new()
+    {
+        Key = label.Key,
+        Name = label.Name
     };
 
     public static FindProductByBarcodeResponse ToResponse(this FindProductByBarcodeQueryReply product) => new()

@@ -17,7 +17,7 @@ public sealed class AddProductCommandInputValidator : CommandInputValidatorBase<
         RuleFor(c => c.Finish).IsInEnum();
         RuleFor(c => c.Edition).OptionalText(CollectionItemLimits.MaxShortTextLength);
         RuleFor(c => c.Size).OptionalText(CollectionItemLimits.MaxShortTextLength);
-        RuleFor(c => c.Labels).Labels();
+        RuleFor(c => c.LabelKeys).LabelKeys();
         RuleFor(c => c.Barcode).OptionalBarcode();
         RuleFor(c => c.Quantity).Quantity();
         RuleFor(c => c.Status).IsInEnum();

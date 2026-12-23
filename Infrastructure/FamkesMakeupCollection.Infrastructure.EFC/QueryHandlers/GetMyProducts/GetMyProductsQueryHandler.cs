@@ -37,7 +37,10 @@ public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IRea
                 Finish = product.Finish,
                 Edition = product.Edition,
                 Size = product.Size,
-                Labels = product.Labels,
+                Labels = product.Labels
+                    .OrderBy(label => label.Name)
+                    .Select(label => new GetMyProductsQueryReply.LabelReply { Key = label.Key, Name = label.Name })
+                    .ToList(),
                 Barcode = product.Barcode,
                 Quantity = product.Quantity,
                 Status = product.Status,
@@ -57,6 +60,8 @@ public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IRea
                     .Select(picture => (Guid?)picture.Key)
                     .FirstOrDefault()
             })
+            // Otherwise every picture of a product comes once for each of its labels.
+            .AsSplitQuery()
             .ToListAsync(ct);
     }
 }

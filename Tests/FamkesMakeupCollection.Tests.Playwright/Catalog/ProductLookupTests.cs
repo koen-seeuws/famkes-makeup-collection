@@ -12,6 +12,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
     public async Task LookUp_AndSave_KeepsEverythingInciApiKnows()
     {
         var user = await SignInAsync();
+        await user.AddLabelsAsync("Vegan", "Cruelty-free");
         var form = await OpenFormAsync();
 
         await form.LookUpAsync(FakeCatalog.LipstickBarcode);
@@ -24,7 +25,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
             Brand = "Bloomly",
             Category = ProductCategory.Lips,
             Type = "Lipstick",
-            Labels = new[] { "Vegan", "Cruelty-free" },
+            Labels = new[] { new { Name = "Cruelty-free" }, new { Name = "Vegan" } },
             PeriodAfterOpeningMonths = 18,
             Barcode = FakeCatalog.LipstickBarcode,
             ThumbnailUrl = "https://images.example.com/lipstick.jpg",
@@ -32,11 +33,12 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
         });
     }
 
-    /// <summary>The sun protection factor becomes one of the labels.</summary>
+    /// <summary>Of the labels of the catalog, only those the user has are used; the sun protection factor is one of them.</summary>
     [Fact]
     public async Task LookUp_AWellKnownBrandInAnotherSpelling_UsesTheUsualOne()
     {
-        await SignInAsync();
+        var user = await SignInAsync();
+        await user.AddLabelsAsync("spf 30", "Vegan");
         var form = await OpenFormAsync();
 
         await form.LookUpAsync(FakeCatalog.DayCreamBarcode);
@@ -45,7 +47,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
         await Expect(form.Field("Category")).ToHaveValueAsync("Skincare");
         await Expect(form.Field("Type")).ToHaveValueAsync("Day cream");
         await Expect(form.Field("Period after opening (months)")).ToHaveValueAsync("6");
-        await Expect(form.Names("Labels")).ToHaveTextAsync(["Fragrance-free", "SPF 30"]);
+        await Expect(form.Field("Labels")).ToHaveValueAsync("spf 30");
     }
 
     [Fact]
@@ -228,6 +230,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
     public async Task Search_ByName_ListsTheProducts_AndFillsInTheChosenOne()
     {
         var user = await SignInAsync();
+        await user.AddLabelsAsync("Vegan");
         var form = await OpenFormAsync();
 
         await form.LookUpAsync("honey balm");
@@ -246,7 +249,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
             Category = ProductCategory.Lips,
             Type = "Lip balm",
             Size = "4,8g",
-            Labels = new[] { "Vegan" },
+            Labels = new[] { new { Name = "Vegan" } },
             PeriodAfterOpeningMonths = 12,
             Barcode = FakeOpenBeautyFacts.LipBalmBarcode,
             ThumbnailUrl = "https://images.example.com/lip-balm.400.jpg"
@@ -270,6 +273,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
     public async Task Search_ByName_OnMakeupApi_FillsInTheChosenProduct()
     {
         var user = await SignInAsync();
+        await user.AddLabelsAsync("Vegan");
         var form = await OpenFormAsync();
 
         await form.LookUpAsync("bloomly marble");
@@ -283,7 +287,7 @@ public sealed class ProductLookupTests(TestEnvironment environment) : Playwright
             Brand = "Bloomly",
             Category = ProductCategory.Lips,
             Type = "Lip gloss",
-            Labels = new[] { "Vegan" },
+            Labels = new[] { new { Name = "Vegan" } },
             Barcode = (string?)null,
             ThumbnailUrl = "https://images.example.com/marble-haze.png"
         });

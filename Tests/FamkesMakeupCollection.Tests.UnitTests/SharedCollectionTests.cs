@@ -6,9 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeMemberRole;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.LeaveCollection;
@@ -20,6 +22,7 @@ using FamkesMakeupCollection.Application.Abstractions.Queries.GetCollectionMembe
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollections;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyPicture;
 using FamkesMakeupCollection.Application.Abstractions.Services.Pictures;
@@ -163,7 +166,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
     public void Every_query_about_a_collection_is_tested()
     {
         typeof(GetMyProductsQuery).Assembly.GetTypes().Where(t => t.GetProperty("CollectionKey") is not null && t.Name.EndsWith("Query"))
-            .Should().BeEquivalentTo([typeof(GetMyProductsQuery), typeof(GetMyToolsQuery), typeof(GetMyCollectionSummaryQuery)]);
+            .Should().BeEquivalentTo([typeof(GetMyProductsQuery), typeof(GetMyToolsQuery), typeof(GetMyLabelsQuery), typeof(GetMyCollectionSummaryQuery)]);
     }
 
     [Fact]
@@ -205,6 +208,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
                      {
                          () => Dispatcher.QueryAsync(new GetMyProductsQuery { CollectionKey = key }),
                          () => Dispatcher.QueryAsync(new GetMyToolsQuery { CollectionKey = key }),
+                         () => Dispatcher.QueryAsync(new GetMyLabelsQuery { CollectionKey = key }),
                          () => Dispatcher.QueryAsync(new GetMyCollectionSummaryQuery { CollectionKey = key }),
                          () => Dispatcher.SendAsync(new AddProductCommand { CollectionKey = key, Name = "Added", Brand = "Added", Category = ProductCategory.Other })
                      })
@@ -237,6 +241,41 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         (await IsShownToAsync(_viewer)).Should().BeTrue();
         (await IsShownToAsync(_editor)).Should().BeTrue();
         (await IsShownToAsync(_stranger)).Should().BeFalse();
+    }
+
+    // ---- Labels ----
+
+    [Fact]
+    public async Task An_editor_uses_the_labels_of_the_owner()
+    {
+        await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
+        _user.UserId = _editor;
+        await Dispatcher.SendAsync(new AddLabelCommand { Name = "Holy grail" });
+        var own = (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Single();
+        var alices = (await Dispatcher.QueryAsync(new GetMyLabelsQuery { CollectionKey = _alice })).Single();
+        alices.Name.Should().Be("Vegan");
+
+        await Dispatcher.SendAsync(new UpdateProductCommand
+        {
+            Key = _items.Product, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, LabelKeys = [own.Key, alices.Key]
+        });
+
+        _user.UserId = _viewer;
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery { CollectionKey = _alice })).Single().Labels.Select(l => l.Name).Should().Equal("Vegan");
+        (await Dispatcher.QueryAsync(new GetMyLabelsQuery { CollectionKey = _alice })).Should().ContainSingle(l => l.ProductCount == 1);
+    }
+
+    [Fact]
+    public async Task Only_the_owner_can_change_the_labels()
+    {
+        await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
+        var label = (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Single();
+
+        _user.UserId = _editor;
+        await this.Awaiting(t => t.Dispatcher.SendAsync(new DeleteLabelCommand { LabelKey = label.Key })).Should().ThrowAsync<KeyNotFoundException>();
+
+        _user.UserId = _alice;
+        (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Should().Equal(label);
     }
 
     // ---- Sharing ----

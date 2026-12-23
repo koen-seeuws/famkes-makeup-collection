@@ -1,0 +1,37 @@
+@* A dropdown list to choose any number of a collection's labels from. *@
+<MudSelect T="Guid" MultiSelection="true" SelectedValues="Values" SelectedValuesChanged="ChangeAsync" Label="@Label"
+           Variant="Variant.Outlined" Dense="Dense" Margin="@(Dense ? Margin.Dense : Margin.Normal)" Clearable="@(Values.Count > 0)"
+           Placeholder="@Placeholder" ShrinkLabel="@(Placeholder is not null)" HelperText="@HelperText" Disabled="@(Options.Count == 0)"
+           ToStringFunc="NameOf" MultiSelectionTextFunc="_ => Names">
+    @foreach (var (key, name) in Options)
+    {
+        <MudSelectItem @key="key" T="Guid" Value="key" Disabled="@(Values.Count >= MaxCount && !Values.Contains(key))">@name</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>The key and the name of the labels to choose from, in order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<(Guid Key, string Name)> Options { get; set; } = [];
+
+    /// <summary>The keys of the chosen labels.</summary>
+    [Parameter] public IReadOnlyCollection<Guid> Values { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyCollection<Guid>> ValuesChanged { get; set; }
+
+    /// <summary>The most labels that can be chosen.</summary>
+    [Parameter] public int MaxCount { get; set; } = int.MaxValue;
+
+    /// <summary>Shown while nothing is chosen.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>The chosen labels, in the order of the list.</summary>
+    private string Names => string.Join(", ", Options.Where(option => Values.Contains(option.Key)).Select(option => option.Name));
+
+    private string NameOf(Guid key) => Options.FirstOrDefault(option => option.Key == key).Name ?? string.Empty;
+
+    private Task ChangeAsync(IEnumerable<Guid>? values) => ValuesChanged.InvokeAsync(values?.ToList() ?? []);
+}

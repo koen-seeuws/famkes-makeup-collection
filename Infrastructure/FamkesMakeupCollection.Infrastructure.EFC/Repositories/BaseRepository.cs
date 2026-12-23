@@ -15,9 +15,10 @@ public abstract class BaseRepository<TAggregate, TAggregateKey, TEntity> : IRepo
     where TAggregate : class, IAggregate<TAggregateKey>
     where TEntity : class
 {
-    // SQLITE_CONSTRAINT_UNIQUE and SQLITE_CONSTRAINT_PRIMARYKEY (https://sqlite.org/rescode.html).
+    // SQLITE_CONSTRAINT_UNIQUE, SQLITE_CONSTRAINT_PRIMARYKEY and SQLITE_CONSTRAINT_FOREIGNKEY (https://sqlite.org/rescode.html).
     private const int SqliteUniqueConstraint = 2067;
     private const int SqlitePrimaryKeyConstraint = 1555;
+    private const int SqliteForeignKeyConstraint = 787;
 
     protected DbSet<TEntity> DbSet { get; }
     protected MakeupCollectionDbContext Context { get; }
@@ -66,17 +67,17 @@ public abstract class BaseRepository<TAggregate, TAggregateKey, TEntity> : IRepo
         {
             await Context.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException || IsDuplicate(ex.InnerException))
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException || IsConflict(ex.InnerException))
         {
             // Somebody else deleted it, or something in it, between loading and saving it, or added the same.
             throw new InvalidOperationException("It was changed in the meantime. Try again.", ex);
         }
     }
 
-    /// <summary>Whether the database refused a row because there already is one like it.</summary>
-    private static bool IsDuplicate(Exception? exception) => exception
-        is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
-        or SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint or SqlitePrimaryKeyConstraint };
+    /// <summary>Whether the database refused a row because there already is one like it, or because what it refers to is gone.</summary>
+    private static bool IsConflict(Exception? exception) => exception
+        is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation }
+        or SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint or SqlitePrimaryKeyConstraint or SqliteForeignKeyConstraint };
 
     /// <summary>The query used to load the full aggregate (override to add <c>Include</c>s).</summary>
     protected virtual IQueryable<TEntity> Query() => DbSet;

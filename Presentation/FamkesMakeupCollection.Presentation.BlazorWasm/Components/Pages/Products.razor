@@ -13,7 +13,7 @@ else
     var products = VisibleProducts.ToList();
 
     <ItemToolbar ItemName="product" @bind-Search="_search" SearchPlaceholder="Search name, brand or shade" @bind-Status="_statusFilter"
-                 FilterCount="FilterCount" FoundCount="products.Count" OnAdd="AddProductAsync" OnClear="ClearFilters">
+                 FilterCount="FilterCount" FoundCount="products.Count" OnAdd="AddProductAsync" AddDisabled="_loading && _labels is null" OnClear="ClearFilters">
         <Filters>
             <MudSelect T="string" @bind-Value="_brandFilter" Label="Brand" Dense="true" Margin="Margin.Dense"
                        Variant="Variant.Outlined" ToStringFunc="@(brand => brand ?? "All brands")">
@@ -49,6 +49,7 @@ else
                     <MudSelectItem T="ProductFinish?" Value="finish">@finish.ToDisplayName()</MudSelectItem>
                 }
             </MudSelect>
+            <LabelSelect Label="Labels" @bind-Values="_labelFilter" Options="LabelsInUse" Placeholder="Any label" Dense="true" />
             <MudSelect T="ProductSort" @bind-Value="_sort" Label="Sort by" Dense="true" Margin="Margin.Dense"
                        Variant="Variant.Outlined" ToStringFunc="SortLabel">
                 @foreach (var sort in Enum.GetValues<ProductSort>())

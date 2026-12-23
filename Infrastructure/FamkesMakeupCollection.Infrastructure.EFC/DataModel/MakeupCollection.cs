@@ -10,4 +10,7 @@ public class MakeupCollection
 
     /// <summary>Who it is shared with.</summary>
     public List<CollectionMember> Members { get; set; } = [];
+
+    /// <summary>What its products can be marked with.</summary>
+    public List<Label> Labels { get; set; } = [];
 }

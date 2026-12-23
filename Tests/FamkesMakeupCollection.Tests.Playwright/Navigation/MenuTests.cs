@@ -12,6 +12,7 @@ public sealed class MenuTests(TestEnvironment environment) : PlaywrightTest(envi
     [InlineData("Products", "/products", "Products · Famke's Makeup Collection")]
     [InlineData("Tools", "/tools", "Tools · Famke's Makeup Collection")]
     [InlineData("Wishlist", "/wishlist", "Wishlist · Famke's Makeup Collection")]
+    [InlineData("Labels", "/labels", "Labels · Famke's Makeup Collection")]
     [InlineData("Sharing", "/sharing", "Sharing · Famke's Makeup Collection")]
     [InlineData("Admin", "/admin", "Admin · Famke's Makeup Collection")]
     public async Task Menu_OpensThePageAndMarksIt(string name, string path, string title)

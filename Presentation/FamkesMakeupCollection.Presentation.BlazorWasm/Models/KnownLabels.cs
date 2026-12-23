@@ -1,6 +1,6 @@
 namespace FamkesMakeupCollection.Presentation.BlazorWasm.Models;
 
-/// <summary>What products often say about themselves, offered as suggestions when entering a product's labels.</summary>
+/// <summary>What products often say about themselves, offered as suggestions on the page with the user's labels.</summary>
 public static class KnownLabels
 {
     public static IReadOnlyList<string> All { get; } =

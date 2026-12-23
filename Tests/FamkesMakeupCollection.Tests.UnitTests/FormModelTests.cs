@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using FamkesMakeupCollection.Presentation.BlazorWasm.Models;
 using FamkesMakeupCollection.Presentation.Contracts;
+using FamkesMakeupCollection.Presentation.Contracts.Labels;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
 using FamkesMakeupCollection.Presentation.Contracts.Tools;
 
@@ -9,10 +10,13 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 /// <summary>What the forms make of an item, and send back.</summary>
 public class FormModelTests
 {
+    private static readonly GetMyLabelsResponse Vegan = new() { Key = Guid.NewGuid(), Name = "Vegan", ProductCount = 1 };
+    private static readonly GetMyLabelsResponse[] Labels = [new() { Key = Guid.NewGuid(), Name = "Holy grail", ProductCount = 0 }, Vegan];
+
     private static readonly GetMyProductsResponse Lipstick = new()
     {
         Key = Guid.NewGuid(), Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
-        Shade = "04 Rosewood", Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = ["Vegan"], Barcode = "3614273955539",
+        Shade = "04 Rosewood", Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Vegan.Key, Name = "Vegan" }], Barcode = "3614273955539",
         Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
         PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
         PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2028, 1, 31)
@@ -31,6 +35,7 @@ public class FormModelTests
         var form = ProductFormModel.From(Lipstick);
 
         form.ToAddRequest().Should().BeEquivalentTo(Lipstick, options => options.ExcludingMissingMembers());
+        form.ToAddRequest().LabelKeys.Should().Equal(Vegan.Key);
         form.ToUpdateRequest().Should().BeEquivalentTo(form.ToAddRequest(), options => options.ExcludingMissingMembers());
         form.UseBy.Should().Be(Lipstick.UseBy);
         IsValid(form).Should().BeTrue();
@@ -120,12 +125,12 @@ public class FormModelTests
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "ROSE ATELIER", Category = ProductCategory.Lips, Type = "Lipstick",
             Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png"
-        }), ["Rose Atelier"]);
+        }), ["Rose Atelier"], Labels);
 
         form.Should().BeEquivalentTo(new ProductFormModel
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
-            Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png", Shade = "04 Rosewood",
+            LabelKeys = [Vegan.Key], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png", Shade = "04 Rosewood",
             PurchasePrice = 15m, Notes = "Soft."
         });
         IsValid(form).Should().BeTrue();
@@ -141,12 +146,12 @@ public class FormModelTests
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "ROSE ATELIER", Category = ProductCategory.Lips, Type = "Lipsticks",
             Size = "3.5 g", Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, PreviewUrl = "https://example.com/small.png",
             ThumbnailUrl = "https://example.com/lipstick.png"
-        }), ["Rose Atelier"]);
+        }), ["Rose Atelier"], Labels);
 
         form.Should().BeEquivalentTo(new ProductFormModel
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
-            Size = "3.5 g", Labels = ["Vegan"], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png", Shade = "04 Rosewood"
+            Size = "3.5 g", LabelKeys = [Vegan.Key], PeriodAfterOpeningMonths = 18, ThumbnailUrl = "https://example.com/lipstick.png", Shade = "04 Rosewood"
         });
         IsValid(form).Should().BeTrue();
     }
@@ -160,12 +165,12 @@ public class FormModelTests
         {
             Name = "Velvet Lipstick", Brand = "ROSE ATELIER", Category = ProductCategory.Lips, Type = "Lipstick", Labels = ["Vegan"],
             ThumbnailUrl = "https://example.com/lipstick.png"
-        }), ["Rose Atelier"]);
+        }), ["Rose Atelier"], Labels);
 
         form.Should().BeEquivalentTo(new ProductFormModel
         {
             Barcode = "3614273955539", Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick",
-            Size = "3.5 g", Labels = ["Vegan"], ThumbnailUrl = "https://example.com/lipstick.png"
+            Size = "3.5 g", LabelKeys = [Vegan.Key], ThumbnailUrl = "https://example.com/lipstick.png"
         });
         IsValid(form).Should().BeTrue();
     }
@@ -175,11 +180,21 @@ public class FormModelTests
     {
         var form = ProductFormModel.From(Lipstick);
 
-        form.Prefill(CatalogProduct.From(new SearchCatalogProductsResponse { Name = "Satin Lipstick" }), []);
+        form.Prefill(CatalogProduct.From(new SearchCatalogProductsResponse { Name = "Satin Lipstick" }), [], Labels);
 
         var expected = ProductFormModel.From(Lipstick);
         expected.Name = "Satin Lipstick";
         form.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void Only_labels_the_user_has_are_filled_in()
+    {
+        var form = new ProductFormModel();
+
+        form.Prefill(CatalogProduct.From(new SearchCatalogProductsResponse { Name = "Satin Lipstick", Labels = ["Refillable", "VEGAN"] }), [], Labels);
+
+        form.LabelKeys.Should().Equal(Vegan.Key);
     }
 
     private static bool IsValid(object form) => Validator.TryValidateObject(form, new ValidationContext(form), null, validateAllProperties: true);

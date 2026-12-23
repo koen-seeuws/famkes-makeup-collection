@@ -8,71 +8,65 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 
 public class ProductLabelTests
 {
+    private static readonly Guid Vegan = Guid.NewGuid();
+    private static readonly Guid Refillable = Guid.NewGuid();
+
     [Fact]
     public void AddProduct_WithoutLabels_HasNone()
     {
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips);
 
-        product.Labels.Should().BeEmpty();
+        product.LabelKeys.Should().BeEmpty();
     }
 
     [Fact]
-    public void AddProduct_KeepsLabelsTrimmedInOrder_WithoutBlanksOrDuplicates()
+    public void AddProduct_KeepsEveryLabelOnce()
     {
-        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips,
-            labels: [" Vegan ", "SPF 30", "", "  ", "vegan", "Cruelty-free"]);
+        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, labelKeys: [Vegan, Refillable, Vegan]);
 
-        product.Labels.Should().Equal("Vegan", "SPF 30", "Cruelty-free");
+        product.LabelKeys.Should().Equal(Vegan, Refillable);
     }
 
     [Fact]
     public void UpdateProduct_ReplacesAndClearsTheLabels()
     {
-        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, labels: ["Vegan"]);
+        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, labelKeys: [Vegan]);
 
-        product = product.Update("Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, labels: ["Vegan", "Refillable"]);
-        product.Labels.Should().Equal("Vegan", "Refillable");
+        product = product.Update("Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, labelKeys: [Vegan, Refillable]);
+        product.LabelKeys.Should().Equal(Vegan, Refillable);
 
         product = product.Update("Velvet Lipstick", "Rose Atelier", ProductCategory.Lips);
-        product.Labels.Should().BeEmpty();
+        product.LabelKeys.Should().BeEmpty();
     }
 
     [Fact]
     public void AddProduct_WithAsManyLabelsAsItCanHave_KeepsThemAll()
     {
-        // Blanks and duplicates don't count.
-        var product = Product.Create(Owner, "Everything", "Rose Atelier", ProductCategory.Other,
-            labels: [.. Labels(CollectionItemLimits.MaxLabels), "", "label 1"]);
+        // Duplicates don't count.
+        var labels = Labels(CollectionItemLimits.MaxLabels);
+        var product = Product.Create(Owner, "Everything", "Rose Atelier", ProductCategory.Other, labelKeys: [.. labels, labels[0]]);
 
-        product.Labels.Should().HaveCount(CollectionItemLimits.MaxLabels);
+        product.LabelKeys.Should().Equal(labels);
     }
 
     [Fact]
     public void AddProduct_WithTooManyLabels_Throws()
     {
-        FluentActions.Invoking(() => Product.Create(Owner, "Everything", "Rose Atelier", ProductCategory.Other, labels: Labels(CollectionItemLimits.MaxLabels + 1)))
-            .Should().Throw<ArgumentException>().WithParameterName("labels");
+        FluentActions.Invoking(() => Product.Create(Owner, "Everything", "Rose Atelier", ProductCategory.Other,
+                labelKeys: Labels(CollectionItemLimits.MaxLabels + 1)))
+            .Should().Throw<ArgumentException>().WithParameterName("labelKeys");
     }
 
     [Fact]
-    public void AddProduct_WithTooLongLabel_Throws()
+    public void AddProductCommand_WithTooManyLabels_IsInvalid()
     {
-        FluentActions.Invoking(() => Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips,
-                labels: [new string('x', CollectionItemLimits.MaxShortTextLength + 1)]))
-            .Should().Throw<ArgumentException>().WithParameterName("labels");
-    }
-
-    [Fact]
-    public void AddProductCommand_WithTooManyOrTooLongLabels_IsInvalid()
-    {
-        ErrorsOf(["Vegan", "Refillable"]).Should().BeEmpty();
+        ErrorsOf([Vegan, Refillable]).Should().BeEmpty();
         ErrorsOf(Labels(CollectionItemLimits.MaxLabels + 1)).Should().Equal("A product cannot have more than 15 labels.");
-        ErrorsOf([new string('x', CollectionItemLimits.MaxShortTextLength + 1)]).Should().Equal("A label cannot be longer than 100 characters.");
 
-        static IEnumerable<string> ErrorsOf(IReadOnlyList<string> labels) => new AddProductCommandInputValidator()
-            .Validate(new AddProductCommand { Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Labels = labels })
+        static IEnumerable<string> ErrorsOf(IReadOnlyList<Guid> labels) => new AddProductCommandInputValidator()
+            .Validate(new AddProductCommand { Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, LabelKeys = labels })
             .Errors.Select(e => e.ErrorMessage);
     }
 
-    private static IReadOnlyList<string> Labels(int count) => Enumerable.Range(1, count).Select(i => $"Label {i}").ToList();
+    private static IReadOnlyList<Guid> Labels(int count) => Enumerable.Range(1, count).Select(_ => Guid.NewGuid()).ToList();
 }

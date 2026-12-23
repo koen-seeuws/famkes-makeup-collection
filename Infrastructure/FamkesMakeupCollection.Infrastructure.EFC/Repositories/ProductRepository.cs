@@ -11,7 +11,13 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
     {
     }
 
-    protected override IQueryable<Product> Query() => base.Query().Include(row => row.Pictures);
+    protected override IQueryable<Product> Query() => base.Query()
+        .Include(row => row.MakeupCollection.Labels)
+        .Include(row => row.Labels)
+        .Include(row => row.Pictures)
+        .AsSplitQuery();
+
+    protected override IQueryable<MakeupCollection> Collections() => base.Collections().Include(collection => collection.Labels);
 
     protected override Product CreateRow(Domain.Product product) => new()
     {
@@ -31,7 +37,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         Finish = row.Finish,
         Edition = row.Edition,
         Size = row.Size,
-        Labels = row.Labels.ToList(),
+        LabelKeys = row.Labels.Select(label => label.Key).ToList(),
         Barcode = row.Barcode,
         Quantity = row.Quantity,
         Status = row.Status,
@@ -58,7 +64,6 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         row.Finish = product.Finish;
         row.Edition = product.Edition;
         row.Size = product.Size;
-        row.Labels = product.Labels.ToList();
         row.Barcode = product.Barcode;
         row.UsageStatus = product.UsageStatus;
         row.OpenedOn = product.OpenedOn;
@@ -66,7 +71,20 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         row.ExpiresOn = product.ExpiresOn;
         ApplyCommon(row, product.Quantity, product.Status, product.PurchaseDate, product.PurchasePrice,
             product.PurchaseOrigin, product.Notes, product.ThumbnailUrl);
+        SynchroniseLabels(row, product.LabelKeys);
         SynchronisePictures(row.Pictures, product.Pictures,
             create: p => new ProductPicture { Key = p.Key, ContentType = p.ContentType });
+    }
+
+    /// <summary>
+    /// Only labels of the product's own collection. One that was deleted while the product was being changed is left out, as
+    /// if it was deleted right after.
+    /// </summary>
+    private static void SynchroniseLabels(Product row, IReadOnlyList<Guid> labelKeys)
+    {
+        var labels = row.MakeupCollection.Labels.Where(label => labelKeys.Contains(label.Key)).ToList();
+
+        row.Labels.RemoveAll(label => !labels.Contains(label));
+        row.Labels.AddRange(labels.Except(row.Labels).ToList());
     }
 }
