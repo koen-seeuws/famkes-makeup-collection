@@ -173,11 +173,14 @@ public sealed class OpenBeautyFactsTests : IDisposable
     public async Task When_it_is_too_slow_it_is_unavailable(string search, string ownLimit, string otherLimit)
     {
         _openBeautyFacts.Reply(HttpStatusCode.OK, NothingFound);
-        _openBeautyFacts.Delay = TimeSpan.FromMilliseconds(300);
 
+        // Never answers, instead of just late: on a busy computer a late answer can still come before the time limit goes off.
+        _openBeautyFacts.Delay = Timeout.InfiniteTimeSpan;
         await CreateDispatcher((ownLimit, "00:00:00.020"))
             .Awaiting(d => d.QueryAsync(new SearchCatalogProductsQuery { Search = search })).Should().ThrowAsync<CatalogUnavailableException>()
             .WithMessage($"Open Beauty Facts took too long to answer. Try again later. {ByHand}");
+
+        _openBeautyFacts.Delay = TimeSpan.FromMilliseconds(300);
         (await CreateDispatcher((otherLimit, "00:00:00.020")).QueryAsync(new SearchCatalogProductsQuery { Search = search })).Should().BeEmpty();
     }
 
@@ -208,7 +211,7 @@ public sealed class OpenBeautyFactsTests : IDisposable
         /// <summary>What goes wrong while sending a request. Empty when nothing does.</summary>
         public Func<CancellationToken, Exception>? Failure { get; set; }
 
-        /// <summary>How long it takes to answer.</summary>
+        /// <summary>How long it takes to answer. <see cref="Timeout.InfiniteTimeSpan"/> when it never does.</summary>
         public TimeSpan Delay { get; set; }
 
         public void Reply(HttpStatusCode status, string content) =>
