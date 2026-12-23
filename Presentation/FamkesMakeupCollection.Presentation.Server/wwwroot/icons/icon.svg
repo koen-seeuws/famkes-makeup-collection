@@ -1,35 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
 <defs>
 <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DB6C97"/><stop offset="1" stop-color="#A93068"/></linearGradient>
-<linearGradient id="swan" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="370"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FBD0DD"/></linearGradient>
+<linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FBD0DD"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F9E4B0"/><stop offset="1" stop-color="#E3B95F"/></linearGradient>
+<linearGradient id="tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A3565"/><stop offset="1" stop-color="#4A1F35"/></linearGradient>
 </defs>
 <rect width="1024" height="1024" fill="url(#rose)"/>
 <path d="M512 80A81 81 0 0 1 659.8 106.1A81 81 0 0 1 789.7 181.1A81 81 0 0 1 886.1 296A81 81 0 0 1 937.4 437A81 81 0 0 1 937.4 587A81 81 0 0 1 886.1 728A81 81 0 0 1 789.7 842.9A81 81 0 0 1 659.8 917.9A81 81 0 0 1 512 944A81 81 0 0 1 364.2 917.9A81 81 0 0 1 234.3 842.9A81 81 0 0 1 137.9 728A81 81 0 0 1 86.6 587A81 81 0 0 1 86.6 437A81 81 0 0 1 137.9 296A81 81 0 0 1 234.3 181.1A81 81 0 0 1 364.2 106.1A81 81 0 0 1 512 80Z" fill="#fff" opacity=".13"/>
-<g transform="translate(34 26) scale(2.1 2.1)">
-<path d="M350.9 98.6C325.1 95.7 308.7 77.2 309.7 63.5C322.5 58.3 345.1 68.1 355.9 91.8Z" fill="#F6DA98"/>
-<path d="M342.8 95.7C338.6 70.2 351.8 49.3 365.3 46.5C373.8 57.3 370.6 81.8 350.9 98.7Z" fill="#F6DA98"/>
-<path d="M346.4 98.5C323.6 75.6 319.9 42.6 329.7 29.4C345.3 34.9 360.6 64.3 354.5 96Z" fill="#F6DA98"/>
-<g fill="url(#swan)">
-<path d="M310 208C351 238 392 302 346 336C310 367 196 370 142 334C118 318 104 298 94 280C110 268 150 266 190 272C236 278 262 268 284 232Z"/>
-<path d="M282.9 294C283.7 291.9 286.6 285 287.5 281C288.4 276.9 288.2 271.9 288.2 269.8C288.2 267.6 287.3 270.2 287.4 268.1C287.4 266 288.4 261.4 288.3 256.9C288.1 252.4 287.3 245.6 286.4 241.2C285.5 236.7 284.5 234.6 282.9 230.2C281.2 225.8 278.9 220.9 276.4 214.7C274 208.4 270.1 200 268 192.8C266 185.6 264.7 178.9 264 171.4C263.3 164 262.9 156 263.9 148.1C264.9 140.3 266.7 131.4 270 124.3C273.3 117.2 278.7 110.9 283.7 105.7C288.7 100.4 293.4 96 300 92.8C306.5 89.6 316 87.1 322.9 86.4C329.7 85.8 336.9 88.2 341.1 88.9C345.3 89.5 346.9 90.1 348.1 90.4L339.9 133.6C338 133 331.7 130.8 328.6 129.7C325.5 128.6 322.6 127.4 321.3 127C319.9 126.6 321.9 126.1 320.4 127.2C318.9 128.3 314.5 131.4 312.1 133.8C309.7 136.3 307.1 139.4 305.9 142C304.7 144.7 304.5 146 304.8 149.7C305.1 153.4 306.3 159.3 307.5 164.2C308.7 169.1 310.2 175.3 312 179.2C313.8 183.2 315.3 184.3 318.5 188C321.6 191.6 327.1 195.7 331 201.3C334.8 207 338.4 215.2 341.6 221.9C344.9 228.7 347.9 234.6 350.5 241.8C353 249.1 356.8 256.7 356.8 265.5C356.8 274.2 354.1 286.8 350.7 294.5C347.3 302.2 340 307.6 336.4 311.6C332.8 315.5 330.3 316.9 329.1 318Z"/>
-<path d="M313.9 119.3C315.1 93.4 338.4 79.5 366.1 85.4C388.4 90.1 402.1 107.5 404.9 128.5C404.7 142.9 390.9 153.1 370.3 154.5C340.8 156.9 312.8 145.2 313.9 119.3Z"/>
+<g transform="translate(534 512) scale(4.35)">
+<!-- Eyeshadow palette -->
+<g transform="translate(-22 4) rotate(-10)">
+<rect x="-50" y="-50" width="100" height="100" rx="17" fill="url(#case)"/>
+<rect x="-39" y="-39" width="36" height="36" rx="9" fill="#F08FB0"/>
+<rect x="3" y="-39" width="36" height="36" rx="9" fill="#F6DA98"/>
+<rect x="-39" y="3" width="36" height="36" rx="9" fill="#B187C6"/>
+<rect x="3" y="3" width="36" height="36" rx="9" fill="#C24A73"/>
+<path d="M-32 -22A10 10 0 0 1 -22 -32M10 -22A10 10 0 0 1 20 -32M-32 20A10 10 0 0 1 -22 10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
 </g>
-<path d="M262 308C213.6 326.7 155 327.7 108.7 305C85.9 289.5 79.3 269.4 84.1 253.6C89 237.8 102.5 231.1 124.2 240.8C167.1 254.8 217.8 280.7 262 308Z" fill="#F6B4C9" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<path d="M262 308C213.6 309 162.9 290.8 133.8 257.8C118.2 234.9 119.5 213.8 129.9 201C140.3 188.2 155.4 186.9 171.9 203.9C201.5 227.7 234.8 268 262 308Z" fill="#F6B4C9" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<path d="M262 308C219.4 293.9 181.9 262 170 227.5C163.8 200.4 172.9 181.3 187.3 173.3C201.8 165.3 216.2 169.7 225.3 191.4C241.2 218 254.4 263.7 262 308Z" fill="#F6B4C9" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<path d="M262 308C229.1 282.7 207.1 243.8 209.2 215C213.3 187.4 228.8 173 245.2 171C261.6 169 273.3 178.5 273.9 201.7C278.7 225.2 272.8 267.9 262 308Z" fill="#F6B4C9" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<path d="M262 308C232.1 327 195.5 332.2 179.4 322.5C156.9 308.9 150.4 290.1 154.9 275.3C159.4 260.4 171.9 253.9 192 261.8C206.9 263.7 236.1 283.8 262 308Z" fill="#FBD3DF" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<path d="M262 308C228.5 309.2 197.2 295.8 191.7 282.8C179.9 259.2 184.6 239.8 196.4 229.9C208.3 219.9 222.3 221.1 235 238.4C244 244.5 255.4 275.2 262 308Z" fill="#FBD3DF" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<path d="M262 308C234.1 293.2 215.7 267.8 218.5 258.8C221 232.4 235.4 218.6 250.8 216.7C266.2 214.8 277.3 223.4 278.8 244.5C282.9 250.3 275.2 279.3 262 308Z" fill="#FBD3DF" stroke="#FFF4F7" stroke-width="7" stroke-linejoin="round"/>
-<circle cx="283" cy="226" r="11.5" fill="#fff" stroke="#D9789A" stroke-width="3"/>
-<circle cx="296.2" cy="241.6" r="11.5" fill="#fff" stroke="#D9789A" stroke-width="3"/>
-<circle cx="309.2" cy="250" r="11.5" fill="#fff" stroke="#D9789A" stroke-width="3"/>
-<circle cx="322.2" cy="251.2" r="11.5" fill="#fff" stroke="#D9789A" stroke-width="3"/>
-<circle cx="335.2" cy="245.2" r="11.5" fill="#fff" stroke="#D9789A" stroke-width="3"/>
-<circle cx="348" cy="232" r="11.5" fill="#fff" stroke="#D9789A" stroke-width="3"/>
-<path d="M396.7 112.2C409.2 114.9 420.8 128.9 434.5 146.4C440.2 153.4 437.1 161.4 428.7 159.7C413.2 157.8 399.3 154.9 386.3 147.7C395.6 138.1 399.6 125.9 396.7 112.2Z" fill="#FF9FB4"/>
-<path d="M352.7 114.5C357.8 131.5 375.8 135.4 387.4 121.8" fill="none" stroke="#4A1F35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M354.3 120.6L340.3 124.9" fill="none" stroke="#4A1F35" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M362.8 128.2L354.9 138.2" fill="none" stroke="#4A1F35" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Lipstick, with a white edge that keeps it apart from the palette -->
+<g transform="translate(42 6) rotate(12)">
+<path d="M-14 -8V-46C-14 -60 -2 -70 14 -73V-8H18V16H22V62A8 8 0 0 1 14 70H-14A8 8 0 0 1 -22 62V16H-18V-8Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+<path d="M-14 -4V-46C-14 -60 -2 -70 14 -73V-4Z" fill="#E0436F"/>
+<path d="M-14 -46C-14 -60 -2 -70 14 -73C15 -58 4 -46 -14 -46Z" fill="#F77F9F"/>
+<rect x="-18" y="-10" width="36" height="28" rx="3" fill="url(#gold)"/>
+<path d="M-22 16H22V62A8 8 0 0 1 14 70H-14A8 8 0 0 1 -22 62Z" fill="url(#tube)"/>
+<path d="M-13 27V56" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>
+</g>
 </g>
 </svg>
