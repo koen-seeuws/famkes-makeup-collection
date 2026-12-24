@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeEmail;
 using FamkesMakeupCollection.Application.Abstractions.Commands.CreateInvite;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RedeemInvite;
 using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
@@ -335,6 +336,174 @@ internal sealed class AccountService : IAccountService
 
         _logger.LogInformation("User {UserId} chose a new password.", user.Id);
         return [];
+    }
+
+    public async Task ChangeNameAsync(string userId, string firstName, string lastName, CancellationToken cancellationToken = default)
+    {
+        var user = await GetUserAsync(userId);
+        user.FirstName = firstName;
+        user.LastName = lastName;
+
+        EnsureSaved(await _userManager.UpdateAsync(user));
+        _logger.LogInformation("User {UserId} changed their name.", user.Id);
+    }
+
+    public async Task<IReadOnlyList<string>> ChangePasswordAsync(string userId, string currentPassword, string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await GetUserAsync(userId);
+        if (await CheckPasswordAsync(user, currentPassword) is { } problem)
+            return [problem];
+
+        // Saved together with the new password. A link that was sent to choose one no longer works.
+        user.PasswordResetSentAt = null;
+
+        var changed = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!changed.Succeeded)
+        {
+            _logger.LogInformation("The password of user {UserId} was not changed: {ErrorCodes}.", user.Id,
+                changed.Errors.Select(e => e.Code));
+            return changed.Errors.Select(e => e.Description).ToList();
+        }
+
+        _logger.LogInformation("User {UserId} changed their password.", user.Id);
+        return [];
+    }
+
+    public async Task<EmailChangeResultDto> CreateEmailChangeAsync(string userId, string email, string password,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await GetUserAsync(userId);
+        if (await CheckPasswordAsync(user, password) is { } problem)
+            return EmailChangeResultDto.Failure(problem);
+
+        if (await _userManager.FindByEmailAsync(email) is { } owner)
+            return EmailChangeResultDto.Failure(owner.Id == user.Id
+                ? "That is already your email address."
+                : "Somebody already has an account with this email address.");
+
+        // Nobody can use these any more.
+        var now = UtcNow;
+        await _db.EmailChanges.Where(c => c.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
+
+        var earlier = await _db.EmailChanges.SingleOrDefaultAsync(c => c.UserId == user.Id, cancellationToken);
+        if (earlier is not null && string.Equals(earlier.Email, email, StringComparison.OrdinalIgnoreCase)
+            && now - earlier.CreatedAt < ChangeEmailCommand.ConfirmationInterval)
+        {
+            _logger.LogInformation("User {UserId} asked for the same new email address again, too soon after the last time.", user.Id);
+            return EmailChangeResultDto.Failure(
+                "We just emailed a link to that address. Look in that inbox, or try again in a minute.");
+        }
+
+        var token = NewToken();
+        var change = new EmailChange
+        {
+            UserId = user.Id,
+            TokenHash = Invite.HashToken(token),
+            Email = email,
+            CreatedAt = now,
+            ExpiresAt = now + ChangeEmailCommand.ConfirmWithin
+        };
+        if (earlier is null)
+            _db.EmailChanges.Add(change);
+        else
+            _db.Entry(earlier).CurrentValues.SetValues(change);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            // E.g. a double click on the button: the other one gets the email.
+            _logger.LogWarning(ex, "User {UserId} asked for a new email address twice at the same time.", user.Id);
+            return EmailChangeResultDto.Failure("You just asked for this. Look in your new inbox, or try again in a minute.");
+        }
+
+        _logger.LogInformation("User {UserId} asked for a new email address, and has to confirm it.", user.Id);
+        return EmailChangeResultDto.MustConfirm(token);
+    }
+
+    public async Task ForgetEmailChangeAsync(string token, CancellationToken cancellationToken = default)
+    {
+        var hash = Invite.HashToken(token);
+
+        await _db.EmailChanges.Where(c => c.TokenHash == hash).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> ConfirmEmailChangeAsync(string userId, string token,
+        CancellationToken cancellationToken = default)
+    {
+        // The new email address and the used link are saved together, or not at all.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var hash = Invite.HashToken(token);
+        var now = UtcNow;
+        var change = await _db.EmailChanges.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.TokenHash == hash && c.UserId == userId && c.ExpiresAt > now, cancellationToken);
+
+        // Deleting it first makes a second click wait for this one, and then find nothing.
+        if (change is null || await _db.EmailChanges.Where(c => c.TokenHash == hash).ExecuteDeleteAsync(cancellationToken) != 1)
+        {
+            _logger.LogWarning("The email address of user {UserId} was not changed: the link is invalid, has expired, has already been used or is not theirs.",
+                userId);
+            return [InvalidLink];
+        }
+
+        var user = await GetUserAsync(userId);
+        user.Email = change.Email;
+        user.UserName = change.Email;
+        user.EmailConfirmed = true;
+        // A link to choose a new password that was sent to the old address no longer works.
+        user.PasswordResetSentAt = null;
+
+        // Saves the account as well. Like after a new password, they have to sign in again everywhere else.
+        var changed = await _userManager.UpdateSecurityStampAsync(user);
+        if (!changed.Succeeded)
+        {
+            // The codes only: the descriptions repeat the email address.
+            _logger.LogWarning("The email address of user {UserId} was not changed: {ErrorCodes}.", user.Id,
+                changed.Errors.Select(e => e.Code));
+            return [changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
+                ? "Somebody else has an account with this email address by now."
+                : "Your email address could not be changed. Try again later."];
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        _logger.LogInformation("User {UserId} confirmed their new email address.", user.Id);
+        return [];
+    }
+
+    private async Task<AppUser> GetUserAsync(string userId) =>
+        await _userManager.FindByIdAsync(userId) ?? throw new UnauthorizedAccessException("Your account no longer exists.");
+
+    /// <summary>
+    /// Why this isn't the password of the account; empty when it is. Too many wrong ones lock the account like they do on
+    /// the sign-in page, so nobody can keep guessing on a device where somebody else is signed in.
+    /// </summary>
+    private async Task<string?> CheckPasswordAsync(AppUser user, string password)
+    {
+        const string tooManyAttempts = "Too many failed attempts. Try again in a few minutes.";
+
+        if (await _userManager.IsLockedOutAsync(user))
+            return tooManyAttempts;
+
+        if (await _userManager.CheckPasswordAsync(user, password))
+        {
+            EnsureSaved(await _userManager.ResetAccessFailedCountAsync(user));
+            return null;
+        }
+
+        EnsureSaved(await _userManager.AccessFailedAsync(user));
+        _logger.LogWarning("User {UserId} filled in a wrong current password.", user.Id);
+        return await _userManager.IsLockedOutAsync(user) ? tooManyAttempts : "Your current password is not right.";
+    }
+
+    /// <summary>For changes that can only fail when the account was changed at the same time.</summary>
+    private static void EnsureSaved(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException("Your account was just changed somewhere else. Try again.");
     }
 
     public async Task<bool> HasAdminAsync(CancellationToken cancellationToken = default) =>

@@ -36,6 +36,20 @@ internal static class AccountEmails
         button: "Confirm email address", link,
         footer: "Wasn't this you? Then you can ignore this email: no account is created.");
 
+    /// <inheritdoc cref="ConfirmEmail" path="/remarks"/>
+    public static EmailDto ConfirmEmailChange(string to, string link, TimeSpan validFor) => Create(to,
+        subject: $"Confirm your new email address for {AppName}",
+        heading: "Confirm your new email address",
+        paragraphs:
+        [
+            $"Somebody wants to use this email address for their account on {AppName}. Was it you? Then confirm it, and you "
+            + "sign in with it from then on.",
+            $"The link below works once, for {validFor.TotalHours:0} hours. If you have to sign in first, still do that with "
+            + "your old email address."
+        ],
+        button: "Confirm email address", link,
+        footer: "Wasn't this you? Then you can ignore this email: nothing changes.");
+
     public static EmailDto PasswordReset(AccountDto account, string link, TimeSpan validFor) => Create(account.Email,
         subject: $"Choose a new password for {AppName}",
         heading: "Choose a new password",

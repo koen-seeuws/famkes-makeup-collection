@@ -9,6 +9,9 @@ public interface IAccountLinks
     /// <summary>The page to confirm an email address.</summary>
     string ToConfirmEmail(string token);
 
+    /// <summary>The page to confirm the new email address of an account.</summary>
+    string ToConfirmEmailChange(string token);
+
     /// <summary>The page to choose a new password.</summary>
     string ToResetPassword(string userId, string token);
 }

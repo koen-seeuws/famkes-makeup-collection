@@ -83,4 +83,15 @@ public class ApiContractTests
             Enum.GetValues<TEnum>().Select(DisplayNames.IconOf).Should().OnlyHaveUniqueItems().And.NotContainNulls();
         }
     }
+
+    [Fact]
+    public void ContractAccountLimits_AreTheSameAsTheCommands()
+    {
+        Contracts.Account.ChangeNameRequest.MaxNameLength.Should()
+            .Be(Application.Abstractions.Commands.ChangeName.ChangeNameCommand.MaxNameLength);
+        Contracts.Account.ChangeEmailRequest.MaxEmailLength.Should()
+            .Be(Application.Abstractions.Commands.ChangeEmail.ChangeEmailCommand.MaxEmailLength);
+        Contracts.Account.ChangeEmailRequest.ConfirmWithin.Should()
+            .Be(Application.Abstractions.Commands.ChangeEmail.ChangeEmailCommand.ConfirmWithin);
+    }
 }

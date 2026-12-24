@@ -1,6 +1,10 @@
+using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeEmail;
+using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeName;
+using FamkesMakeupCollection.Application.Abstractions.Commands.ChangePassword;
 using FamkesMakeupCollection.Application.Abstractions.Commands.CreateInvite;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetCurrentUser;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetInvites;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProfile;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetUsers;
 using FamkesMakeupCollection.Presentation.Contracts.Account;
 using FamkesMakeupCollection.Presentation.Contracts.Invites;
@@ -54,5 +58,32 @@ internal static class AccountMappings
         LastName = user.LastName,
         Email = user.Email,
         IsAdmin = user.IsAdmin
+    };
+
+    public static GetMyProfileResponse ToResponse(this GetMyProfileQueryReply profile) => new()
+    {
+        FirstName = profile.FirstName,
+        LastName = profile.LastName,
+        Email = profile.Email,
+        UnconfirmedEmail = profile.UnconfirmedEmail,
+        CanChangeEmail = profile.CanChangeEmail
+    };
+
+    public static ChangeNameCommand ToCommand(this ChangeNameRequest request) => new()
+    {
+        FirstName = request.FirstName,
+        LastName = request.LastName
+    };
+
+    public static ChangeEmailCommand ToCommand(this ChangeEmailRequest request) => new()
+    {
+        Email = request.Email,
+        Password = request.Password
+    };
+
+    public static ChangePasswordCommand ToCommand(this ChangePasswordRequest request) => new()
+    {
+        CurrentPassword = request.CurrentPassword,
+        NewPassword = request.NewPassword
     };
 }

@@ -312,6 +312,11 @@ body:has(.mud-layout) .app-loading {
     flex: 0 0 180px;
 }
 
+/* Email addresses can be longer than the panel they are in. */
+.profile-email {
+    overflow-wrap: anywhere;
+}
+
 /* ---- Headings ---- */
 
 .mud-main-content .mud-typography-h4 {

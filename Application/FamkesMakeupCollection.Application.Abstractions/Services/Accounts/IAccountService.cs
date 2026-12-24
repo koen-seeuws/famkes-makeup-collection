@@ -56,6 +56,32 @@ public interface IAccountService
     Task<IReadOnlyList<string>> ResetPasswordAsync(string userId, string token, string password,
         CancellationToken cancellationToken = default);
 
+    Task ChangeNameAsync(string userId, string firstName, string lastName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the password of somebody who knows the current one. Replies why it was not changed, e.g. a wrong or weak
+    /// password; empty when it was. Wrong passwords count as failed attempts to sign in.
+    /// </summary>
+    Task<IReadOnlyList<string>> ChangePasswordAsync(string userId, string currentPassword, string newPassword,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Remembers which email address somebody wants, instead of an earlier one, and replies with a token for
+    /// <see cref="ConfirmEmailChangeAsync"/>. The account stays the same until then. Wrong passwords count as failed
+    /// attempts to sign in.
+    /// </summary>
+    Task<EmailChangeResultDto> CreateEmailChangeAsync(string userId, string email, string password,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets which email address somebody wants, because the token to confirm it could not be sent.</summary>
+    Task ForgetEmailChangeAsync(string token, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the email address of an account, with the token that was sent to the new one. Replies why not, e.g. an
+    /// expired token or one for another account; empty when it was.
+    /// </summary>
+    Task<IReadOnlyList<string>> ConfirmEmailChangeAsync(string userId, string token, CancellationToken cancellationToken = default);
+
     Task<bool> HasAdminAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The account that signs in with this email address. Empty when there is none.</summary>
