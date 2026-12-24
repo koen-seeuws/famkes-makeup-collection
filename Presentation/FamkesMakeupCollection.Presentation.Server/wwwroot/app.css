@@ -735,6 +735,11 @@ a.use-soon-name:focus-visible,
         top: 4px;
         right: 0;
     }
+
+    /* Room for that button, next to a long email address. */
+    .mud-simple-table.stacked-table table tbody tr:has(td:not([data-label])) td:first-child {
+        padding-right: 40px !important;
+    }
 }
 
 /* ---- Alerts and snackbars ---- */
