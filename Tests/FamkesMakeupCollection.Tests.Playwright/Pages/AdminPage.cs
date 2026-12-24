@@ -26,10 +26,28 @@ public sealed class AdminPage(IPage page)
         return await CreatedLink.InnerTextAsync();
     }
 
+    /// <summary>Emails an invite, and returns its link, which is shown as well.</summary>
+    public async Task<string> EmailInviteAsync(string email)
+    {
+        await SubmitEmailInviteAsync(email);
+        await Expect(Invite(email)).ToBeVisibleAsync();
+        return await CreatedLink.InnerTextAsync();
+    }
+
+    /// <summary>Tries to email an invite, without waiting for the result.</summary>
+    public async Task SubmitEmailInviteAsync(string email)
+    {
+        await Form.FillAsync("Email it to (optional)", email);
+        await Form.Button("Email invite").ClickAsync();
+    }
+
+    /// <summary>What was created, and whether it could be emailed.</summary>
+    public ILocator CreatedMessage => page.Locator(".mud-alert").Filter(new LocatorFilterOptions { Has = CreatedLink });
+
     /// <summary>The row of the user with this email address.</summary>
     public ILocator User(string email) => Row("#users", email);
 
-    /// <summary>The row of the invite with this note.</summary>
+    /// <summary>The row of the invite with this note or email address.</summary>
     public ILocator Invite(string note) => Row("#invites", note);
 
     /// <summary>What became of an invite, e.g. "Open".</summary>

@@ -5,6 +5,7 @@ public record GetInvitesResponse
 {
     public required int Id { get; init; }
     public string? Note { get; init; }
+    public string? Email { get; init; }
     public bool GrantsAdmin { get; init; }
     public required string CreatedBy { get; init; }
     public required DateTime CreatedAt { get; init; }

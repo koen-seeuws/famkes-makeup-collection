@@ -11,4 +11,7 @@ public record GetOpenInviteQueryReply
 {
     /// <summary>The account created with it becomes the administrator.</summary>
     public required bool GrantsAdmin { get; init; }
+
+    /// <summary>The email address the invite was sent to. The account can still get another one.</summary>
+    public string? Email { get; init; }
 }

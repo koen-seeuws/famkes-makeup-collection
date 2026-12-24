@@ -7,7 +7,8 @@ namespace FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 public interface IAccountService
 {
     /// <param name="createdBy">The id of the administrator creating the invite.</param>
-    Task<CreatedInviteDto> CreateInviteAsync(string createdBy, string? note, TimeSpan validFor, bool grantsAdmin,
+    /// <param name="email">Who the invite is for. It is only stored: this doesn't send any email.</param>
+    Task<CreatedInviteDto> CreateInviteAsync(string createdBy, string? note, string? email, TimeSpan validFor, bool grantsAdmin,
         CancellationToken cancellationToken = default);
 
     /// <summary>Revokes an invite that has not been used or revoked yet; returns whether it was revoked.</summary>
@@ -22,6 +23,22 @@ public interface IAccountService
     /// </summary>
     Task<RedeemInviteResultDto> RedeemInviteAsync(string token, string firstName, string lastName, string email,
         string password, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A token to choose a new password for the account with this email address. Empty when there is no such account, or
+    /// when it was sent one less than <paramref name="interval"/> ago.
+    /// </summary>
+    Task<PasswordResetDto?> CreatePasswordResetAsync(string email, TimeSpan interval, CancellationToken cancellationToken = default);
+
+    /// <summary>Remembers that this account was just sent a token to choose a new password.</summary>
+    Task MarkPasswordResetSentAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the password with a token that was sent, and lets the account sign in again if it was locked out. Replies
+    /// why the password was not changed, e.g. an expired token or a weak password; empty when it was.
+    /// </summary>
+    Task<IReadOnlyList<string>> ResetPasswordAsync(string userId, string token, string password,
+        CancellationToken cancellationToken = default);
 
     Task<bool> HasAdminAsync(CancellationToken cancellationToken = default);
 

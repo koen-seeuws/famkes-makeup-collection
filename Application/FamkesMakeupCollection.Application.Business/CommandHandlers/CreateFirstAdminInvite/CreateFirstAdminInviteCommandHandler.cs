@@ -24,8 +24,8 @@ public class CreateFirstAdminInviteCommandHandler : ICommandHandler<CreateFirstA
         // Only the newest link works: the token of an earlier one was only ever logged.
         await _accounts.RevokeOpenAdminInvitesAsync(cancellationToken);
 
-        var invite = await _accounts.CreateInviteAsync("system", "First administrator", command.ValidFor,
-            grantsAdmin: true, cancellationToken);
+        var invite = await _accounts.CreateInviteAsync("system", "First administrator", email: null,
+            command.ValidFor, grantsAdmin: true, cancellationToken);
         return new CreateFirstAdminInviteCommandReply { Token = invite.Token };
     }
 }

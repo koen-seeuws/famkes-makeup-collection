@@ -17,9 +17,11 @@
         <MudPaper Elevation="1" Class="pa-4" Style="height: 100%">
             <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Invite someone</MudText>
             <MudText Typo="Typo.body2" Class="mb-3">
-                Nobody can sign up on their own. Create a link and send it to the person you want to invite:
+                Nobody can sign up on their own. Email an invite to somebody, or create a link and send it yourself:
                 it works once, to create one account.
             </MudText>
+            <MudTextField @bind-Value="_email" Label="Email it to (optional)" Variant="Variant.Outlined" InputType="InputType.Email"
+                          MaxLength="CreateInviteRequest.MaxEmailLength" Immediate="true" Class="mb-3" />
             <MudTextField @bind-Value="_note" Label="Who is it for? (optional)" Variant="Variant.Outlined"
                           MaxLength="CreateInviteRequest.MaxNoteLength" Immediate="true" Class="mb-3" />
             <MudSelect T="int" @bind-Value="_validDays" Label="Valid for" Variant="Variant.Outlined" Class="mb-3">
@@ -27,14 +29,27 @@
                 <MudSelectItem Value="7">7 days</MudSelectItem>
                 <MudSelectItem Value="30">30 days</MudSelectItem>
             </MudSelect>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Link"
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@(HasEmail ? Icons.Material.Filled.Email : Icons.Material.Filled.Link)"
                        OnClick="CreateInviteAsync" Disabled="_busy">
-                Create invite link
+                @(HasEmail ? "Email invite" : "Create invite link")
             </MudButton>
 
             @if (_createdLink is not null)
             {
-                <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="mt-4">
+                <MudAlert Severity="@(_emailError is null ? Severity.Success : Severity.Warning)" Variant="Variant.Outlined" Class="mt-4">
+                    @if (_emailError is not null)
+                    {
+                        <MudText Typo="Typo.body2" Class="mb-2">
+                            The invite could not be emailed to @_emailedTo, so send the link yourself. @_emailError
+                        </MudText>
+                    }
+                    else if (_emailedTo is not null)
+                    {
+                        <MudText Typo="Typo.body2" Class="mb-2">
+                            The invite is on its way to @_emailedTo. You can also send the link yourself.
+                        </MudText>
+                    }
                     <MudText Typo="Typo.body2" Class="mb-2">
                         Copy this link now: it is shown only once.
                     </MudText>
@@ -99,7 +114,15 @@
                         {
                             var status = invite.Status;
                             <tr>
-                                <td data-label="For">@(invite.Note ?? "—")</td>
+                                <td data-label="For">
+                                    <div>
+                                        @(invite.Note ?? invite.Email ?? "—")
+                                        @if (invite.Note is not null && invite.Email is not null)
+                                        {
+                                            <div class="mud-text-secondary">@invite.Email</div>
+                                        }
+                                    </div>
+                                </td>
                                 <td data-label="Created">@invite.CreatedAt.ToLocalTime().ToString("g")</td>
                                 <td data-label="Expires">@invite.ExpiresAt.ToLocalTime().ToString("g")</td>
                                 <td data-label="Status">
@@ -129,6 +152,7 @@
 @code {
     private IReadOnlyList<GetInvitesResponse> _invites = [];
     private IReadOnlyList<GetUsersResponse> _users = [];
+    private string? _email;
     private string? _note;
     private int _validDays = 7;
     private string? _createdLink;
@@ -136,7 +160,11 @@
     /// <summary>The invite that <see cref="_createdLink"/> is of.</summary>
     private int? _createdInviteId;
 
+    private string? _emailedTo;
+    private string? _emailError;
     private bool _busy;
+
+    private bool HasEmail => !string.IsNullOrWhiteSpace(_email);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -159,20 +187,25 @@
         _busy = true;
         try
         {
+            var email = HasEmail ? _email!.Trim() : null;
             var invite = await InvitesApi.CreateInviteAsync(new CreateInviteRequest
             {
                 Note = _note,
+                Email = email,
                 ValidFor = TimeSpan.FromDays(_validDays)
             });
 
             _createdLink = Navigation.ToAbsoluteUri($"account/register/{invite.Token}").ToString();
+            _emailedTo = email;
+            _emailError = invite.EmailError;
+            _email = null;
             _note = null;
 
             var known = _invites.Select(i => i.Id).ToHashSet();
             await LoadAsync();
             _createdInviteId = _invites.FirstOrDefault(i => !known.Contains(i.Id))?.Id;
         }
-        catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
             Snackbar.Add(ex.Message, Severity.Warning);
         }
@@ -203,7 +236,7 @@
     private async Task RevokeAsync(GetInvitesResponse invite)
     {
         if (!await ConfirmDialog.AskAsync(DialogService, "Revoke invite",
-                $"Revoke the invite{(invite.Note is null ? "" : $" for '{invite.Note}'")}? Its link will stop working.", "Revoke"))
+                $"Revoke the invite{((invite.Note ?? invite.Email) is { } who ? $" for '{who}'" : "")}? Its link will stop working.", "Revoke"))
             return;
 
         try

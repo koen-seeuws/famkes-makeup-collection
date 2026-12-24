@@ -34,6 +34,7 @@ public sealed class AccountsDbContext : IdentityDbContext<AppUser>, IDataProtect
             invite.Property(i => i.TokenHash).HasMaxLength(64).IsRequired();
             invite.HasIndex(i => i.TokenHash).IsUnique();
             invite.Property(i => i.Note).HasMaxLength(200);
+            invite.Property(i => i.Email).HasMaxLength(256);
             invite.Property(i => i.CreatedBy).HasMaxLength(256).IsRequired();
             invite.Property(i => i.RedeemedBy).HasMaxLength(256);
         });

@@ -28,6 +28,7 @@ public sealed class GetInvitesQueryHandler : IQueryHandler<GetInvitesQuery, IRea
             {
                 Id = i.Id,
                 Note = i.Note,
+                Email = i.Email,
                 GrantsAdmin = i.GrantsAdmin,
                 CreatedBy = i.CreatedBy,
                 CreatedAt = i.CreatedAt,

@@ -9,7 +9,7 @@ using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 namespace FamkesMakeupCollection.Infrastructure.Identity;
 
 /// <summary>Accounts and invites with ASP.NET Core Identity, in <see cref="AccountsDbContext"/>.</summary>
-/// <remarks>Logs ids only: no names, email addresses or passwords, and no invite tokens, as those give access.</remarks>
+/// <remarks>Logs ids only: no names, email addresses or passwords, and no tokens, as those give access.</remarks>
 internal sealed class AccountService : IAccountService
 {
     private readonly AccountsDbContext _db;
@@ -30,8 +30,8 @@ internal sealed class AccountService : IAccountService
 
     private DateTime UtcNow => _time.GetUtcNow().UtcDateTime;
 
-    public async Task<CreatedInviteDto> CreateInviteAsync(string createdBy, string? note, TimeSpan validFor,
-        bool grantsAdmin, CancellationToken cancellationToken = default)
+    public async Task<CreatedInviteDto> CreateInviteAsync(string createdBy, string? note, string? email,
+        TimeSpan validFor, bool grantsAdmin, CancellationToken cancellationToken = default)
     {
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -40,6 +40,7 @@ internal sealed class AccountService : IAccountService
         {
             TokenHash = Invite.HashToken(token),
             Note = note,
+            Email = email,
             GrantsAdmin = grantsAdmin,
             CreatedBy = createdBy,
             CreatedAt = now,
@@ -140,6 +141,67 @@ internal sealed class AccountService : IAccountService
         _logger.LogInformation("Account {UserId} was created with invite {InviteId} (admin: {IsAdmin}).",
             user.Id, invite.Id, invite.GrantsAdmin);
         return RedeemInviteResultDto.Success(user.Id);
+    }
+
+    public async Task<PasswordResetDto?> CreatePasswordResetAsync(string email, TimeSpan interval,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            _logger.LogInformation("Somebody asked for a new password, but there is no account with that email address.");
+            return null;
+        }
+
+        if (user.PasswordResetSentAt is { } sentAt && UtcNow - sentAt < interval)
+        {
+            _logger.LogInformation("User {UserId} asked for a new password again. The link sent at {SentAt:u} still works.",
+                user.Id, sentAt);
+            return null;
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        return new PasswordResetDto(ToDto(user), PasswordResetTokens.ToLink(token));
+    }
+
+    public async Task MarkPasswordResetSentAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var now = UtcNow;
+
+        await _db.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordResetSentAt, now), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> ResetPasswordAsync(string userId, string token, string password,
+        CancellationToken cancellationToken = default)
+    {
+        const string invalidLink = "This link is invalid, has expired or has already been used.";
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            _logger.LogWarning("No password was changed: the link is for an account that does not exist.");
+            return [invalidLink];
+        }
+
+        // Saved together with the new password, or not at all. Whoever forgot their password may well be locked out.
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        user.PasswordResetSentAt = null;
+
+        var changed = await _userManager.ResetPasswordAsync(user, PasswordResetTokens.FromLink(token), password);
+        if (!changed.Succeeded)
+        {
+            _logger.LogWarning("The password of user {UserId} was not changed: {ErrorCodes}.", user.Id,
+                changed.Errors.Select(e => e.Code));
+            return changed.Errors
+                .Select(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken) ? invalidLink : e.Description)
+                .ToList();
+        }
+
+        _logger.LogInformation("User {UserId} chose a new password.", user.Id);
+        return [];
     }
 
     public async Task<bool> HasAdminAsync(CancellationToken cancellationToken = default) =>

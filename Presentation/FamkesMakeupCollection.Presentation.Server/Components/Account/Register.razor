@@ -88,8 +88,13 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        var isNew = Input is null;
         Input ??= new();
         _invite = await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = Token });
+
+        // Most people sign in with the address they were invited on, but they can change it.
+        if (isNew && _invite?.Email is { } email)
+            Input.Email = email;
     }
 
     private async Task RegisterAsync()

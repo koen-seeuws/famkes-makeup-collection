@@ -12,7 +12,7 @@ public static class InviteExtensions
     {
         await using var scope = app.Services.CreateAsyncScope();
         var invite = await scope.ServiceProvider.GetRequiredService<IAccountService>()
-            .CreateInviteAsync("tests", note, validFor ?? TimeSpan.FromDays(1), grantsAdmin: false);
+            .CreateInviteAsync("tests", note, email: null, validFor ?? TimeSpan.FromDays(1), grantsAdmin: false);
 
         return $"{app.BaseUrl}/account/register/{invite.Token}";
     }

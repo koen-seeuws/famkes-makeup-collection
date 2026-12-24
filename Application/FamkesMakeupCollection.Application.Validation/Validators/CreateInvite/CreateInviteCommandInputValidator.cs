@@ -16,5 +16,11 @@ public sealed class CreateInviteCommandInputValidator : CommandInputValidatorBas
         RuleFor(c => c.Note)
             .OptionalText(CreateInviteCommand.MaxNoteLength)
             .WithMessage($"Keep the note under {CreateInviteCommand.MaxNoteLength} characters.");
+        RuleFor(c => c.Email)
+            .OptionalText(CreateInviteCommand.MaxEmailLength)
+            .WithMessage($"Keep the email address under {CreateInviteCommand.MaxEmailLength} characters.");
+        RuleFor(c => c.Email)
+            .EmailAddress().WithMessage("Enter a valid email address.")
+            .When(c => !string.IsNullOrWhiteSpace(c.Email));
     }
 }

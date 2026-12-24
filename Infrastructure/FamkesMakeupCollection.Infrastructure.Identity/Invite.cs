@@ -16,6 +16,9 @@ public sealed class Invite
     /// <summary>Who the invite is meant for, as a reminder for the administrator.</summary>
     public string? Note { get; set; }
 
+    /// <summary>The email address the invite was meant for, if the administrator filled one in.</summary>
+    public string? Email { get; set; }
+
     /// <summary>Whether the account created with this invite becomes an administrator.</summary>
     public bool GrantsAdmin { get; set; }
 

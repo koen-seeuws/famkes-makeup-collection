@@ -17,6 +17,10 @@
 {
     <div class="account-error" role="alert">@_error</div>
 }
+else if (PasswordChanged)
+{
+    <div class="account-notice" role="status">Your password was changed. Sign in with the new one.</div>
+}
 
 <EditForm Model="Input" method="post" OnValidSubmit="SignInAsync" FormName="login" class="account-form">
     <DataAnnotationsValidator />
@@ -36,6 +40,7 @@
     <button type="submit" class="account-button">Sign in</button>
 </EditForm>
 
+<p class="account-hint"><a href="account/forgot-password">Forgot your password?</a></p>
 <p class="account-hint">
     No account? This collection is private: ask its owner for an invite link.
 </p>
@@ -49,6 +54,10 @@
 
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
+
+    /// <summary>Whether somebody comes from the page where they chose a new password.</summary>
+    [SupplyParameterFromQuery]
+    private bool PasswordChanged { get; set; }
 
     private string? _error;
 

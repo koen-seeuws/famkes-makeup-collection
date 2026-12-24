@@ -26,6 +26,7 @@ public sealed class TestEnvironment : IAsyncLifetime
     public FakeCatalogServer Catalog { get; } = new();
     public FakeOpenBeautyFactsServer OpenBeautyFacts { get; } = new();
     public FakeMakeupApiServer MakeupApi { get; } = new();
+    public FakeResendServer Resend { get; } = new();
     public AppServer App { get; private set; } = default!;
     public IBrowser Browser { get; private set; } = default!;
 
@@ -36,7 +37,8 @@ public sealed class TestEnvironment : IAsyncLifetime
         await Catalog.StartAsync();
         await OpenBeautyFacts.StartAsync();
         await MakeupApi.StartAsync();
-        App = new AppServer(Catalog, OpenBeautyFacts, MakeupApi);
+        await Resend.StartAsync();
+        App = new AppServer(Catalog, OpenBeautyFacts, MakeupApi, Resend);
         App.StartServer();
         await App.CreateAdminRoleAsync();
 
@@ -56,5 +58,6 @@ public sealed class TestEnvironment : IAsyncLifetime
         await Catalog.DisposeAsync();
         await OpenBeautyFacts.DisposeAsync();
         await MakeupApi.DisposeAsync();
+        await Resend.DisposeAsync();
     }
 }
