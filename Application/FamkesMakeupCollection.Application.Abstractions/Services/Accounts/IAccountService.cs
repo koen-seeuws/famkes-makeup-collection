@@ -77,11 +77,18 @@ public interface IAccountService
     Task ForgetEmailChangeAsync(string token, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Changes the email address of an account, with the token that was sent to the new one. Replies with the old one, or
-    /// why it was not changed, e.g. an expired token or one for another account.
+    /// Changes the email address of an account, with the token that was sent to the new one. Replies with the old one and
+    /// a token for <see cref="UndoEmailChangeAsync"/>, or why it was not changed, e.g. an expired token or one for another
+    /// account.
     /// </summary>
-    Task<ConfirmEmailChangeResultDto> ConfirmEmailChangeAsync(string userId, string token,
-        CancellationToken cancellationToken = default);
+    Task<EmailChangedResultDto> ConfirmEmailChangeAsync(string userId, string token, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Puts the old email address of an account back together with a new password, with the token that was sent to that
+    /// address, and lets the account sign in again if it was locked out. Tokens for the addresses it had since then stop
+    /// working: they belong to whoever changed it. Replies why it was not put back, e.g. an expired token or a weak password.
+    /// </summary>
+    Task<EmailChangedResultDto> UndoEmailChangeAsync(string token, string password, CancellationToken cancellationToken = default);
 
     Task<bool> HasAdminAsync(CancellationToken cancellationToken = default);
 

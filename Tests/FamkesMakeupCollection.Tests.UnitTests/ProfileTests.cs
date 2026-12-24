@@ -11,8 +11,10 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.ChangePassword;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ConfirmEmailChange;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ResetPassword;
 using FamkesMakeupCollection.Application.Abstractions.Commands.SendPasswordReset;
+using FamkesMakeupCollection.Application.Abstractions.Commands.UndoEmailChange;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProfile;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetOpenEmailChange;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetOpenEmailUndo;
 using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 using FamkesMakeupCollection.Application.Abstractions.Services.Emails;
 using FamkesMakeupCollection.Application.Business;
@@ -187,7 +189,7 @@ public sealed class ProfileTests : IAsyncLifetime
         foreach (var contents in new[] { email.Text, WebUtility.HtmlDecode(email.Html) })
         {
             contents.Should().Contain("Wasn't this you?").And.Contain("Tell an administrator");
-            // The old address may be a typo, and somebody else's.
+            // Nobody ever confirmed the old address, so it may be a typo, and somebody else's: that gets no link either.
             contents.Should().NotContain(NewEmail).And.NotContain("Alice").And.NotContain("href").And.NotContain("https://");
         }
     }
@@ -355,6 +357,137 @@ public sealed class ProfileTests : IAsyncLifetime
         _emails.Sent[^1].Subject.Should().StartWith("Choose a new password");
     }
 
+    // ---- Putting the old email address back ----
+
+    [Fact]
+    public async Task The_old_address_is_put_back_together_with_a_new_password()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var undoToken = await ChangeToAsync(NewEmail);
+        _emails.Sent[^1].To.Should().Be(Email);
+        _emails.Sent[^1].Text.Should().Contain("for 7 days").And.NotContain(NewEmail).And.NotContain("administrator");
+        var stamp = (await AccountAsync(_alice)).SecurityStamp;
+        (await OpenUndoAsync(undoToken))!.Email.Should().Be(Email);
+
+        (await UndoAsync(undoToken)).Succeeded.Should().BeTrue();
+
+        var account = await AccountAsync(_alice);
+        (account.Email, account.UserName, account.EmailConfirmed).Should().Be((Email, Email, true));
+        account.SecurityStamp.Should().NotBe(stamp, "it signs out whoever changed it");
+        (await FindByEmailAsync(NewEmail)).Should().BeNull();
+        (await HasPasswordAsync(NewPassword)).Should().BeTrue();
+        (await HasPasswordAsync(Password)).Should().BeFalse();
+        // The address that is replaced now hears about it too, but can't put itself back.
+        _emails.Sent[^1].To.Should().Be(NewEmail);
+        _emails.Sent[^1].Text.Should().NotContain("https://");
+    }
+
+    [Fact]
+    public async Task An_undo_link_works_only_once()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var undoToken = await ChangeToAsync(NewEmail);
+        await UndoAsync(undoToken);
+
+        (await OpenUndoAsync(undoToken)).Should().BeNull();
+        (await UndoAsync(undoToken, "another new password")).Errors.Should().Equal(InvalidLink);
+        (await HasPasswordAsync(NewPassword)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task An_undo_link_works_for_seven_days()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var undoToken = await ChangeToAsync(NewEmail);
+
+        _time.Advance(TimeSpan.FromDays(7) - TimeSpan.FromSeconds(1));
+        (await OpenUndoAsync(undoToken)).Should().NotBeNull();
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        (await OpenUndoAsync(undoToken)).Should().BeNull();
+        (await UndoAsync(undoToken)).Errors.Should().Equal(InvalidLink);
+        (await ProfileAsync()).Email.Should().Be(NewEmail);
+    }
+
+    [Fact]
+    public async Task An_undo_link_still_works_after_choosing_a_password_that_is_too_short()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var undoToken = await ChangeToAsync(NewEmail);
+
+        (await UndoAsync(undoToken, "short")).Errors.Should().ContainSingle().Which.Should().Contain("at least 10 characters");
+        (await ErrorsOfAsync(() => UndoAsync(undoToken, ""))).Should().Equal("Choose a password.");
+        (await ProfileAsync()).Email.Should().Be(NewEmail);
+        (await HasPasswordAsync(Password)).Should().BeTrue();
+
+        (await UndoAsync(undoToken)).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Whoever_took_over_the_account_cannot_get_it_back_once_it_is_undone()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var alicesUndo = await ChangeToAsync("thief@example.com");
+        _time.Advance(TimeSpan.FromMinutes(5));
+        var thiefsUndo = await ChangeToAsync("thief@home.example.com");
+        await ChangeEmailAsync("thief@work.example.com");
+        var thiefsChange = LastToken();
+        await ChangePasswordAsync(Password, "a password of the thief");
+
+        (await UndoAsync(alicesUndo)).Succeeded.Should().BeTrue();
+
+        (await UndoAsync(thiefsUndo, "another new password")).Errors.Should().Equal(InvalidLink);
+        (await ConfirmAsync(thiefsChange)).Errors.Should().Equal(InvalidLink);
+        var profile = await ProfileAsync();
+        (profile.Email, profile.UnconfirmedEmail).Should().Be((Email, null));
+        (await HasPasswordAsync(NewPassword)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Whoever_took_over_the_account_cannot_stop_the_undo_with_a_link_of_their_own()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var alicesUndo = await ChangeToAsync("thief@example.com");
+        _time.Advance(TimeSpan.FromMinutes(5));
+        var thiefsUndo = await ChangeToAsync("thief@home.example.com");
+        (await UndoAsync(thiefsUndo, "a password of the thief")).Succeeded.Should().BeTrue();
+
+        (await UndoAsync(alicesUndo)).Succeeded.Should().BeTrue();
+
+        (await ProfileAsync()).Email.Should().Be(Email);
+        (await HasPasswordAsync(NewPassword)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Undoing_lets_an_account_that_was_locked_sign_in_again()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var undoToken = await ChangeToAsync(NewEmail);
+        for (var attempt = 1; attempt <= 5; attempt++)
+            await ErrorsOfAsync(() => ChangePasswordAsync("a wrong password", NewPassword));
+
+        await UndoAsync(undoToken);
+
+        var account = await AccountAsync(_alice);
+        (account.LockoutEnd, account.AccessFailedCount).Should().Be((null, 0));
+    }
+
+    [Fact]
+    public async Task An_old_address_that_somebody_else_has_by_now_is_not_put_back()
+    {
+        await ConfirmOldAddressAsync(_alice);
+        var undoToken = await ChangeToAsync(NewEmail);
+        _user.UserId = _bob;
+        await ChangeToAsync(Email);
+
+        (await UndoAsync(undoToken)).Errors.Should().Equal(
+            "There is another account with this email address by now. Ask an administrator for help.");
+
+        (await AccountAsync(_alice)).Email.Should().Be(NewEmail);
+        (await HasPasswordAsync(Password)).Should().BeTrue();
+        (await AccountAsync(_bob)).Email.Should().Be(Email);
+    }
+
     [Fact]
     public async Task What_happens_is_logged_and_emailed_without_anything_secret()
     {
@@ -367,6 +500,11 @@ public sealed class ProfileTests : IAsyncLifetime
         await ConfirmAsync("made-up");
         await ConfirmAsync(LastToken());
         await ChangePasswordAsync(Password, NewPassword);
+        await ChangeEmailAsync("alicia@example.com", NewPassword);
+        await ConfirmAsync(LastToken());
+        var undoToken = LastToken("undo-email-change");
+        await UndoAsync("made-up", "yet another password");
+        await UndoAsync(undoToken, "yet another password");
 
         var messages = _logs.Entries.Select(e => e.Message).ToList();
         messages.Should().Contain(m => m.StartsWith($"User {_alice} changed their name."));
@@ -374,11 +512,13 @@ public sealed class ProfileTests : IAsyncLifetime
         messages.Should().Contain(m => m.StartsWith($"User {_alice} asked for a new email address, and has to confirm it."));
         messages.Should().Contain(m => m.StartsWith($"User {_alice} confirmed their new email address."));
         messages.Should().Contain(m => m.StartsWith($"User {_alice} changed their password."));
+        messages.Should().Contain(m => m.StartsWith($"The old email address of user {_alice} was put back"));
 
-        messages.Should().NotContain(m => m.Contains(LastToken()) || m.Contains(Password) || m.Contains(NewPassword));
+        messages.Should().NotContain(m => m.Contains(LastToken()) || m.Contains(undoToken));
+        messages.Should().NotContain(m => m.Contains(Password) || m.Contains(NewPassword) || m.Contains("yet another password"));
         messages.Should().NotContain(m => m.Contains("example.com", StringComparison.OrdinalIgnoreCase) || m.Contains("Alicia"));
         // They may go to somebody else's address, so they don't say whose account it is about.
-        _emails.Sent.Select(e => e.To).Should().Equal(NewEmail, Email);
+        _emails.Sent.Select(e => e.To).Should().Equal(NewEmail, Email, "alicia@example.com", NewEmail, "alicia@example.com");
         _emails.Sent.Should().OnlyContain(e => !e.Html.Contains("Alicia"));
         _emails.Sent[0].Html.Should().NotContain(Email);
     }
@@ -400,13 +540,36 @@ public sealed class ProfileTests : IAsyncLifetime
     private Task<ConfirmEmailChangeCommandReply> ConfirmAsync(string token) =>
         Dispatcher.SendAsync(new ConfirmEmailChangeCommand { Token = token });
 
+    /// <summary>Changes the email address of the signed-in user, and confirms it.</summary>
+    /// <returns>The token in the link to put the old one back; empty when there is none.</returns>
+    private async Task<string> ChangeToAsync(string email)
+    {
+        await ChangeEmailAsync(email);
+        (await ConfirmAsync(LastToken())).Succeeded.Should().BeTrue();
+        return _emails.Sent[^1].Text.Contains("https://") ? LastToken("undo-email-change") : string.Empty;
+    }
+
+    private Task<GetOpenEmailUndoQueryReply?> OpenUndoAsync(string token) =>
+        Dispatcher.QueryAsync(new GetOpenEmailUndoQuery { Token = token });
+
+    private Task<UndoEmailChangeCommandReply> UndoAsync(string token, string password = NewPassword) =>
+        Dispatcher.SendAsync(new UndoEmailChangeCommand { Token = token, Password = password });
+
+    /// <summary>As if they confirmed the email address they signed up with.</summary>
+    private Task ConfirmOldAddressAsync(string userId) => WithUsersAsync(async users =>
+    {
+        var account = (await users.FindByIdAsync(userId))!;
+        account.EmailConfirmed = true;
+        return await users.UpdateAsync(account);
+    });
+
     private static async Task<IReadOnlyList<string>> ErrorsOfAsync(Func<Task> change) =>
         (await change.Should().ThrowAsync<CommandValidationException>()).Which.Errors;
 
-    /// <summary>The token in the last link to confirm a new email address.</summary>
-    private string LastToken() => _emails.Sent
+    /// <summary>The token in the last link to confirm a new email address, or to another page.</summary>
+    private string LastToken(string page = "confirm-change") => _emails.Sent
         .SelectMany(email => email.Text.Split('\n', ' '))
-        .Last(word => word.StartsWith("https://app.example.com/confirm-change/")).Split('/')[^1];
+        .Last(word => word.StartsWith($"https://app.example.com/{page}/")).Split('/')[^1];
 
     private Task<string> CreateAccountAsync(string firstName, string email) => WithUsersAsync(async users =>
     {

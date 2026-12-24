@@ -26,6 +26,8 @@ public sealed class AccountLinks : IAccountLinks
 
     public string ToConfirmEmailChange(string token) => To($"account/confirm-email-change/{Uri.EscapeDataString(token)}");
 
+    public string ToUndoEmailChange(string token) => To($"account/undo-email-change/{Uri.EscapeDataString(token)}");
+
     public string ToResetPassword(string userId, string token) =>
         To($"account/reset-password/{Uri.EscapeDataString(userId)}/{Uri.EscapeDataString(token)}");
 

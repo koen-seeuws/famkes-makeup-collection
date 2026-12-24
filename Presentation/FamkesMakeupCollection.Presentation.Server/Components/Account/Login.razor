@@ -27,6 +27,10 @@ else if (EmailConfirmed)
 {
     <div class="account-notice" role="status">Your email address is confirmed. You can sign in now.</div>
 }
+else if (EmailRestored)
+{
+    <div class="account-notice" role="status">You have your old email address back. Sign in with it, and with your new password.</div>
+}
 
 <EditForm Model="Input" method="post" OnValidSubmit="SignInAsync" FormName="login" class="account-form">
     <DataAnnotationsValidator />
@@ -73,6 +77,10 @@ else if (EmailConfirmed)
     /// <summary>Whether somebody comes from the page where they confirmed their email address.</summary>
     [SupplyParameterFromQuery]
     private bool EmailConfirmed { get; set; }
+
+    /// <summary>Whether somebody comes from the page where they put their old email address back.</summary>
+    [SupplyParameterFromQuery]
+    private bool EmailRestored { get; set; }
 
     private string? _error;
 

@@ -46,7 +46,7 @@ public sealed class DatabaseMigrationTests : IDisposable
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L);
+        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Business.Access;
 using FamkesMakeupCollection.Application.Business.Decorators;
 using FamkesMakeupCollection.Application.Business.Dispatching;
+using FamkesMakeupCollection.Application.Business.Emails;
 using FamkesMakeupCollection.Application.Validation;
 
 namespace FamkesMakeupCollection.Application.Business;
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddQueryHandlers();
         services.AddScoped<EditableCollections>();
         services.AddScoped(typeof(EditableItems<>));
+        services.AddScoped<OldAddressNotifier>();
 
         // Runs each use case in its own DI scope.
         services.AddScoped<IUseCaseDispatcher, UseCaseDispatcher>();

@@ -1,0 +1,126 @@
+@page "/account/undo-email-change/{Token}"
+@layout AccountLayout
+@* For whoever lost their account: they can't sign in, so the link is enough. *@
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using FamkesMakeupCollection.Application.Abstractions.Commands.UndoEmailChange
+@using FamkesMakeupCollection.Application.Abstractions.Queries.GetOpenEmailUndo
+@inject IUseCaseDispatcher Dispatcher
+@inject SignInManager<AppUser> SignInManager
+@inject NavigationManager Navigation
+
+<PageTitle>Get your account back · Famke's Makeup Collection</PageTitle>
+
+@* After submitting, the form stays, also if the link expired in the meantime: its error says so. *@
+@if (_undo is null && !HttpMethods.IsPost(HttpContext.Request.Method))
+{
+    <h1>Link not valid</h1>
+    <p class="account-hint">
+        This link is invalid, has expired or has already been used. Can't you sign in any more? Then ask an administrator
+        for help.
+    </p>
+    <a class="account-button" href="account/login">Go to the sign-in page</a>
+}
+else
+{
+    <h1>Get your account back</h1>
+    @if (_undo is not null)
+    {
+        <p class="account-hint">
+            Your account gets the email address @_undo.Email again. Choose a new password too, because somebody else knows the
+            old one. That signs them out within a few minutes.
+        </p>
+    }
+
+    @if (_errors.Count > 0)
+    {
+        <div class="account-error" role="alert" tabindex="-1" autofocus>
+            @foreach (var error in _errors)
+            {
+                <div>@error</div>
+            }
+        </div>
+    }
+
+    <EditForm Model="Input" method="post" OnValidSubmit="UndoAsync" OnInvalidSubmit="FocusInvalidField" FormName="undo-email-change" class="account-form">
+        <DataAnnotationsValidator />
+
+        @* Tells password managers which account they should save the new password for. *@
+        <input type="email" value="@_undo?.Email" autocomplete="username" readonly hidden />
+
+        <label for="password">New password <span class="account-label-hint">(at least 10 characters)</span></label>
+        <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="new-password" autofocus="@HasFocus(nameof(Input.Password))" />
+        <ValidationMessage For="() => Input.Password" />
+
+        <label for="confirm">Confirm password</label>
+        <InputText id="confirm" type="password" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" autofocus="@HasFocus(nameof(Input.ConfirmPassword))" />
+        <ValidationMessage For="() => Input.ConfirmPassword" />
+
+        <button type="submit" class="account-button">Get account back</button>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    [SupplyParameterFromForm]
+    private NewPasswordModel Input { get; set; } = default!;
+
+    private GetOpenEmailUndoQueryReply? _undo;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The field to start in: the first one, or after submitting the first that is not filled in right.</summary>
+    private string _focusedField = nameof(NewPasswordModel.Password);
+
+    /// <summary>What went wrong while saving gets the focus, rather than a field.</summary>
+    private bool HasFocus(string field) => _errors.Count == 0 && field == _focusedField;
+
+    private void FocusInvalidField(EditContext form)
+    {
+        if (!form.GetValidationMessages(form.Field(nameof(NewPasswordModel.Password))).Any())
+            _focusedField = nameof(NewPasswordModel.ConfirmPassword);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        _undo = await Dispatcher.QueryAsync(new GetOpenEmailUndoQuery { Token = Token });
+    }
+
+    private async Task UndoAsync()
+    {
+        try
+        {
+            var result = await Dispatcher.SendAsync(new UndoEmailChangeCommand { Token = Token, Password = Input.Password });
+            _errors = result.Errors;
+        }
+        catch (CommandValidationException ex)
+        {
+            _errors = ex.Errors;
+        }
+
+        if (_errors.Count > 0)
+            return;
+
+        // This browser may still be signed in, also with another account.
+        await SignInManager.SignOutAsync();
+        Navigation.NavigateTo("/account/login?emailRestored=true");
+    }
+
+    private sealed class NewPasswordModel
+    {
+        [Required(ErrorMessage = "Choose a password.")]
+        [StringLength(128, MinimumLength = 10, ErrorMessage = "Use at least 10 characters.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Confirm your password.")]
+        [Compare(nameof(Password), ErrorMessage = "The passwords don't match.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}

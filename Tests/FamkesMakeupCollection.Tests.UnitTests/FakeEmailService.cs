@@ -36,5 +36,7 @@ internal sealed class FakeAccountLinks : IAccountLinks
 
     public string ToConfirmEmailChange(string token) => $"https://app.example.com/confirm-change/{token}";
 
+    public string ToUndoEmailChange(string token) => $"https://app.example.com/undo-email-change/{token}";
+
     public string ToResetPassword(string userId, string token) => $"https://app.example.com/reset/{userId}/{token}";
 }

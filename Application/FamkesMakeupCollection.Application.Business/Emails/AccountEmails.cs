@@ -54,17 +54,22 @@ internal static class AccountEmails
     /// Goes to the old address, which may be somebody else's: people also change it to correct a typo. So it says neither
     /// whose account it is, nor the new address.
     /// </remarks>
-    public static EmailDto EmailChanged(string to) => Create(to,
+    /// <param name="undoLink">Puts the old address back. Empty when that address was never confirmed.</param>
+    public static EmailDto EmailChanged(string to, string? undoLink, TimeSpan undoWithin) => Create(to,
         subject: $"Your email address for {AppName} was changed",
         heading: "Your email address was changed",
         paragraphs:
         [
             $"The account on {AppName} with this email address now has another one. From now on you sign in with the new "
             + "email address, and emails about the account go there.",
-            $"Wasn't this you? Then somebody else knows your password. Tell an administrator of {AppName} right away, and "
-            + "choose a new password everywhere else you use the same one."
+            undoLink is null
+                ? $"Wasn't this you? Then somebody else knows your password. Tell an administrator of {AppName} right away, "
+                  + "and choose a new password everywhere else you use the same one."
+                : "Wasn't this you? Then somebody else knows your password. With the link below you get your account back: you "
+                  + "put this email address back, and choose a new password. It works once, for "
+                  + $"{undoWithin.TotalDays:0} days. Also choose a new password everywhere else you use the same one."
         ],
-        button: null, link: null,
+        button: undoLink is null ? null : "Get your account back", undoLink,
         footer: "Was this you? Then you can ignore this email.");
 
     public static EmailDto PasswordReset(AccountDto account, string link, TimeSpan validFor) => Create(account.Email,

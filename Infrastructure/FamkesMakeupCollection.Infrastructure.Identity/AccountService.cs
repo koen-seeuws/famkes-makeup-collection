@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeEmail;
 using FamkesMakeupCollection.Application.Abstractions.Commands.CreateInvite;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RedeemInvite;
+using FamkesMakeupCollection.Application.Abstractions.Commands.UndoEmailChange;
 using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 
 namespace FamkesMakeupCollection.Infrastructure.Identity;
@@ -431,7 +432,7 @@ internal sealed class AccountService : IAccountService
         await _db.EmailChanges.Where(c => c.TokenHash == hash).ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task<ConfirmEmailChangeResultDto> ConfirmEmailChangeAsync(string userId, string token,
+    public async Task<EmailChangedResultDto> ConfirmEmailChangeAsync(string userId, string token,
         CancellationToken cancellationToken = default)
     {
         // The new email address and the used link are saved together, or not at all.
@@ -447,11 +448,13 @@ internal sealed class AccountService : IAccountService
         {
             _logger.LogWarning("The email address of user {UserId} was not changed: the link is invalid, has expired, has already been used or is not theirs.",
                 userId);
-            return ConfirmEmailChangeResultDto.Failure(InvalidLink);
+            return EmailChangedResultDto.Failure(InvalidLink);
         }
 
         var user = await GetUserAsync(userId);
-        var oldEmail = user.Email!;
+        var before = ToDto(user);
+        // Whoever never confirmed the old address may have mistyped it: nobody else gets the account back with it.
+        var undoToken = user.EmailConfirmed ? NewToken() : null;
         user.Email = change.Email;
         user.UserName = change.Email;
         user.EmailConfirmed = true;
@@ -465,14 +468,82 @@ internal sealed class AccountService : IAccountService
             // The codes only: the descriptions repeat the email address.
             _logger.LogWarning("The email address of user {UserId} was not changed: {ErrorCodes}.", user.Id,
                 changed.Errors.Select(e => e.Code));
-            return ConfirmEmailChangeResultDto.Failure(changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
+            return EmailChangedResultDto.Failure(changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
                 ? "Somebody else has an account with this email address by now."
                 : "Your email address could not be changed. Try again later.");
         }
 
+        await _db.PreviousEmails.Where(p => p.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
+        if (undoToken is not null)
+        {
+            _db.PreviousEmails.Add(new PreviousEmail
+            {
+                TokenHash = Invite.HashToken(undoToken),
+                UserId = user.Id,
+                Email = before.Email,
+                ReplacedAt = now,
+                ExpiresAt = now + UndoEmailChangeCommand.ValidFor
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         _logger.LogInformation("User {UserId} confirmed their new email address.", user.Id);
-        return ConfirmEmailChangeResultDto.Changed(oldEmail);
+        return EmailChangedResultDto.Changed(before, undoToken);
+    }
+
+    public async Task<EmailChangedResultDto> UndoEmailChangeAsync(string token, string password,
+        CancellationToken cancellationToken = default)
+    {
+        // The old email address, the new password and the used link are saved together, or not at all.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var hash = Invite.HashToken(token);
+        var now = UtcNow;
+        var previous = await _db.PreviousEmails.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.TokenHash == hash && p.ExpiresAt > now, cancellationToken);
+
+        // Deleting it first makes a second click wait for this one, and then find nothing.
+        if (previous is null || await _db.PreviousEmails.Where(p => p.TokenHash == hash).ExecuteDeleteAsync(cancellationToken) != 1)
+        {
+            _logger.LogWarning("No old email address was put back: the link is invalid, has expired or has already been used.");
+            return EmailChangedResultDto.Failure(InvalidLink);
+        }
+
+        // Whoever took over the account must not get it back with an address they gave it since then.
+        await _db.PreviousEmails
+            .Where(p => p.UserId == previous.UserId && p.ReplacedAt >= previous.ReplacedAt)
+            .ExecuteDeleteAsync(cancellationToken);
+        await _db.EmailChanges.Where(c => c.UserId == previous.UserId).ExecuteDeleteAsync(cancellationToken);
+
+        var user = await GetUserAsync(previous.UserId);
+        var before = ToDto(user);
+        user.Email = previous.Email;
+        user.UserName = previous.Email;
+        user.EmailConfirmed = true;
+        // Somebody who guessed at the password may have locked it.
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        user.PasswordResetSentAt = null;
+
+        // Saves the account as well, and signs out everybody who was signed in to it.
+        var changed = await _userManager.ResetPasswordAsync(user, await _userManager.GeneratePasswordResetTokenAsync(user), password);
+        if (!changed.Succeeded)
+        {
+            // The codes only: some descriptions repeat the email address.
+            _logger.LogWarning("The old email address of user {UserId} was not put back: {ErrorCodes}.", user.Id,
+                changed.Errors.Select(e => e.Code));
+            return changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
+                ? EmailChangedResultDto.Failure("There is another account with this email address by now. Ask an administrator for help.")
+                : EmailChangedResultDto.Failure(changed.Errors.Select(e => e.Description).ToArray());
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        _logger.LogInformation("The old email address of user {UserId} was put back, with a new password.", user.Id);
+        return string.Equals(before.Email, previous.Email, StringComparison.OrdinalIgnoreCase)
+            ? EmailChangedResultDto.Unchanged()
+            // Without a token: otherwise whoever took over the account could do so again.
+            : EmailChangedResultDto.Changed(before, undoToken: null);
     }
 
     private async Task<AppUser> GetUserAsync(string userId) =>

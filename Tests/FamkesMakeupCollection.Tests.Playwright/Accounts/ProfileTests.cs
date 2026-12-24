@@ -17,6 +17,7 @@ public sealed class ProfileTests(TestEnvironment environment) : PlaywrightTest(e
     private MenuElement Menu => new(Page);
     private ProfilePage ProfilePage => new(Page);
     private ConfirmEmailChangePage ConfirmPage => new(Page);
+    private UndoEmailChangePage UndoPage => new(Page);
     private SignInPage SignInPage => new(Page);
 
     [Fact]
@@ -161,6 +162,40 @@ public sealed class ProfileTests(TestEnvironment environment) : PlaywrightTest(e
         await otherPage.SubmitAsync();
 
         await Expect(otherPage.Error).ToHaveTextAsync("This link is invalid, has expired or has already been used.");
+    }
+
+    /// <summary>Somebody else who knows the password changed it.</summary>
+    [Fact]
+    public async Task UndoingAnEmailChange_GivesTheAccountBackWithANewPassword()
+    {
+        var (user, link) = await AskForNewEmailAsync();
+        await WithAccountAsync(user.Email, (users, account) =>
+        {
+            account.EmailConfirmed = true;
+            return users.UpdateAsync(account);
+        });
+        await ConfirmPage.OpenAsync(link);
+        await ConfirmPage.SubmitAsync();
+        await Expect(ConfirmPage.Heading).ToHaveTextAsync("Email address changed");
+
+        var undoLink = (await Environment.Resend.WaitForEmailToAsync(user.Email)).LinkPath;
+        await Context.ClearCookiesAsync();
+        await UndoPage.OpenAsync(undoLink);
+        await Expect(UndoPage.Heading).ToHaveTextAsync("Get your account back");
+        await Expect(Page.GetByText($"Your account gets the email address {user.Email} again.")).ToBeVisibleAsync();
+        await UndoPage.SubmitAsync(NewPassword, "staple battery");
+        await Expect(UndoPage.Form.Root.GetByText("The passwords don't match.")).ToBeVisibleAsync();
+        await UndoPage.SubmitAsync(NewPassword);
+
+        await Expect(SignInPage.Notice).ToContainTextAsync("You have your old email address back.");
+        await SignInPage.SubmitAsync($"new.{user.Email}", TestUser.Password);
+        await Expect(SignInPage.Error).ToBeVisibleAsync();
+        await SignInAgainAsync(user.Email, NewPassword);
+        await Expect(App.Heading).ToHaveTextAsync("Dashboard");
+
+        await UndoPage.OpenAsync(undoLink);
+        await Expect(UndoPage.Heading).ToHaveTextAsync("Link not valid");
+        await Expect(UndoPage.Form.Root).ToBeHiddenAsync();
     }
 
     [Fact]

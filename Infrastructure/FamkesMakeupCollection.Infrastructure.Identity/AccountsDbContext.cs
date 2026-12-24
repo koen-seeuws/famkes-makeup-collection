@@ -17,6 +17,7 @@ public sealed class AccountsDbContext : IdentityDbContext<AppUser>, IDataProtect
     public DbSet<Invite> Invites => Set<Invite>();
     public DbSet<Registration> Registrations => Set<Registration>();
     public DbSet<EmailChange> EmailChanges => Set<EmailChange>();
+    public DbSet<PreviousEmail> PreviousEmails => Set<PreviousEmail>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -63,6 +64,15 @@ public sealed class AccountsDbContext : IdentityDbContext<AppUser>, IDataProtect
             change.Property(c => c.TokenHash).HasMaxLength(64).IsRequired().IsConcurrencyToken();
             change.HasIndex(c => c.TokenHash).IsUnique();
             change.Property(c => c.Email).HasMaxLength(256).IsRequired();
+        });
+
+        builder.Entity<PreviousEmail>(previous =>
+        {
+            previous.ToTable("PreviousEmails");
+            previous.HasKey(p => p.TokenHash);
+            previous.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId);
+            previous.Property(p => p.TokenHash).HasMaxLength(64);
+            previous.Property(p => p.Email).HasMaxLength(256).IsRequired();
         });
     }
 
