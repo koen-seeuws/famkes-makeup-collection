@@ -4,8 +4,10 @@
 @attribute [ExcludeFromInteractiveRouting]
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
+@using FamkesMakeupCollection.Application.Abstractions.Services.Emails
 @inject SignInManager<AppUser> SignInManager
 @inject UserManager<AppUser> UserManager
+@inject IEmailService Emails
 @inject NavigationManager Navigation
 @inject ILogger<Login> Logger
 
@@ -20,6 +22,10 @@
 else if (PasswordChanged)
 {
     <div class="account-notice" role="status">Your password was changed. Sign in with the new one.</div>
+}
+else if (EmailConfirmed)
+{
+    <div class="account-notice" role="status">Your email address is confirmed. You can sign in now.</div>
 }
 
 <EditForm Model="Input" method="post" OnValidSubmit="SignInAsync" FormName="login" class="account-form">
@@ -40,6 +46,11 @@ else if (PasswordChanged)
     <button type="submit" class="account-button">Sign in</button>
 </EditForm>
 
+@if (_error is not null && Emails.IsConfigured)
+{
+    @* For everybody, so nobody can find out who just signed up. *@
+    <p class="account-hint">Did you just sign up? Then first confirm your email address, with the link we emailed you.</p>
+}
 <p class="account-hint"><a href="account/forgot-password">Forgot your password?</a></p>
 <p class="account-hint">
     No account? This collection is private: ask its owner for an invite link.
@@ -58,6 +69,10 @@ else if (PasswordChanged)
     /// <summary>Whether somebody comes from the page where they chose a new password.</summary>
     [SupplyParameterFromQuery]
     private bool PasswordChanged { get; set; }
+
+    /// <summary>Whether somebody comes from the page where they confirmed their email address.</summary>
+    [SupplyParameterFromQuery]
+    private bool EmailConfirmed { get; set; }
 
     private string? _error;
 

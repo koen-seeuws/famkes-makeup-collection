@@ -22,6 +22,8 @@ public sealed class AccountLinks : IAccountLinks
 
     public string ToRegister(string inviteToken) => To($"account/register/{Uri.EscapeDataString(inviteToken)}");
 
+    public string ToConfirmEmail(string token) => To($"account/confirm-email/{Uri.EscapeDataString(token)}");
+
     public string ToResetPassword(string userId, string token) =>
         To($"account/reset-password/{Uri.EscapeDataString(userId)}/{Uri.EscapeDataString(token)}");
 

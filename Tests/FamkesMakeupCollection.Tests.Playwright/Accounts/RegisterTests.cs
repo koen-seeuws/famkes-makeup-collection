@@ -11,7 +11,7 @@ public sealed class RegisterTests(TestEnvironment environment) : PlaywrightTest(
     public async Task Register_WithAnInvite_CreatesAnAccountAndSignsIn()
     {
         var account = new NewAccount();
-        await OpenInviteAsync();
+        await OpenInviteAsync(emailedTo: account.Email);
         await Expect(Page).ToHaveTitleAsync("Create your account · Famke's Makeup Collection");
 
         await RegisterPage.SubmitAsync(account);
@@ -26,7 +26,7 @@ public sealed class RegisterTests(TestEnvironment environment) : PlaywrightTest(
     public async Task Register_CreatesAnAccountToSignInWithLater()
     {
         var account = new NewAccount();
-        await OpenInviteAsync();
+        await OpenInviteAsync(emailedTo: account.Email);
         await RegisterPage.SubmitAsync(account);
         await Expect(Page.GetByText("Your collection is still empty")).ToBeVisibleAsync();
         await Context.ClearCookiesAsync();
@@ -95,8 +95,9 @@ public sealed class RegisterTests(TestEnvironment environment) : PlaywrightTest(
     [Fact]
     public async Task Invite_ThatWasUsed_IsNotValid()
     {
-        var inviteLink = await OpenInviteAsync();
-        await RegisterPage.SubmitAsync(new NewAccount());
+        var account = new NewAccount();
+        var inviteLink = await OpenInviteAsync(emailedTo: account.Email);
+        await RegisterPage.SubmitAsync(account);
         await Expect(App.Heading).ToHaveTextAsync("Dashboard");
 
         await RegisterPage.OpenAsync(inviteLink);
@@ -124,9 +125,10 @@ public sealed class RegisterTests(TestEnvironment environment) : PlaywrightTest(
     }
 
     /// <summary>Opens the link of a new invite, and returns that link.</summary>
-    private async Task<string> OpenInviteAsync()
+    /// <param name="emailedTo">Who then doesn't have to confirm their email address. See <see cref="ConfirmEmailTests"/>.</param>
+    private async Task<string> OpenInviteAsync(string? emailedTo = null)
     {
-        var link = await Environment.App.CreateInviteAsync();
+        var link = await Environment.App.CreateInviteAsync(emailedTo: emailedTo);
         await RegisterPage.OpenAsync(link);
         return link;
     }

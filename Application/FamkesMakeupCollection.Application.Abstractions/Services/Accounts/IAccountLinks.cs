@@ -6,6 +6,9 @@ public interface IAccountLinks
     /// <summary>The page to create an account with an invite.</summary>
     string ToRegister(string inviteToken);
 
+    /// <summary>The page to confirm an email address.</summary>
+    string ToConfirmEmail(string token);
+
     /// <summary>The page to choose a new password.</summary>
     string ToResetPassword(string userId, string token);
 }

@@ -17,12 +17,28 @@ public interface IAccountService
     /// <summary>Revokes every unused invite that would make its account an administrator.</summary>
     Task RevokeOpenAdminInvitesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Remembers that this invite was just emailed, so whoever uses it there has shown that the address is theirs.</summary>
+    Task MarkInviteEmailedAsync(string token, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Creates the account and marks the invite as used, together or not at all (so an invite never creates two
     /// accounts). Validation problems, like a taken email or a weak password, come back as errors.
     /// </summary>
+    /// <param name="confirmEmail">
+    /// Whether somebody has to confirm their email address first, unless the invite was emailed to it. Then the reply only
+    /// has a token for <see cref="ConfirmEmailAsync"/>: there is no account yet, and the invite can still be used.
+    /// </param>
     Task<RedeemInviteResultDto> RedeemInviteAsync(string token, string firstName, string lastName, string email,
-        string password, CancellationToken cancellationToken = default);
+        string password, bool confirmEmail, CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets somebody who signed up, because the token to confirm their email address could not be sent.</summary>
+    Task ForgetRegistrationAsync(string token, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates the account of somebody who signed up, with the token that was sent to their email address, and marks the
+    /// invite as used. Replies why not, e.g. an expired token; empty when it was.
+    /// </summary>
+    Task<IReadOnlyList<string>> ConfirmEmailAsync(string token, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// A token to choose a new password for the account with this email address. Empty when there is no such account, or

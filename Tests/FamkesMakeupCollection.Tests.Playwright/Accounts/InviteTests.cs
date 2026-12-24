@@ -158,14 +158,14 @@ public sealed class InviteTests(TestEnvironment environment) : PlaywrightTest(en
     public async Task Invite_ThatWasUsed_SaysByWhom()
     {
         var account = new NewAccount();
-        await RegisterPage.OpenAsync(await Environment.App.CreateInviteAsync(_note));
+        await RegisterPage.OpenAsync(await Environment.App.CreateInviteAsync(emailedTo: account.Email));
         await RegisterPage.SubmitAsync(account);
         await Expect(App.Heading).ToHaveTextAsync("Dashboard");
 
         await OpenAdminPageAsync();
 
-        await Expect(AdminPage.InviteStatus(_note)).ToHaveTextAsync($"Used by {account.Email}");
-        await Expect(AdminPage.RevokeButton(_note)).ToBeHiddenAsync();
+        await Expect(AdminPage.InviteStatus(account.Email)).ToHaveTextAsync($"Used by {account.Email}");
+        await Expect(AdminPage.RevokeButton(account.Email)).ToBeHiddenAsync();
         await Expect(AdminPage.User(account.Email)).ToContainTextAsync(account.Name);
     }
 

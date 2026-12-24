@@ -17,7 +17,7 @@ public sealed class SignInPage(IPage page)
     public ILocator ForgotPasswordLink =>
         page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Forgot your password?", Exact = true });
 
-    /// <summary>That the password was changed, for somebody who just did that.</summary>
+    /// <summary>That the password was changed or the email address confirmed, for somebody who just did that.</summary>
     public ILocator Notice => page.GetByRole(AriaRole.Status);
 
     public ILocator Error => page.GetByRole(AriaRole.Alert);

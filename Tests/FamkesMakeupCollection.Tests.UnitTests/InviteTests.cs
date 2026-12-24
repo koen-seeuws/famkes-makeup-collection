@@ -19,6 +19,10 @@ using FamkesMakeupCollection.Infrastructure.Identity;
 namespace FamkesMakeupCollection.Tests.UnitTests;
 
 /// <summary>The invite use cases through the dispatcher, on an in-memory SQLite database.</summary>
+/// <remarks>
+/// Sending emails is only set up in the tests that email an invite, so an invite makes an account right away. See
+/// <see cref="EmailConfirmationTests"/> for confirming the email address first.
+/// </remarks>
 public sealed class InviteTests : IAsyncLifetime
 {
     private const string Password = "a long enough password";
@@ -26,7 +30,7 @@ public sealed class InviteTests : IAsyncLifetime
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly FakeTime _time = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
     private readonly FakeUserContext _user = new() { UserId = "admin-id", IsAdmin = true };
-    private readonly FakeEmailService _emails = new();
+    private readonly FakeEmailService _emails = new() { IsConfigured = false };
     private readonly RecordedLogs _logs = new();
     private ServiceProvider _services = default!;
 
@@ -269,6 +273,7 @@ public sealed class InviteTests : IAsyncLifetime
         var invite = await EmailInviteAsync("alice@example.com");
 
         invite.EmailError.Should().Be("Resend could not be reached.");
+        _emails.Problem = null;
         (await RedeemAsync(invite.Token, "alice@example.com")).Succeeded.Should().BeTrue();
     }
 
@@ -315,8 +320,11 @@ public sealed class InviteTests : IAsyncLifetime
         (await Dispatcher.SendAsync(new CreateInviteCommand { Note = "test", ValidFor = validFor ?? TimeSpan.FromDays(7) }))
         .Token;
 
-    private Task<CreateInviteCommandReply> EmailInviteAsync(string email) =>
-        Dispatcher.SendAsync(new CreateInviteCommand { Email = email, ValidFor = TimeSpan.FromDays(7) });
+    private Task<CreateInviteCommandReply> EmailInviteAsync(string email)
+    {
+        _emails.IsConfigured = true;
+        return Dispatcher.SendAsync(new CreateInviteCommand { Email = email, ValidFor = TimeSpan.FromDays(7) });
+    }
 
     private Task<RedeemInviteCommandReply> RedeemAsync(string token, string email) =>
         Dispatcher.SendAsync(new RedeemInviteCommand

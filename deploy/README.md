@@ -83,6 +83,10 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
 The app emails invites and links to choose a new password with [Resend](https://resend.com). Without it everything else
 works: administrators then send invite links themselves, but nobody can choose a new password.
 
+Whoever signs up with an invite link that you sent yourself first gets an email to confirm their address, and can sign in
+after that. That goes for the first administrator too. They don't have to when the app emailed the invite to that address,
+or when Resend isn't set up.
+
 1. In Resend, add your domain (*Domains* → *Add domain*) and create the DNS records it shows, in Cloudflare if that's
    where your DNS is. Sending works once the domain is *Verified*.
 2. Create an API key (*API keys* → *Create API key*) with only *Sending access*; give each environment its own.

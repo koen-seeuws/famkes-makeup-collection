@@ -24,6 +24,18 @@ internal static class AccountEmails
         button: "Create your account", link,
         footer: "Didn't expect this invite? Then you can ignore this email.");
 
+    /// <remarks>Goes to whatever address somebody filled in, so it repeats nothing else that they filled in.</remarks>
+    public static EmailDto ConfirmEmail(string to, string link, TimeSpan validFor) => Create(to,
+        subject: $"Confirm your email address for {AppName}",
+        heading: "Confirm your email address",
+        paragraphs:
+        [
+            $"Somebody signed up for {AppName} with this email address. Was it you? Then confirm it, and your account is ready.",
+            $"The link below works once, for {validFor.TotalHours:0} hours."
+        ],
+        button: "Confirm email address", link,
+        footer: "Wasn't this you? Then you can ignore this email: no account is created.");
+
     public static EmailDto PasswordReset(AccountDto account, string link, TimeSpan validFor) => Create(account.Email,
         subject: $"Choose a new password for {AppName}",
         heading: "Choose a new password",

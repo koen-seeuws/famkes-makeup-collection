@@ -13,7 +13,16 @@
 
 <PageTitle>Create your account · Famke's Makeup Collection</PageTitle>
 
-@if (_invite is null)
+@if (_confirmationSentTo is not null)
+{
+    <h1>Check your inbox</h1>
+    <p class="account-hint" role="status">
+        We emailed a link to @_confirmationSentTo. Open it to confirm your email address, and then you can sign in. It works
+        for @RedeemInviteCommand.ConfirmWithin.TotalHours hours. Nothing after a few minutes? Look in your spam folder too.
+    </p>
+    <p class="account-hint">Is that address wrong? <a href="account/register/@Token">Sign up again with the right one</a></p>
+}
+else if (_invite is null)
 {
     <h1>Invite not valid</h1>
     <p class="account-hint">
@@ -36,6 +45,13 @@ else
             {
                 <div>@error</div>
             }
+        </div>
+    }
+    else if (_invite.Unconfirmed is not null)
+    {
+        <div class="account-notice" role="status">
+            You signed up before, and we emailed a link to @_invite.Unconfirmed.Email to confirm that address. Didn't you get
+            it, or is the address wrong? Then sign up again.
         </div>
     }
 
@@ -76,6 +92,9 @@ else
     private GetOpenInviteQueryReply? _invite;
     private IReadOnlyList<string> _errors = [];
 
+    /// <summary>Where the link to confirm the email address went, for somebody who just signed up.</summary>
+    private string? _confirmationSentTo;
+
     /// <summary>The field to start in: the first one, or after saving failed the first that is not filled in right.</summary>
     private string _focusedField = nameof(RegisterModel.FirstName);
 
@@ -92,9 +111,13 @@ else
         Input ??= new();
         _invite = await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = Token });
 
+        if (!isNew || _invite is null)
+            return;
+
         // Most people sign in with the address they were invited on, but they can change it.
-        if (isNew && _invite?.Email is { } email)
-            Input.Email = email;
+        Input.Email = _invite.Unconfirmed?.Email ?? _invite.Email ?? string.Empty;
+        Input.FirstName = _invite.Unconfirmed?.FirstName ?? string.Empty;
+        Input.LastName = _invite.Unconfirmed?.LastName ?? string.Empty;
     }
 
     private async Task RegisterAsync()
@@ -126,7 +149,13 @@ else
             return;
         }
 
-        var user = await UserManager.FindByIdAsync(result.UserId!);
+        if (result.UserId is null)
+        {
+            _confirmationSentTo = Input.Email.Trim();
+            return;
+        }
+
+        var user = await UserManager.FindByIdAsync(result.UserId);
         await SignInManager.SignInAsync(user!, isPersistent: false);
         Navigation.NavigateTo("/");
     }

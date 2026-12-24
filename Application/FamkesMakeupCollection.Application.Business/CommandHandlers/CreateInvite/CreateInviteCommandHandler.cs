@@ -56,6 +56,7 @@ public class CreateInviteCommandHandler : ICommandHandler<CreateInviteCommand, C
         {
             await _emails.SendAsync(
                 AccountEmails.Invite(email, invitedBy, _links.ToRegister(invite.Token), invite.ExpiresAt), cancellationToken);
+            await _accounts.MarkInviteEmailedAsync(invite.Token, cancellationToken);
             return null;
         }
         catch (EmailUnavailableException ex)

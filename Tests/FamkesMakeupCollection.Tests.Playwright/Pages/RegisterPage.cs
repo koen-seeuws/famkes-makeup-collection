@@ -12,6 +12,12 @@ public sealed class RegisterPage(IPage page)
     /// <summary>Why no account was created, apart from what is wrong with a single field.</summary>
     public ILocator Error => page.GetByRole(AriaRole.Alert);
 
+    /// <summary>That there is an email with a link to confirm the address: either just now, or from signing up before.</summary>
+    public ILocator Confirmation => page.GetByRole(AriaRole.Status);
+
+    public ILocator SignUpAgainLink =>
+        page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Sign up again with the right one" });
+
     public Task OpenAsync(string inviteLink) => page.GotoAsync(inviteLink);
 
     public async Task SubmitAsync(NewAccount account)

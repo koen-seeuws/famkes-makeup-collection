@@ -15,6 +15,7 @@ public sealed class AccountsDbContext : IdentityDbContext<AppUser>, IDataProtect
     }
 
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<Registration> Registrations => Set<Registration>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -37,6 +38,19 @@ public sealed class AccountsDbContext : IdentityDbContext<AppUser>, IDataProtect
             invite.Property(i => i.Email).HasMaxLength(256);
             invite.Property(i => i.CreatedBy).HasMaxLength(256).IsRequired();
             invite.Property(i => i.RedeemedBy).HasMaxLength(256);
+            invite.HasOne(i => i.Registration).WithOne().HasForeignKey<Registration>(r => r.InviteId);
+        });
+
+        builder.Entity<Registration>(registration =>
+        {
+            registration.ToTable("Registrations");
+            registration.HasKey(r => r.InviteId);
+            // Of two people who sign up again at the same time, only one succeeds.
+            registration.Property(r => r.TokenHash).HasMaxLength(64).IsRequired().IsConcurrencyToken();
+            registration.HasIndex(r => r.TokenHash).IsUnique();
+            registration.Property(r => r.FirstName).HasMaxLength(100).IsRequired();
+            registration.Property(r => r.LastName).HasMaxLength(100).IsRequired();
+            registration.Property(r => r.Email).HasMaxLength(256).IsRequired();
         });
     }
 
