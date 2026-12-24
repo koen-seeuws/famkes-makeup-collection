@@ -5,6 +5,9 @@ public record GetInvitesQueryReply
 {
     public required int Id { get; init; }
     public string? Note { get; init; }
+
+    /// <summary>The email address the invite is for, if it was filled in.</summary>
+    public string? Email { get; init; }
     public bool GrantsAdmin { get; init; }
 
     /// <summary>The id of the administrator who created the invite ("system" for the first one).</summary>

@@ -1,10 +1,15 @@
 namespace FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 
-/// <summary>The created account's id, or why no account was created (e.g. the email is already taken).</summary>
-public record RedeemInviteResultDto(string? UserId, IReadOnlyList<string> Errors)
+/// <summary>What became of somebody who signed up with an invite.</summary>
+/// <param name="UserId">The created account's id.</param>
+/// <param name="ConfirmationToken">
+/// The secret for the link to confirm the email address with, when that has to happen before there is an account. It is not
+/// stored and cannot be retrieved later.
+/// </param>
+/// <param name="Errors">Why neither happened (e.g. the email is already taken).</param>
+public record RedeemInviteResultDto(string? UserId, string? ConfirmationToken, IReadOnlyList<string> Errors)
 {
-    public bool Succeeded => UserId is not null;
-
-    public static RedeemInviteResultDto Success(string userId) => new(userId, []);
-    public static RedeemInviteResultDto Failure(params string[] errors) => new(null, errors);
+    public static RedeemInviteResultDto Success(string userId) => new(userId, null, []);
+    public static RedeemInviteResultDto MustConfirm(string confirmationToken) => new(null, confirmationToken, []);
+    public static RedeemInviteResultDto Failure(params string[] errors) => new(null, null, errors);
 }

@@ -12,4 +12,10 @@ public sealed class AppUser : IdentityUser
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// When a link to choose a new password was last emailed, so that isn't done over and over. Empty once the password
+    /// was changed with it.
+    /// </summary>
+    public DateTime? PasswordResetSentAt { get; set; }
 }

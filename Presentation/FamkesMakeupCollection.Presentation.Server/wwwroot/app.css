@@ -735,6 +735,11 @@ a.use-soon-name:focus-visible,
         top: 4px;
         right: 0;
     }
+
+    /* Room for that button, next to a long email address. */
+    .mud-simple-table.stacked-table table tbody tr:has(td:not([data-label])) td:first-child {
+        padding-right: 40px !important;
+    }
 }
 
 /* ---- Alerts and snackbars ---- */
@@ -1432,11 +1437,25 @@ a.use-soon-name:focus-visible,
     font-size: 0.875rem;
 }
 
+.account-notice {
+    border: 1px solid #B9DAC7;
+    background: #E8F4ED;
+    color: var(--app-success-deep);
+    border-radius: var(--app-radius-small);
+    padding: 10px 14px;
+    font-size: 0.875rem;
+}
+
 .account-hint {
     color: var(--app-muted);
     font-size: 0.875rem;
     margin: 16px 0 0;
     overflow-wrap: anywhere;
+}
+
+.account-hint a {
+    color: var(--app-rose-deep);
+    font-weight: 700;
 }
 
 .invite-link {

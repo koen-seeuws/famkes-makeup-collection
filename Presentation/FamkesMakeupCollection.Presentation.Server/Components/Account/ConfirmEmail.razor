@@ -1,0 +1,73 @@
+@page "/account/confirm-email/{Token}"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Identity
+@using FamkesMakeupCollection.Application.Abstractions.Commands.ConfirmEmail
+@using FamkesMakeupCollection.Application.Abstractions.Queries.GetOpenEmailConfirmation
+@inject IUseCaseDispatcher Dispatcher
+@inject SignInManager<AppUser> SignInManager
+@inject NavigationManager Navigation
+
+<PageTitle>Confirm your email address · Famke's Makeup Collection</PageTitle>
+
+@if (_errors.Count > 0)
+{
+    <h1>Not confirmed</h1>
+    <div class="account-error" role="alert" tabindex="-1" autofocus>
+        @foreach (var error in _errors)
+        {
+            <div>@error</div>
+        }
+    </div>
+    <p class="account-hint">Did you confirm your email address before? Then you can just sign in.</p>
+    <a class="account-button" href="account/login">Go to sign in</a>
+}
+else if (_confirmation is null && !HttpMethods.IsPost(HttpContext.Request.Method))
+{
+    <h1>Link not valid</h1>
+    <p class="account-hint">
+        This link is invalid, has expired or has already been used. Did you confirm your email address before? Then you can
+        just sign in. Otherwise, open your invite link again to get a new email.
+    </p>
+    <a class="account-button" href="account/login">Go to sign in</a>
+}
+else
+{
+    <h1>Confirm your email address</h1>
+    @if (_confirmation is not null)
+    {
+        <p class="account-hint">You signed up with @_confirmation.Email. Confirm that it's yours, and your account is ready.</p>
+    }
+
+    @* A button, because some email programs open every link in an email to check it: that shouldn't confirm anything. *@
+    <form method="post" @onsubmit="ConfirmAsync" @formname="confirm-email" class="account-form">
+        <AntiforgeryToken />
+        <button type="submit" class="account-button" autofocus>Confirm email address</button>
+    </form>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private GetOpenEmailConfirmationQueryReply? _confirmation;
+    private IReadOnlyList<string> _errors = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _confirmation = await Dispatcher.QueryAsync(new GetOpenEmailConfirmationQuery { Token = Token });
+
+    private async Task ConfirmAsync()
+    {
+        _errors = (await Dispatcher.SendAsync(new ConfirmEmailCommand { Token = Token })).Errors;
+        if (_errors.Count > 0)
+            return;
+
+        // This browser may still be signed in with another account.
+        await SignInManager.SignOutAsync();
+        Navigation.NavigateTo("/account/login?emailConfirmed=true");
+    }
+}

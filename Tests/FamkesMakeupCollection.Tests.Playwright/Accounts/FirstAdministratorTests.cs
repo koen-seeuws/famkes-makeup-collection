@@ -11,7 +11,7 @@ public sealed partial class FirstAdministratorTests : PlaywrightTest
 
     public FirstAdministratorTests(TestEnvironment environment) : base(environment)
     {
-        _newApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts, environment.MakeupApi);
+        _newApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts, environment.MakeupApi, environment.Resend);
     }
 
     public override async ValueTask InitializeAsync()
@@ -41,6 +41,9 @@ public sealed partial class FirstAdministratorTests : PlaywrightTest
         await Expect(Page.GetByText("This is the first account: it will be the administrator, who can invite others.")).ToBeVisibleAsync();
 
         await registerPage.SubmitAsync(account);
+        var email = await Environment.Resend.WaitForEmailToAsync(account.Email);
+        await new ConfirmEmailPage(Page).ConfirmAsync(_newApp.BaseUrl + email.LinkPath);
+        await new SignInPage(Page).SubmitAsync(account.Email, account.Password);
         await new MenuElement(Page).Link("Admin").ClickAsync();
 
         await Expect(new AdminPage(Page).User(account.Email)).ToContainTextAsync("Administrator");

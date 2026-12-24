@@ -11,7 +11,7 @@ public sealed class OwnThemePicturesTests : PlaywrightTest
 
     public OwnThemePicturesTests(TestEnvironment environment) : base(environment)
     {
-        _ownApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts, environment.MakeupApi);
+        _ownApp = new AppServer(environment.Catalog, environment.OpenBeautyFacts, environment.MakeupApi, environment.Resend);
     }
 
     private ILocator Welcome => Page.ThemePicture("welcome");
@@ -67,7 +67,7 @@ public sealed class OwnThemePicturesTests : PlaywrightTest
         await AddAsync("empty.png", TestPictures.Blue);
         var account = new NewAccount();
         var registerPage = new RegisterPage(Page);
-        await registerPage.OpenAsync(await _ownApp.CreateInviteAsync());
+        await registerPage.OpenAsync(await _ownApp.CreateInviteAsync(emailedTo: account.Email));
 
         await registerPage.SubmitAsync(account);
 

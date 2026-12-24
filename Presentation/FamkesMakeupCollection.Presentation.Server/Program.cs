@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.CreateFirstAdminInvite;
+using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 using FamkesMakeupCollection.Application.Business;
 using FamkesMakeupCollection.Infrastructure.AzureBlobStorage;
 using FamkesMakeupCollection.Infrastructure.DiskStorage;
@@ -17,6 +18,7 @@ using FamkesMakeupCollection.Infrastructure.MakeupApi;
 using FamkesMakeupCollection.Infrastructure.Migrations;
 using FamkesMakeupCollection.Infrastructure.OpenBeautyFacts;
 using FamkesMakeupCollection.Infrastructure.PictureDownload;
+using FamkesMakeupCollection.Infrastructure.Resend;
 using FamkesMakeupCollection.Presentation.Server;
 using FamkesMakeupCollection.Presentation.Server.Api;
 using FamkesMakeupCollection.Presentation.Server.Components;
@@ -60,6 +62,12 @@ builder.Services.AddPictureDownload();
 builder.Services.AddInciApiServices(builder.Configuration);
 builder.Services.AddOpenBeautyFactsServices(builder.Configuration);
 builder.Services.AddMakeupApiServices(builder.Configuration);
+
+// Emailing invites, and links to choose a new password.
+builder.Services.AddResendServices(builder.Configuration);
+builder.Services.AddSingleton<IAccountLinks, AccountLinks>();
+builder.Services.AddSingleton<PasswordResetQueue>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PasswordResetQueue>());
 
 // The pictures that decorate the app, which can be replaced by one's own.
 builder.Services.Configure<ThemeOptions>(builder.Configuration.GetSection(ThemeOptions.SectionName));
@@ -198,6 +206,10 @@ static void LogSetup(WebApplication app, DatabaseProvider databaseProvider, Pict
 
     if (!app.Services.GetRequiredService<IOptions<InciApiOptions>>().Value.IsConfigured)
         app.Logger.LogWarning("Looking up products by their barcode on INCI API won't work: InciApi:ApiKey is not configured.");
+    if (!app.Services.GetRequiredService<IOptions<ResendOptions>>().Value.IsConfigured)
+        app.Logger.LogWarning("Emailing invites and new passwords won't work: Resend:ApiKey and Resend:From are not configured.");
+    else if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["PublicBaseUrl"]))
+        app.Logger.LogWarning("The links in emails won't work: PublicBaseUrl is not configured.");
 }
 
 // Until somebody is an administrator, log a one-time link to create the administrator account.
@@ -209,14 +221,8 @@ static async Task LogFirstAdminInviteAsync(WebApplication app)
     if (invite is null)
         return;
 
-    app.Lifetime.ApplicationStarted.Register(() =>
-    {
-        // Behind a reverse proxy (Docker) the app's own URL (http://+:8080) is no use: prefer the public one.
-        var publicBaseUrl = app.Configuration["PublicBaseUrl"];
-        var baseUrl = (string.IsNullOrWhiteSpace(publicBaseUrl) ? app.Urls.FirstOrDefault() : publicBaseUrl)
-            ?.TrimEnd('/') ?? string.Empty;
-        app.Logger.LogWarning(
-            "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
-            $"{baseUrl}/account/register/{invite.Token}");
-    });
+    // The server only knows its own address once it has started.
+    app.Lifetime.ApplicationStarted.Register(() => app.Logger.LogWarning(
+        "There is no administrator yet. Create the administrator account within 24 hours at: {InviteUrl}",
+        app.Services.GetRequiredService<IAccountLinks>().ToRegister(invite.Token)));
 }

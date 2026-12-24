@@ -57,6 +57,8 @@ public class ApiContractTests
     {
         Contracts.Invites.CreateInviteRequest.MaxNoteLength.Should()
             .Be(Application.Abstractions.Commands.CreateInvite.CreateInviteCommand.MaxNoteLength);
+        Contracts.Invites.CreateInviteRequest.MaxEmailLength.Should()
+            .Be(Application.Abstractions.Commands.CreateInvite.CreateInviteCommand.MaxEmailLength);
         Contracts.Invites.CreateInviteRequest.MaxValidity.Should()
             .Be(Application.Abstractions.Commands.CreateInvite.CreateInviteCommand.MaxValidity);
     }

@@ -16,6 +16,12 @@ public sealed class Invite
     /// <summary>Who the invite is meant for, as a reminder for the administrator.</summary>
     public string? Note { get; set; }
 
+    /// <summary>The email address the invite was meant for, if the administrator filled one in.</summary>
+    public string? Email { get; set; }
+
+    /// <summary>When the link was emailed to <see cref="Email"/>. Empty when that failed, or was never asked.</summary>
+    public DateTime? EmailedAt { get; set; }
+
     /// <summary>Whether the account created with this invite becomes an administrator.</summary>
     public bool GrantsAdmin { get; set; }
 
@@ -28,6 +34,9 @@ public sealed class Invite
 
     /// <summary>The email address of the account that was created with this invite.</summary>
     public string? RedeemedBy { get; set; }
+
+    /// <summary>Who signed up with this invite, as long as they still have to confirm their email address.</summary>
+    public Registration? Registration { get; set; }
 
     public InviteStatus GetStatus(DateTime utcNow) =>
         RedeemedAt is not null ? InviteStatus.Used

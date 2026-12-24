@@ -9,9 +9,11 @@ using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 namespace FamkesMakeupCollection.Infrastructure.Identity;
 
 /// <summary>Accounts and invites with ASP.NET Core Identity, in <see cref="AccountsDbContext"/>.</summary>
-/// <remarks>Logs ids only: no names, email addresses or passwords, and no invite tokens, as those give access.</remarks>
+/// <remarks>Logs ids only: no names, email addresses or passwords, and no tokens, as those give access.</remarks>
 internal sealed class AccountService : IAccountService
 {
+    private const string InvalidLink = "This link is invalid, has expired or has already been used.";
+
     private readonly AccountsDbContext _db;
     private readonly UserManager<AppUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
@@ -30,16 +32,16 @@ internal sealed class AccountService : IAccountService
 
     private DateTime UtcNow => _time.GetUtcNow().UtcDateTime;
 
-    public async Task<CreatedInviteDto> CreateInviteAsync(string createdBy, string? note, TimeSpan validFor,
-        bool grantsAdmin, CancellationToken cancellationToken = default)
+    public async Task<CreatedInviteDto> CreateInviteAsync(string createdBy, string? note, string? email,
+        TimeSpan validFor, bool grantsAdmin, CancellationToken cancellationToken = default)
     {
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var token = NewToken();
         var now = UtcNow;
         var invite = new Invite
         {
             TokenHash = Invite.HashToken(token),
             Note = note,
+            Email = email,
             GrantsAdmin = grantsAdmin,
             CreatedBy = createdBy,
             CreatedAt = now,
@@ -75,8 +77,18 @@ internal sealed class AccountService : IAccountService
             _logger.LogInformation("Revoked {InviteCount} earlier administrator invites that were not used.", revoked);
     }
 
+    public async Task MarkInviteEmailedAsync(string token, CancellationToken cancellationToken = default)
+    {
+        var hash = Invite.HashToken(token);
+        var now = UtcNow;
+
+        await _db.Invites
+            .Where(i => i.TokenHash == hash)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.EmailedAt, now), cancellationToken);
+    }
+
     public async Task<RedeemInviteResultDto> RedeemInviteAsync(string token, string firstName, string lastName,
-        string email, string password, CancellationToken cancellationToken = default)
+        string email, string password, bool confirmEmail, CancellationToken cancellationToken = default)
     {
         // The account and the used invite are saved together, or not at all.
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
@@ -92,22 +104,133 @@ internal sealed class AccountService : IAccountService
             return RedeemInviteResultDto.Failure("This invite link is invalid, has expired or has already been used.");
         }
 
-        // Identity needs a user name: the email address doubles as one.
-        var user = new AppUser { UserName = email, Email = email, FirstName = firstName, LastName = lastName, CreatedAt = now };
+        // Whoever got the invite by email has shown that the address is theirs.
+        var isConfirmed = invite.EmailedAt is not null && string.Equals(invite.Email, email, StringComparison.OrdinalIgnoreCase);
+        var user = NewUser(firstName, lastName, email, isConfirmed);
 
-        var created = await _userManager.CreateAsync(user, password);
-        if (!created.Succeeded)
+        var result = confirmEmail && !isConfirmed
+            ? await RegisterAsync(invite, user, password, cancellationToken)
+            : await CreateAccountAsync(invite, user, () => _userManager.CreateAsync(user, password), cancellationToken);
+
+        if (result.Errors.Count == 0)
+            await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task ForgetRegistrationAsync(string token, CancellationToken cancellationToken = default)
+    {
+        var hash = Invite.HashToken(token);
+
+        await _db.Registrations.Where(r => r.TokenHash == hash).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> ConfirmEmailAsync(string token, CancellationToken cancellationToken = default)
+    {
+        // The account, the used invite and the used link are saved together, or not at all.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var hash = Invite.HashToken(token);
+        var now = UtcNow;
+        var registration = await _db.Registrations.AsNoTracking()
+            .SingleOrDefaultAsync(r => r.TokenHash == hash && r.ExpiresAt > now, cancellationToken);
+        var invite = registration is null
+            ? null
+            : await _db.Invites.AsNoTracking().SingleOrDefaultAsync(
+                i => i.Id == registration.InviteId && i.RedeemedAt == null && i.RevokedAt == null, cancellationToken);
+
+        // Deleting it first makes a second click wait for this one, and then find nothing.
+        if (registration is null || invite is null
+            || await _db.Registrations.Where(r => r.TokenHash == hash).ExecuteDeleteAsync(cancellationToken) != 1)
         {
-            // The codes only: the descriptions repeat the email address.
-            _logger.LogInformation("No account was created with invite {InviteId}: {ErrorCodes}.",
-                invite.Id, created.Errors.Select(e => e.Code));
-            return RedeemInviteResultDto.Failure(created.Errors
-                .Where(e => e.Code is not (nameof(IdentityErrorDescriber.DuplicateUserName)
-                    or nameof(IdentityErrorDescriber.InvalidUserName)))
-                .Select(e => e.Description)
-                .DefaultIfEmpty("The account could not be created.")
-                .ToArray());
+            _logger.LogWarning("No email address was confirmed: the link is invalid, has expired or has already been used.");
+            return [InvalidLink];
         }
+
+        var user = NewUser(registration.FirstName, registration.LastName, registration.Email, isConfirmed: true);
+        user.PasswordHash = registration.PasswordHash;
+
+        var result = await CreateAccountAsync(invite, user, () => _userManager.CreateAsync(user), cancellationToken);
+        if (result.Errors.Count == 0)
+            await transaction.CommitAsync(cancellationToken);
+        return result.Errors;
+    }
+
+    private AppUser NewUser(string firstName, string lastName, string email, bool isConfirmed) => new()
+    {
+        // Identity needs a user name: the email address doubles as one.
+        UserName = email,
+        Email = email,
+        EmailConfirmed = isConfirmed,
+        FirstName = firstName,
+        LastName = lastName,
+        CreatedAt = UtcNow
+    };
+
+    /// <summary>Keeps who signed up until they confirm their email address, instead of whoever did so with this invite before.</summary>
+    private async Task<RedeemInviteResultDto> RegisterAsync(Invite invite, AppUser user, string password,
+        CancellationToken cancellationToken)
+    {
+        // What Identity checks when it creates an account, so they hear about it now instead of after confirming.
+        var errors = new List<IdentityError>();
+        foreach (var validator in _userManager.PasswordValidators)
+            errors.AddRange((await validator.ValidateAsync(_userManager, user, password)).Errors);
+        foreach (var validator in _userManager.UserValidators)
+            errors.AddRange((await validator.ValidateAsync(_userManager, user)).Errors);
+        if (errors.Count > 0)
+            return NotCreated(invite, errors);
+
+        // Nobody can use these any more.
+        var now = UtcNow;
+        await _db.Registrations.Where(r => r.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
+
+        var earlier = await _db.Registrations.SingleOrDefaultAsync(r => r.InviteId == invite.Id, cancellationToken);
+        if (earlier is not null && string.Equals(earlier.Email, user.Email, StringComparison.OrdinalIgnoreCase)
+            && now - earlier.CreatedAt < RedeemInviteCommand.ConfirmationInterval)
+        {
+            _logger.LogInformation("Somebody signed up with invite {InviteId} again, too soon after the last time.", invite.Id);
+            return RedeemInviteResultDto.Failure(
+                $"We just emailed a link to {earlier.Email}. Look in that inbox, or try again in a minute.");
+        }
+
+        var token = NewToken();
+        var registration = new Registration
+        {
+            InviteId = invite.Id,
+            TokenHash = Invite.HashToken(token),
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Email = user.Email!,
+            PasswordHash = _userManager.PasswordHasher.HashPassword(user, password),
+            CreatedAt = now,
+            ExpiresAt = now + RedeemInviteCommand.ConfirmWithin
+        };
+        if (earlier is null)
+            _db.Registrations.Add(registration);
+        else
+            _db.Entry(earlier).CurrentValues.SetValues(registration);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            // E.g. a double click on the button: the other one gets the email.
+            _logger.LogWarning(ex, "Somebody signed up with invite {InviteId} twice at the same time.", invite.Id);
+            return RedeemInviteResultDto.Failure("Somebody just signed up with this invite. Look in your inbox, or try again in a minute.");
+        }
+
+        _logger.LogInformation("Somebody signed up with invite {InviteId}, and has to confirm their email address.", invite.Id);
+        return RedeemInviteResultDto.MustConfirm(token);
+    }
+
+    /// <summary>Creates the account and marks the invite as used, in the transaction of the caller.</summary>
+    private async Task<RedeemInviteResultDto> CreateAccountAsync(Invite invite, AppUser user, Func<Task<IdentityResult>> create,
+        CancellationToken cancellationToken)
+    {
+        var created = await create();
+        if (!created.Succeeded)
+            return NotCreated(invite, created.Errors);
 
         if (invite.GrantsAdmin)
         {
@@ -124,6 +247,7 @@ internal sealed class AccountService : IAccountService
         }
 
         // Claim the invite only if nobody else did in the meantime.
+        var now = UtcNow;
         var claimed = await _db.Invites
             .Where(i => i.Id == invite.Id && i.RedeemedAt == null && i.RevokedAt == null)
             .ExecuteUpdateAsync(s => s
@@ -135,11 +259,82 @@ internal sealed class AccountService : IAccountService
             return RedeemInviteResultDto.Failure("This invite link has already been used.");
         }
 
-        await transaction.CommitAsync(cancellationToken);
-
-        _logger.LogInformation("Account {UserId} was created with invite {InviteId} (admin: {IsAdmin}).",
-            user.Id, invite.Id, invite.GrantsAdmin);
+        _logger.LogInformation("Account {UserId} was created with invite {InviteId} (admin: {IsAdmin}, confirmed email: {EmailConfirmed}).",
+            user.Id, invite.Id, invite.GrantsAdmin, user.EmailConfirmed);
         return RedeemInviteResultDto.Success(user.Id);
+    }
+
+    private RedeemInviteResultDto NotCreated(Invite invite, IEnumerable<IdentityError> errors)
+    {
+        var reasons = errors.ToList();
+
+        // The codes only: the descriptions repeat the email address.
+        _logger.LogInformation("No account was created with invite {InviteId}: {ErrorCodes}.", invite.Id, reasons.Select(e => e.Code));
+        return RedeemInviteResultDto.Failure(reasons
+            .Where(e => e.Code is not (nameof(IdentityErrorDescriber.DuplicateUserName)
+                or nameof(IdentityErrorDescriber.InvalidUserName)))
+            .Select(e => e.Description)
+            .DefaultIfEmpty("The account could not be created.")
+            .ToArray());
+    }
+
+    public async Task<PasswordResetDto?> CreatePasswordResetAsync(string email, TimeSpan interval,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            _logger.LogInformation("Somebody asked for a new password, but there is no account with that email address.");
+            return null;
+        }
+
+        if (user.PasswordResetSentAt is { } sentAt && UtcNow - sentAt < interval)
+        {
+            _logger.LogInformation("User {UserId} asked for a new password again. The link sent at {SentAt:u} still works.",
+                user.Id, sentAt);
+            return null;
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        return new PasswordResetDto(ToDto(user), PasswordResetTokens.ToLink(token));
+    }
+
+    public async Task MarkPasswordResetSentAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var now = UtcNow;
+
+        await _db.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordResetSentAt, now), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> ResetPasswordAsync(string userId, string token, string password,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            _logger.LogWarning("No password was changed: the link is for an account that does not exist.");
+            return [InvalidLink];
+        }
+
+        // Saved together with the new password, or not at all. Whoever forgot their password may well be locked out.
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        user.PasswordResetSentAt = null;
+
+        var changed = await _userManager.ResetPasswordAsync(user, PasswordResetTokens.FromLink(token), password);
+        if (!changed.Succeeded)
+        {
+            _logger.LogWarning("The password of user {UserId} was not changed: {ErrorCodes}.", user.Id,
+                changed.Errors.Select(e => e.Code));
+            return changed.Errors
+                .Select(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken) ? InvalidLink : e.Description)
+                .ToList();
+        }
+
+        _logger.LogInformation("User {UserId} chose a new password.", user.Id);
+        return [];
     }
 
     public async Task<bool> HasAdminAsync(CancellationToken cancellationToken = default) =>
@@ -157,6 +352,10 @@ internal sealed class AccountService : IAccountService
         var users = await _db.Users.AsNoTracking().Where(u => ids.Contains(u.Id.ToUpper())).ToListAsync(cancellationToken);
         return users.ConvertAll(ToDto);
     }
+
+    /// <summary>A secret for a link, that nobody can guess.</summary>
+    private static string NewToken() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static AccountDto ToDto(AppUser user) => new(user.Id, user.FirstName, user.LastName, user.Email!);
 }

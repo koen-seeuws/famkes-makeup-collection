@@ -78,6 +78,32 @@ Or create a release on GitHub with a new `v1.0.0` tag. The *Docker image* workfl
    `app` container (Portainer → *Containers* → *famkes-makeup-collection-app-1* or *famkes-makeup-collection-test-app-1* →
    *Logs*); it's valid for 24 hours and a new one is logged on every restart until it's used.
 
+## Sending emails with Resend
+
+The app emails invites and links to choose a new password with [Resend](https://resend.com). Without it everything else
+works: administrators then send invite links themselves, but nobody can choose a new password.
+
+Whoever signs up with an invite link that you sent yourself first gets an email to confirm their address, and can sign in
+after that. That goes for the first administrator too. They don't have to when the app emailed the invite to that address,
+or when Resend isn't set up.
+
+1. In Resend, add your domain (*Domains* → *Add domain*) and create the DNS records it shows, in Cloudflare if that's
+   where your DNS is. Sending works once the domain is *Verified*.
+2. Create an API key (*API keys* → *Create API key*) with only *Sending access*; give each environment its own.
+3. Set each stack's `RESEND_API_KEY` to its key and `RESEND_FROM` to a sender on that domain, e.g.
+   `Famke's Makeup Collection <makeup@example.com>`.
+4. Check that `PUBLIC_BASE_URL` is set: the links in the emails start with it.
+
+To try it on your own computer, keep the settings in the user secrets of the server project:
+
+```bash
+dotnet user-secrets --project Presentation/FamkesMakeupCollection.Presentation.Server set Resend:ApiKey re_...
+dotnet user-secrets --project Presentation/FamkesMakeupCollection.Presentation.Server set Resend:From "Famke's Makeup Collection <makeup@example.com>"
+```
+
+Until your domain is verified, Resend's own sender `onboarding@resend.dev` can only send to the email address of your
+Resend account.
+
 ## HTTPS through the Cloudflare Tunnel
 
 The apps have no port open on the server: they join the Docker network of your cloudflared tunnel, `cloudflared`

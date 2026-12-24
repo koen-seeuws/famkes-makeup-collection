@@ -1,4 +1,5 @@
 using FamkesMakeupCollection.Presentation.Contracts.Invites;
+using FamkesMakeupCollection.Tests.Playwright.Fakes;
 using FamkesMakeupCollection.Tests.Playwright.Infrastructure;
 using FamkesMakeupCollection.Tests.Playwright.Pages;
 
@@ -22,6 +23,53 @@ public sealed class InviteTests(TestEnvironment environment) : PlaywrightTest(en
 
         await RegisterPage.OpenAsync(link);
         await Expect(RegisterPage.Heading).ToHaveTextAsync("Create your account");
+    }
+
+    [Fact]
+    public async Task EmailInvite_SendsTheLinkToCreateAnAccountWith()
+    {
+        var account = new NewAccount();
+        await OpenAdminPageAsync();
+
+        var link = await AdminPage.EmailInviteAsync(account.Email);
+
+        await Expect(AdminPage.CreatedMessage).ToContainTextAsync($"The invite is on its way to {account.Email}.");
+        await Expect(AdminPage.InviteStatus(account.Email)).ToHaveTextAsync("Open");
+        var email = await Environment.Resend.WaitForEmailToAsync(account.Email);
+        email.Subject.Should().Be("Your invite to Famke's Makeup Collection");
+        new Uri(link).AbsolutePath.Should().Be(email.LinkPath);
+
+        await RegisterPage.OpenAsync(email.LinkPath);
+        await Expect(RegisterPage.Form.Field("Email (you sign in with it)")).ToHaveValueAsync(account.Email);
+        await RegisterPage.SubmitAsync(account);
+        await Expect(App.Heading).ToHaveTextAsync("Dashboard");
+    }
+
+    [Fact]
+    public async Task EmailInvite_ThatCannotBeSent_StillGivesTheLink()
+    {
+        var account = new NewAccount { Email = $"{FakeResendServer.RefusedRecipient}{Guid.NewGuid():N}@example.com" };
+        await OpenAdminPageAsync();
+
+        var link = await AdminPage.EmailInviteAsync(account.Email);
+
+        await Expect(AdminPage.CreatedMessage).ToContainTextAsync(
+            $"The invite could not be emailed to {account.Email}, so send the link yourself. Resend could not send the email: The example.com domain is not verified.");
+        await RegisterPage.OpenAsync(link);
+        await Expect(RegisterPage.Heading).ToHaveTextAsync("Create your account");
+    }
+
+    [Fact]
+    public async Task EmailInvite_ToSomebodyWithAnAccount_IsRefused()
+    {
+        var other = await CreateUserAsync("Lotte");
+        await OpenAdminPageAsync();
+
+        await AdminPage.SubmitEmailInviteAsync(other.Email);
+
+        await App.ExpectMessageAsync("Somebody already has an account with this email address.");
+        await Expect(AdminPage.CreatedLink).ToBeHiddenAsync();
+        Environment.Resend.EmailsTo(other.Email).Should().BeEmpty();
     }
 
     [Theory]
@@ -110,14 +158,14 @@ public sealed class InviteTests(TestEnvironment environment) : PlaywrightTest(en
     public async Task Invite_ThatWasUsed_SaysByWhom()
     {
         var account = new NewAccount();
-        await RegisterPage.OpenAsync(await Environment.App.CreateInviteAsync(_note));
+        await RegisterPage.OpenAsync(await Environment.App.CreateInviteAsync(emailedTo: account.Email));
         await RegisterPage.SubmitAsync(account);
         await Expect(App.Heading).ToHaveTextAsync("Dashboard");
 
         await OpenAdminPageAsync();
 
-        await Expect(AdminPage.InviteStatus(_note)).ToHaveTextAsync($"Used by {account.Email}");
-        await Expect(AdminPage.RevokeButton(_note)).ToBeHiddenAsync();
+        await Expect(AdminPage.InviteStatus(account.Email)).ToHaveTextAsync($"Used by {account.Email}");
+        await Expect(AdminPage.RevokeButton(account.Email)).ToBeHiddenAsync();
         await Expect(AdminPage.User(account.Email)).ToContainTextAsync(account.Name);
     }
 

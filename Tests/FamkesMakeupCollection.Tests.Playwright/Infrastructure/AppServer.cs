@@ -16,8 +16,8 @@ namespace FamkesMakeupCollection.Tests.Playwright.Infrastructure;
 /// <summary>
 /// The real server and browser app on a free local port, with an empty database and picture folders of its own. Only what
 /// is on the internet is replaced: INCI API by <see cref="FakeCatalogServer"/>, Open Beauty Facts by
-/// <see cref="FakeOpenBeautyFactsServer"/>, Makeup API by <see cref="FakeMakeupApiServer"/>, and other websites by
-/// <see cref="FakePictureDownloadService"/>.
+/// <see cref="FakeOpenBeautyFactsServer"/>, Makeup API by <see cref="FakeMakeupApiServer"/>, Resend by
+/// <see cref="FakeResendServer"/>, and other websites by <see cref="FakePictureDownloadService"/>.
 /// </summary>
 /// <remarks>Any class of the server tells the base class which app to start: "Program" is also the browser app's.</remarks>
 public sealed class AppServer : WebApplicationFactory<ProductsController>
@@ -26,12 +26,15 @@ public sealed class AppServer : WebApplicationFactory<ProductsController>
     private readonly FakeCatalogServer _catalog;
     private readonly FakeOpenBeautyFactsServer _openBeautyFacts;
     private readonly FakeMakeupApiServer _makeupApi;
+    private readonly FakeResendServer _resend;
 
-    public AppServer(FakeCatalogServer catalog, FakeOpenBeautyFactsServer openBeautyFacts, FakeMakeupApiServer makeupApi)
+    public AppServer(FakeCatalogServer catalog, FakeOpenBeautyFactsServer openBeautyFacts, FakeMakeupApiServer makeupApi,
+        FakeResendServer resend)
     {
         _catalog = catalog;
         _openBeautyFacts = openBeautyFacts;
         _makeupApi = makeupApi;
+        _resend = resend;
         UseKestrel(0);
     }
 
@@ -69,6 +72,9 @@ public sealed class AppServer : WebApplicationFactory<ProductsController>
         builder.UseSetting("InciApi:BaseUrl", _catalog.Url);
         builder.UseSetting("OpenBeautyFacts:BaseUrl", _openBeautyFacts.Url);
         builder.UseSetting("MakeupApi:BaseUrl", _makeupApi.Url);
+        builder.UseSetting("Resend:ApiKey", "test");
+        builder.UseSetting("Resend:From", "Famke's Makeup Collection <makeup@example.com>");
+        builder.UseSetting("Resend:ApiBaseUrl", _resend.BaseUrl);
 
         builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(Logs));
         builder.ConfigureTestServices(services =>

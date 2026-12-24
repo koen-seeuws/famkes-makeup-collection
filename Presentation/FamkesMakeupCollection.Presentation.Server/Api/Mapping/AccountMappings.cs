@@ -14,19 +14,22 @@ internal static class AccountMappings
     public static CreateInviteCommand ToCommand(this CreateInviteRequest request) => new()
     {
         Note = request.Note,
+        Email = request.Email,
         ValidFor = request.ValidFor
     };
 
     public static CreateInviteResponse ToResponse(this CreateInviteCommandReply invite) => new()
     {
         Token = invite.Token,
-        ExpiresAt = invite.ExpiresAt
+        ExpiresAt = invite.ExpiresAt,
+        EmailError = invite.EmailError
     };
 
     public static GetInvitesResponse ToResponse(this GetInvitesQueryReply invite) => new()
     {
         Id = invite.Id,
         Note = invite.Note,
+        Email = invite.Email,
         GrantsAdmin = invite.GrantsAdmin,
         CreatedBy = invite.CreatedBy,
         CreatedAt = invite.CreatedAt,

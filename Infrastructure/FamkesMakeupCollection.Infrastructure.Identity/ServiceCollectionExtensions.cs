@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using FamkesMakeupCollection.Application.Abstractions;
+using FamkesMakeupCollection.Application.Abstractions.Commands.SendPasswordReset;
 using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
 
 namespace FamkesMakeupCollection.Infrastructure.Identity;
@@ -44,7 +45,12 @@ public static class ServiceCollectionExtensions
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<AccountsDbContext>()
             .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>()
-            .AddSignInManager();
+            .AddSignInManager()
+            // Makes the tokens to choose a new password.
+            .AddTokenProvider<DataProtectorTokenProvider<AppUser>>(TokenOptions.DefaultProvider);
+
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = SendPasswordResetCommand.ValidFor);
 
         services.ConfigureApplicationCookie(options =>
         {

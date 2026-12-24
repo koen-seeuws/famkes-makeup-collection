@@ -11,12 +11,18 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.RevokeInvite;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetInvites;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetOpenInvite;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetUsers;
+using FamkesMakeupCollection.Application.Abstractions.Services.Accounts;
+using FamkesMakeupCollection.Application.Abstractions.Services.Emails;
 using FamkesMakeupCollection.Application.Business;
 using FamkesMakeupCollection.Infrastructure.Identity;
 
 namespace FamkesMakeupCollection.Tests.UnitTests;
 
 /// <summary>The invite use cases through the dispatcher, on an in-memory SQLite database.</summary>
+/// <remarks>
+/// Sending emails is only set up in the tests that email an invite, so an invite makes an account right away. See
+/// <see cref="EmailConfirmationTests"/> for confirming the email address first.
+/// </remarks>
 public sealed class InviteTests : IAsyncLifetime
 {
     private const string Password = "a long enough password";
@@ -24,6 +30,7 @@ public sealed class InviteTests : IAsyncLifetime
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly FakeTime _time = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
     private readonly FakeUserContext _user = new() { UserId = "admin-id", IsAdmin = true };
+    private readonly FakeEmailService _emails = new() { IsConfigured = false };
     private readonly RecordedLogs _logs = new();
     private ServiceProvider _services = default!;
 
@@ -37,6 +44,8 @@ public sealed class InviteTests : IAsyncLifetime
         services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(_logs));
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IUserContext>(_user);
+        services.AddSingleton<IEmailService>(_emails);
+        services.AddSingleton<IAccountLinks, FakeAccountLinks>();
         services.AddMakeupCollectionApplicationServices();
         services.AddAccountServices(options => options.UseSqlite(_connection));
         _services = services.BuildServiceProvider();
@@ -216,6 +225,74 @@ public sealed class InviteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_invite_is_emailed_with_its_link()
+    {
+        var invite = await EmailInviteAsync(" alice@example.com ");
+
+        invite.EmailError.Should().BeNull();
+        var email = _emails.Sent.Should().ContainSingle().Subject;
+        email.To.Should().Be("alice@example.com");
+        email.Subject.Should().Be("Your invite to Famke's Makeup Collection");
+        email.Text.Should().Contain($"https://app.example.com/register/{invite.Token}").And.Contain("until 4 December 2026 at 12:00 (UTC)");
+        email.Html.Should().Contain($"href=\"https://app.example.com/register/{invite.Token}\"");
+
+        (await Dispatcher.QueryAsync(new GetInvitesQuery())).Should().ContainSingle().Which.Email.Should().Be("alice@example.com");
+        (await Dispatcher.QueryAsync(new GetOpenInviteQuery { Token = invite.Token }))!.Email.Should().Be("alice@example.com");
+    }
+
+    [Fact]
+    public async Task An_emailed_invite_says_who_sent_it_without_letting_their_name_change_the_email()
+    {
+        var token = (await Dispatcher.SendAsync(new CreateFirstAdminInviteCommand { ValidFor = TimeSpan.FromDays(1) }))!.Token;
+        _user.UserId = (await Dispatcher.SendAsync(new RedeemInviteCommand
+        {
+            Token = token, FirstName = "<b>Emma</b>", LastName = "Example", Email = "emma@example.com", Password = Password
+        })).UserId!;
+
+        await EmailInviteAsync("alice@example.com");
+
+        var email = _emails.Sent.Should().ContainSingle().Subject;
+        email.Text.Should().Contain("<b>Emma</b> Example invites you to create an account on Famke's Makeup Collection.");
+        email.Html.Should().Contain("&lt;b&gt;Emma&lt;/b&gt; Example invites you").And.NotContain("<b>Emma");
+    }
+
+    [Fact]
+    public async Task An_invite_without_an_email_address_is_not_emailed()
+    {
+        await EmailInviteAsync(" ");
+
+        _emails.Sent.Should().BeEmpty();
+        (await Dispatcher.QueryAsync(new GetInvitesQuery())).Should().ContainSingle().Which.Email.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_invite_that_could_not_be_emailed_still_works()
+    {
+        _emails.Problem = "Resend could not be reached.";
+
+        var invite = await EmailInviteAsync("alice@example.com");
+
+        invite.EmailError.Should().Be("Resend could not be reached.");
+        _emails.Problem = null;
+        (await RedeemAsync(invite.Token, "alice@example.com")).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Somebody_with_an_account_cannot_be_invited_again()
+    {
+        await RedeemAsync(await CreateInviteAsync(), "alice@example.com");
+
+        await this.Awaiting(t => t.EmailInviteAsync("ALICE@example.com")).Should().ThrowAsync<InvalidOperationException>();
+
+        _emails.Sent.Should().BeEmpty();
+        (await Dispatcher.QueryAsync(new GetInvitesQuery())).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task An_invite_is_not_emailed_to_something_else_than_an_email_address() =>
+        await this.Awaiting(t => t.EmailInviteAsync("alice")).Should().ThrowAsync<CommandValidationException>();
+
+    [Fact]
     public async Task What_happens_to_invites_and_accounts_is_logged_without_anything_secret()
     {
         const string email = "alice@example.com";
@@ -243,6 +320,12 @@ public sealed class InviteTests : IAsyncLifetime
         (await Dispatcher.SendAsync(new CreateInviteCommand { Note = "test", ValidFor = validFor ?? TimeSpan.FromDays(7) }))
         .Token;
 
+    private Task<CreateInviteCommandReply> EmailInviteAsync(string email)
+    {
+        _emails.IsConfigured = true;
+        return Dispatcher.SendAsync(new CreateInviteCommand { Email = email, ValidFor = TimeSpan.FromDays(7) });
+    }
+
     private Task<RedeemInviteCommandReply> RedeemAsync(string token, string email) =>
         Dispatcher.SendAsync(new RedeemInviteCommand
         {
@@ -257,16 +340,7 @@ public sealed class InviteTests : IAsyncLifetime
 
     private sealed class FakeUserContext : IUserContext
     {
-        public required string UserId { get; init; }
+        public required string UserId { get; set; }
         public bool IsAdmin { get; set; }
-    }
-
-    private sealed class FakeTime(DateTimeOffset now) : TimeProvider
-    {
-        private DateTimeOffset _now = now;
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 }

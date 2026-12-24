@@ -26,7 +26,19 @@ public sealed class GetOpenInviteQueryHandler : IQueryHandler<GetOpenInviteQuery
 
         var invite = await _db.Invites
             .Where(i => i.TokenHash == hash && i.RedeemedAt == null && i.RevokedAt == null && i.ExpiresAt > now)
-            .Select(i => new GetOpenInviteQueryReply { GrantsAdmin = i.GrantsAdmin })
+            .Select(i => new GetOpenInviteQueryReply
+            {
+                GrantsAdmin = i.GrantsAdmin,
+                Email = i.Email,
+                Unconfirmed = i.Registration == null || i.Registration.ExpiresAt <= now
+                    ? null
+                    : new GetOpenInviteQueryReply.Registration
+                    {
+                        FirstName = i.Registration.FirstName,
+                        LastName = i.Registration.LastName,
+                        Email = i.Registration.Email
+                    }
+            })
             .SingleOrDefaultAsync(ct);
 
         if (invite is null)

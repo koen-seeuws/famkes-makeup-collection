@@ -9,7 +9,8 @@
 #   TUNNEL_ALIAS          famkes-makeup-collection                famkes-makeup-collection-test
 #
 #   POSTGRES_PASSWORD     required; letters and digits only (it goes into a connection string)
-#   PUBLIC_BASE_URL       the address people open, e.g. https://makeup.example.com (used in the first-admin link)
+#   PUBLIC_BASE_URL       the address people open, e.g. https://makeup.example.com (used in the first-admin link
+#                         and in emails)
 #   STACK_NAME            the stack's name, which keeps the environments' containers and networks apart; use the
 #                         same name as the Portainer stack
 #   TUNNEL_NETWORK        the Docker network of your cloudflared tunnel (default cloudflared); it must already exist
@@ -22,6 +23,9 @@
 #   AZURE_STORAGE_CONNECTION_STRING   the Azure storage account's connection string; only for AzureBlobStorage
 #   INCI_API_KEY          optional: the key of your INCI API account (https://inciapi.com), to look barcodes up
 #                         there too, next to Open Beauty Facts
+#   RESEND_API_KEY, RESEND_FROM   optional: an API key of your Resend account (https://resend.com) and the sender, e.g.
+#                         Famke's Makeup Collection <makeup@example.com>, to email invites and links to choose a new
+#                         password
 
 name: ${STACK_NAME:-famkes-makeup-collection}
 
@@ -49,6 +53,8 @@ services:
       PictureStorage__Disk__Path: /data/pictures
       PictureStorage__AzureBlobStorage__ConnectionString: "${AZURE_STORAGE_CONNECTION_STRING:-}"
       InciApi__ApiKey: "${INCI_API_KEY:-}"
+      Resend__ApiKey: "${RESEND_API_KEY:-}"
+      Resend__From: "${RESEND_FROM:-}"
       Theme__PicturesPath: /data/theme
     volumes:
       - ${DATA_DIR:-/opt/stacks/famkes-makeup-collection}/pictures:/data/pictures
