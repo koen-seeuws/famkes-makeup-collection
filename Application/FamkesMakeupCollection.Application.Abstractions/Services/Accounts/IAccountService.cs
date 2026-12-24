@@ -77,10 +77,11 @@ public interface IAccountService
     Task ForgetEmailChangeAsync(string token, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Changes the email address of an account, with the token that was sent to the new one. Replies why not, e.g. an
-    /// expired token or one for another account; empty when it was.
+    /// Changes the email address of an account, with the token that was sent to the new one. Replies with the old one, or
+    /// why it was not changed, e.g. an expired token or one for another account.
     /// </summary>
-    Task<IReadOnlyList<string>> ConfirmEmailChangeAsync(string userId, string token, CancellationToken cancellationToken = default);
+    Task<ConfirmEmailChangeResultDto> ConfirmEmailChangeAsync(string userId, string token,
+        CancellationToken cancellationToken = default);
 
     Task<bool> HasAdminAsync(CancellationToken cancellationToken = default);
 

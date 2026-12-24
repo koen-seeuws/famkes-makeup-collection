@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -172,6 +173,39 @@ public sealed class ProfileTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_old_address_is_told_once_the_new_one_is_confirmed()
+    {
+        await ChangeEmailAsync(NewEmail);
+        await ConfirmAsync("made-up");
+        _emails.Sent.Should().NotContain(e => e.To == Email);
+
+        await ConfirmAsync(LastToken());
+        await ConfirmAsync(LastToken());
+
+        var email = _emails.Sent.Should().ContainSingle(e => e.To == Email).Subject;
+        email.Subject.Should().Be("Your email address for Famke's Makeup Collection was changed");
+        foreach (var contents in new[] { email.Text, WebUtility.HtmlDecode(email.Html) })
+        {
+            contents.Should().Contain("Wasn't this you?").And.Contain("Tell an administrator");
+            // The old address may be a typo, and somebody else's.
+            contents.Should().NotContain(NewEmail).And.NotContain("Alice").And.NotContain("href").And.NotContain("https://");
+        }
+    }
+
+    [Fact]
+    public async Task An_email_address_is_also_changed_when_the_old_one_cannot_be_told()
+    {
+        await ChangeEmailAsync(NewEmail);
+        _emails.Problem = "The limit is reached.";
+
+        (await ConfirmAsync(LastToken())).Succeeded.Should().BeTrue();
+
+        (await ProfileAsync()).Email.Should().Be(NewEmail);
+        _logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
+            .Which.Message.Should().StartWith($"The old email address of user {_alice} could not be told");
+    }
+
+    [Fact]
     public async Task An_email_address_is_not_changed_with_a_wrong_password()
     {
         (await ErrorsOfAsync(() => ChangeEmailAsync(NewEmail, "a wrong password"))).Should().Equal(WrongPassword);
@@ -343,8 +377,10 @@ public sealed class ProfileTests : IAsyncLifetime
 
         messages.Should().NotContain(m => m.Contains(LastToken()) || m.Contains(Password) || m.Contains(NewPassword));
         messages.Should().NotContain(m => m.Contains("example.com", StringComparison.OrdinalIgnoreCase) || m.Contains("Alicia"));
-        // It may go to somebody else's address, so it doesn't say whose account it is about.
-        _emails.Sent.Should().ContainSingle().Which.Html.Should().NotContain("Alicia").And.NotContain(Email);
+        // They may go to somebody else's address, so they don't say whose account it is about.
+        _emails.Sent.Select(e => e.To).Should().Equal(NewEmail, Email);
+        _emails.Sent.Should().OnlyContain(e => !e.Html.Contains("Alicia"));
+        _emails.Sent[0].Html.Should().NotContain(Email);
     }
 
     private Task<GetMyProfileQueryReply> ProfileAsync() => Dispatcher.QueryAsync(new GetMyProfileQuery());

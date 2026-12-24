@@ -89,7 +89,7 @@ after that. That goes for the first administrator too. They don't have to when t
 or when Resend isn't set up.
 
 Whoever changes their email address on their profile page confirms the new one in the same way, and signs in with the old
-one until then.
+one until then. After that the old address gets an email, so people find out when somebody else changed it.
 
 1. In Resend, add your domain (*Domains* → *Add domain*) and create the DNS records it shows, in Cloudflare if that's
    where your DNS is. Sending works once the domain is *Verified*.

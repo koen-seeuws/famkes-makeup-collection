@@ -91,6 +91,7 @@ public sealed class ProfileTests(TestEnvironment environment) : PlaywrightTest(e
         await Expect(ConfirmPage.Heading).ToHaveTextAsync("Email address changed");
         await Expect(Page.GetByText($"From now on you sign in with {newEmail}.")).ToBeVisibleAsync();
         await ExpectLoginCookieToMatchTheAccountAsync();
+        (await Environment.Resend.WaitForEmailToAsync(user.Email)).Subject.Should().Be("Your email address for Famke's Makeup Collection was changed");
         await ConfirmPage.BackLink.ClickAsync();
         await Expect(App.Heading).ToHaveTextAsync("Profile");
         await Expect(ProfilePage.Email.Root.GetByText($"You sign in with {newEmail}.")).ToBeVisibleAsync();

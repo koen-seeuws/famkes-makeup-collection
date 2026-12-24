@@ -50,6 +50,23 @@ internal static class AccountEmails
         button: "Confirm email address", link,
         footer: "Wasn't this you? Then you can ignore this email: nothing changes.");
 
+    /// <remarks>
+    /// Goes to the old address, which may be somebody else's: people also change it to correct a typo. So it says neither
+    /// whose account it is, nor the new address.
+    /// </remarks>
+    public static EmailDto EmailChanged(string to) => Create(to,
+        subject: $"Your email address for {AppName} was changed",
+        heading: "Your email address was changed",
+        paragraphs:
+        [
+            $"The account on {AppName} with this email address now has another one. From now on you sign in with the new "
+            + "email address, and emails about the account go there.",
+            $"Wasn't this you? Then somebody else knows your password. Tell an administrator of {AppName} right away, and "
+            + "choose a new password everywhere else you use the same one."
+        ],
+        button: null, link: null,
+        footer: "Was this you? Then you can ignore this email.");
+
     public static EmailDto PasswordReset(AccountDto account, string link, TimeSpan validFor) => Create(account.Email,
         subject: $"Choose a new password for {AppName}",
         heading: "Choose a new password",
@@ -62,22 +79,27 @@ internal static class AccountEmails
         button: "Choose a new password", link,
         footer: "Wasn't this you? Then you can ignore this email: your password stays the same.");
 
-    private static EmailDto Create(string to, string subject, string heading, string[] paragraphs, string button, string link,
+    /// <param name="button">What the link is for. Empty in an email without a link.</param>
+    private static EmailDto Create(string to, string subject, string heading, string[] paragraphs, string? button, string? link,
         string footer) => new()
     {
         To = to,
         Subject = subject,
-        Text = string.Join("\n\n", [.. paragraphs, $"{button}: {link}", footer]),
+        Text = string.Join("\n\n", link is null ? [.. paragraphs, footer] : [.. paragraphs, $"{button}: {link}", footer]),
         Html = Html(heading, paragraphs, button, link, footer)
     };
 
     /// <summary>Tables and inline styles, as email programs know little else.</summary>
-    private static string Html(string heading, string[] paragraphs, string button, string link, string footer)
+    private static string Html(string heading, string[] paragraphs, string? button, string? link, string footer)
     {
         // Names are whatever people filled in.
         static string Encode(string text) => WebUtility.HtmlEncode(text);
 
         var body = string.Join("\n", paragraphs.Select(p => $"""<p style="margin:0 0 16px">{Encode(p)}</p>"""));
+        var action = link is null || button is null ? "" : $"""
+            <p style="margin:24px 0"><a href="{Encode(link)}" style="display:inline-block;padding:12px 24px;background:#B83B73;color:#FFFFFF;font-weight:bold;text-decoration:none;border-radius:14px">{Encode(button)}</a></p>
+            <p style="margin:0 0 16px;font-size:13px;color:#80566A">Does the button not work? Copy this address to your browser:<br><a href="{Encode(link)}" style="color:#B83B73;word-break:break-all">{Encode(link)}</a></p>
+            """;
         return $"""
             <!DOCTYPE html>
             <html lang="en">
@@ -89,8 +111,7 @@ internal static class AccountEmails
             <p style="margin:0 0 24px;font-weight:bold;color:#B83B73">{Encode(AppName)}</p>
             <h1 style="margin:0 0 16px;font-size:22px">{Encode(heading)}</h1>
             {body}
-            <p style="margin:24px 0"><a href="{Encode(link)}" style="display:inline-block;padding:12px 24px;background:#B83B73;color:#FFFFFF;font-weight:bold;text-decoration:none;border-radius:14px">{Encode(button)}</a></p>
-            <p style="margin:0 0 16px;font-size:13px;color:#80566A">Does the button not work? Copy this address to your browser:<br><a href="{Encode(link)}" style="color:#B83B73;word-break:break-all">{Encode(link)}</a></p>
+            {action}
             <p style="margin:0;font-size:13px;color:#80566A">{Encode(footer)}</p>
             </td></tr>
             </table>

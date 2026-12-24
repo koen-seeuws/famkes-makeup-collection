@@ -431,7 +431,7 @@ internal sealed class AccountService : IAccountService
         await _db.EmailChanges.Where(c => c.TokenHash == hash).ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<string>> ConfirmEmailChangeAsync(string userId, string token,
+    public async Task<ConfirmEmailChangeResultDto> ConfirmEmailChangeAsync(string userId, string token,
         CancellationToken cancellationToken = default)
     {
         // The new email address and the used link are saved together, or not at all.
@@ -447,10 +447,11 @@ internal sealed class AccountService : IAccountService
         {
             _logger.LogWarning("The email address of user {UserId} was not changed: the link is invalid, has expired, has already been used or is not theirs.",
                 userId);
-            return [InvalidLink];
+            return ConfirmEmailChangeResultDto.Failure(InvalidLink);
         }
 
         var user = await GetUserAsync(userId);
+        var oldEmail = user.Email!;
         user.Email = change.Email;
         user.UserName = change.Email;
         user.EmailConfirmed = true;
@@ -464,14 +465,14 @@ internal sealed class AccountService : IAccountService
             // The codes only: the descriptions repeat the email address.
             _logger.LogWarning("The email address of user {UserId} was not changed: {ErrorCodes}.", user.Id,
                 changed.Errors.Select(e => e.Code));
-            return [changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
+            return ConfirmEmailChangeResultDto.Failure(changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
                 ? "Somebody else has an account with this email address by now."
-                : "Your email address could not be changed. Try again later."];
+                : "Your email address could not be changed. Try again later.");
         }
 
         await transaction.CommitAsync(cancellationToken);
         _logger.LogInformation("User {UserId} confirmed their new email address.", user.Id);
-        return [];
+        return ConfirmEmailChangeResultDto.Changed(oldEmail);
     }
 
     private async Task<AppUser> GetUserAsync(string userId) =>
