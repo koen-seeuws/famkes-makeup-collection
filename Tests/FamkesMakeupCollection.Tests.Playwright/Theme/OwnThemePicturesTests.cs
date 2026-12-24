@@ -67,7 +67,7 @@ public sealed class OwnThemePicturesTests : PlaywrightTest
         await AddAsync("empty.png", TestPictures.Blue);
         var account = new NewAccount();
         var registerPage = new RegisterPage(Page);
-        await registerPage.OpenAsync(await _ownApp.CreateInviteAsync());
+        await registerPage.OpenAsync(await _ownApp.CreateInviteAsync(emailedTo: account.Email));
 
         await registerPage.SubmitAsync(account);
 
