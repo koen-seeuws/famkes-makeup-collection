@@ -17,6 +17,14 @@ public class FormElement(ILocator root)
     public async Task FillAsync(string label, string value)
     {
         await Field(label).FillAsync(value);
+
+        // A list with suggestions stays open otherwise, and a click somewhere else doesn't always close it in time.
+        if (await Field(label).GetAttributeAsync("role") == "combobox")
+        {
+            await Field(label).PressAsync("Escape");
+            await Expect(ListOptions).ToHaveCountAsync(0);
+        }
+
         await Field(label).BlurAsync();
     }
 

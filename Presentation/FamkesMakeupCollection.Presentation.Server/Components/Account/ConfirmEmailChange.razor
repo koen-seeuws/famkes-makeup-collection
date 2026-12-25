@@ -1,0 +1,92 @@
+@page "/account/confirm-email-change/{Token}"
+@layout AccountLayout
+@* Only for the account that asked for it: with a typo, the link ends up with somebody else. *@
+@attribute [Authorize]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Identity
+@using FamkesMakeupCollection.Application.Abstractions.Commands.ConfirmEmailChange
+@using FamkesMakeupCollection.Application.Abstractions.Queries.GetOpenEmailChange
+@inject IUseCaseDispatcher Dispatcher
+@inject SignInManager<AppUser> SignInManager
+@inject LoginCookie LoginCookie
+@inject NavigationManager Navigation
+
+<PageTitle>Confirm your new email address · Famke's Makeup Collection</PageTitle>
+
+@if (_confirmed)
+{
+    <h1>Email address changed</h1>
+    <p class="account-hint" role="status">
+        From now on you sign in with @_change?.Email. Were you signed in on other devices? Then sign in there again.
+    </p>
+    <a class="account-button" href="profile">Back to your profile</a>
+}
+else if (_errors.Count > 0)
+{
+    <h1>Not confirmed</h1>
+    <div class="account-error" role="alert" tabindex="-1" autofocus>
+        @foreach (var error in _errors)
+        {
+            <div>@error</div>
+        }
+    </div>
+    <a class="account-button" href="profile">Go to your profile</a>
+}
+else if (_change is null && !HttpMethods.IsPost(HttpContext.Request.Method))
+{
+    <h1>Link not valid</h1>
+    <p class="account-hint">
+        This link is invalid, has expired or has already been used. Or is it for another account? You're signed in as
+        @HttpContext.User.FindFirstValue(ClaimTypes.Email).
+    </p>
+    <a class="account-button" href="profile">Go to your profile</a>
+}
+else
+{
+    <h1>Confirm your new email address</h1>
+    @if (_change is not null)
+    {
+        <p class="account-hint">From then on you sign in with @_change.Email.</p>
+    }
+
+    @* A button, because some email programs open every link in an email to check it: that shouldn't confirm anything. *@
+    <form method="post" @onsubmit="ConfirmAsync" @formname="confirm-email-change" class="account-form">
+        <AntiforgeryToken />
+        <button type="submit" class="account-button" autofocus>Confirm email address</button>
+    </form>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    private GetOpenEmailChangeQueryReply? _change;
+    private IReadOnlyList<string> _errors = [];
+    private bool _confirmed;
+
+    protected override async Task OnInitializedAsync() =>
+        _change = await Dispatcher.QueryAsync(new GetOpenEmailChangeQuery { Token = Token });
+
+    private async Task ConfirmAsync()
+    {
+        // The login cookie is only checked every few minutes. Somebody who was just locked out with a new password must not
+        // get back in with an email address they asked for before that.
+        if (await SignInManager.ValidateSecurityStampAsync(HttpContext.User) is null)
+        {
+            await SignInManager.SignOutAsync();
+            Navigation.NavigateTo(Navigation.Uri);
+            return;
+        }
+
+        _errors = (await Dispatcher.SendAsync(new ConfirmEmailChangeCommand { Token = Token })).Errors;
+        if (_errors.Count > 0)
+            return;
+
+        await LoginCookie.RenewAsync(HttpContext.User);
+        _confirmed = true;
+    }
+}

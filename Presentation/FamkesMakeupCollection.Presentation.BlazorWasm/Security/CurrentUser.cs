@@ -1,6 +1,9 @@
 namespace FamkesMakeupCollection.Presentation.BlazorWasm.Security;
 
-/// <summary>The signed-in user, set by <see cref="ApiAuthenticationStateProvider"/> when the app starts.</summary>
+/// <summary>
+/// The signed-in user, set by <see cref="ApiAuthenticationStateProvider"/> when the app starts, and by the profile page when
+/// their name changes.
+/// </summary>
 public sealed class CurrentUser
 {
     /// <summary>The account id, which owns the user's makeup collection.</summary>
@@ -13,7 +16,7 @@ public sealed class CurrentUser
 
     public bool IsAdmin { get; private set; }
 
-    /// <summary>Raised when the user signs in or out.</summary>
+    /// <summary>Raised when the user signs in or out, or changes their name.</summary>
     public event Action? Changed;
 
     internal void Set(GetCurrentUserResponse? user)

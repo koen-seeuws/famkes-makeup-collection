@@ -1,0 +1,100 @@
+@page "/profile"
+
+<PageTitle>Profile · Famke's Makeup Collection</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Profile</MudText>
+
+@if (_profile is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudGrid>
+        <MudItem xs="12" md="6" lg="4">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="name">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Name</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">This is how people see you when you share your collection.</MudText>
+                <EditForm Model="_nameForm" OnValidSubmit="ChangeNameAsync">
+                    <DataAnnotationsValidator />
+                    <InvalidFieldFocus />
+                    <MudTextField @bind-Value="_nameForm.FirstName" For="() => _nameForm.FirstName" Label="First name" Immediate="true"
+                                  Variant="Variant.Outlined" autocomplete="given-name" Class="mb-3" />
+                    <MudTextField @bind-Value="_nameForm.LastName" For="() => _nameForm.LastName" Label="Last name" Immediate="true"
+                                  Variant="Variant.Outlined" autocomplete="family-name" Class="mb-3" />
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Save" Disabled="_busy">
+                        Save name
+                    </MudButton>
+                </EditForm>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6" lg="4">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="email">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Email address</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3 profile-email">You sign in with <b>@_profile.Email</b>.</MudText>
+                @if (!_profile.CanChangeEmail)
+                {
+                    <MudText Typo="Typo.body2">
+                        This app isn't set up to send emails yet, so you can't confirm another address.
+                    </MudText>
+                }
+                else
+                {
+                    @if (_profile.UnconfirmedEmail is not null)
+                    {
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4 profile-email" role="status">
+                            We emailed a link to <b>@_profile.UnconfirmedEmail</b>. Open it within @ChangeEmailRequest.ConfirmWithin.TotalHours
+                            hours to confirm that address. Nothing after a few minutes? Look in your spam folder, or fill in
+                            the address again.
+                        </MudAlert>
+                    }
+                    @* The helper texts keep room for what is wrong: otherwise the button moves away while it is being clicked. *@
+                    <EditForm Model="_emailForm" OnValidSubmit="ChangeEmailAsync">
+                        <DataAnnotationsValidator />
+                        <InvalidFieldFocus />
+                        <MudTextField @bind-Value="_emailForm.Email" For="() => _emailForm.Email" Label="New email address"
+                                      InputType="InputType.Email" Variant="Variant.Outlined" autocomplete="email"
+                                      HelperText="We send a link to it, to confirm that it's yours" Class="mb-3" />
+                        <MudTextField @bind-Value="_emailForm.Password" For="() => _emailForm.Password" Label="Current password"
+                                      InputType="InputType.Password" Variant="Variant.Outlined" autocomplete="current-password"
+                                      HelperText="To be sure that it's you" Class="mb-3" />
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Email" Disabled="_busy">
+                            Change email address
+                        </MudButton>
+                    </EditForm>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6" lg="4">
+            <MudPaper Elevation="1" Class="pa-4" Style="height: 100%" id="password">
+                <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Password</MudText>
+                <MudText Typo="Typo.body2" Class="mb-3">
+                    You stay signed in here. On other devices you have to sign in again, with the new password.
+                </MudText>
+                <EditForm Model="_passwordForm" OnValidSubmit="ChangePasswordAsync">
+                    <DataAnnotationsValidator />
+                    <InvalidFieldFocus />
+                    @* Tells password managers which account they should save the new password for. *@
+                    <input type="email" value="@_profile.Email" autocomplete="username" readonly hidden />
+                    <MudTextField @bind-Value="_passwordForm.CurrentPassword" For="() => _passwordForm.CurrentPassword" Label="Current password"
+                                  InputType="InputType.Password" Variant="Variant.Outlined" autocomplete="current-password"
+                                  HelperText="To be sure that it's you" Class="mb-3" />
+                    <MudTextField @bind-Value="_passwordForm.NewPassword" For="() => _passwordForm.NewPassword" Label="New password"
+                                  InputType="InputType.Password" Variant="Variant.Outlined" autocomplete="new-password"
+                                  HelperText="At least 10 characters" Class="mb-3" />
+                    <MudTextField @bind-Value="_passwordForm.ConfirmPassword" For="() => _passwordForm.ConfirmPassword" Label="Confirm new password"
+                                  InputType="InputType.Password" Variant="Variant.Outlined" autocomplete="new-password"
+                                  HelperText="The same one again" Class="mb-3" />
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Lock" Disabled="_busy">
+                        Change password
+                    </MudButton>
+                </EditForm>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}

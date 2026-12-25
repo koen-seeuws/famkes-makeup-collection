@@ -63,7 +63,7 @@ builder.Services.AddInciApiServices(builder.Configuration);
 builder.Services.AddOpenBeautyFactsServices(builder.Configuration);
 builder.Services.AddMakeupApiServices(builder.Configuration);
 
-// Emailing invites, and links to choose a new password.
+// Emailing invites, and links to choose a new password or to confirm an email address.
 builder.Services.AddResendServices(builder.Configuration);
 builder.Services.AddSingleton<IAccountLinks, AccountLinks>();
 builder.Services.AddSingleton<PasswordResetQueue>();
@@ -76,6 +76,7 @@ builder.Services.AddSingleton<ThemePictures>();
 // Who is signed in: taken from the login cookie of each request.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserContext, HttpUserContext>();
+builder.Services.AddSingleton<LoginCookie>();
 
 // The API answers 401/403 instead of redirecting to the sign-in page, so the browser app can handle it.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -207,7 +208,7 @@ static void LogSetup(WebApplication app, DatabaseProvider databaseProvider, Pict
     if (!app.Services.GetRequiredService<IOptions<InciApiOptions>>().Value.IsConfigured)
         app.Logger.LogWarning("Looking up products by their barcode on INCI API won't work: InciApi:ApiKey is not configured.");
     if (!app.Services.GetRequiredService<IOptions<ResendOptions>>().Value.IsConfigured)
-        app.Logger.LogWarning("Emailing invites and new passwords won't work: Resend:ApiKey and Resend:From are not configured.");
+        app.Logger.LogWarning("Emailing invites and new passwords, and changing email addresses won't work: Resend:ApiKey and Resend:From are not configured.");
     else if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["PublicBaseUrl"]))
         app.Logger.LogWarning("The links in emails won't work: PublicBaseUrl is not configured.");
 }
