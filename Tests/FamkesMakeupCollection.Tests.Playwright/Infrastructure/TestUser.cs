@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using FamkesMakeupCollection.Infrastructure.Identity;
 using FamkesMakeupCollection.Presentation.Contracts;
+using FamkesMakeupCollection.Presentation.Contracts.ColourFamilies;
 using FamkesMakeupCollection.Presentation.Contracts.Collection;
 using FamkesMakeupCollection.Presentation.Contracts.Finishes;
 using FamkesMakeupCollection.Presentation.Contracts.Invites;
@@ -75,6 +76,10 @@ public sealed class TestUser : IDisposable
 
     /// <summary>Adds labels to the user's own collection.</summary>
     /// <returns>Their keys, in the same order.</returns>
+    /// <summary>The key of a colour family in the user's own collection, which starts with the common ones.</summary>
+    public async Task<Guid> GetColourFamilyKeyAsync(string name) =>
+        (await GetAsync<IReadOnlyList<GetMyColourFamiliesResponse>>("api/colour-families")).Single(family => family.Name == name).Key;
+
     public async Task<IReadOnlyList<Guid>> AddLabelsAsync(params string[] names)
     {
         foreach (var name in names)

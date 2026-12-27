@@ -29,7 +29,7 @@ public sealed class AdminAccessTests(TestEnvironment environment) : PlaywrightTe
 
         await App.OpenAsync("/");
 
-        await Expect(Menu.Links).ToHaveTextAsync(["Dashboard", "Products", "Tools", "Wishlist", "Labels", "Finishes", "Sharing", "Profile"]);
+        await Expect(Menu.Links).ToHaveTextAsync(["Dashboard", "Products", "Tools", "Wishlist", "Colour families", "Labels", "Finishes", "Sharing", "Profile"]);
     }
 
     [Fact]

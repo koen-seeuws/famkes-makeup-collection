@@ -6,10 +6,13 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteTool;
@@ -18,6 +21,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyFinishes;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyColourFamilies;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Services.Pictures;
@@ -161,9 +165,10 @@ public sealed class ItemUseCaseTests : IDisposable
         await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
         var vegan = (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Single().Key;
         var matte = (await Dispatcher.QueryAsync(new GetMyFinishesQuery())).Single(f => f.Name == "Matte").Key;
+        var red = (await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery())).Single(f => f.Name == "Red").Key;
         await Dispatcher.SendAsync(new AddProductCommand
         {
-            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = red, Shade = "04 Rosewood",
             FinishKey = matte, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [vegan], Barcode = "3 614273 955539", Quantity = 2,
             UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
@@ -175,6 +180,7 @@ public sealed class ItemUseCaseTests : IDisposable
         product.Should().BeEquivalentTo(new GetMyProductsQueryReply
         {
             Key = product.Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
+            ColourFamily = new() { Key = red, Name = "Red" },
             Shade = "04 Rosewood", Finish = new() { Key = matte, Name = "Matte" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = vegan, Name = "Vegan" }],
             Barcode = "3614273955539",
             Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
@@ -267,6 +273,47 @@ public sealed class ItemUseCaseTests : IDisposable
             await Dispatcher.SendAsync(new DeleteFinishCommand { FinishKey = finish.Key });
 
         (await Dispatcher.QueryAsync(new GetMyFinishesQuery())).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Somebody_can_choose_a_colour_family_before_anything_is_in_their_collection()
+    {
+        var before = await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery());
+        before.Select(f => f.Name).Should().BeEquivalentTo(Core.Domain.ColourFamily.StarterNames).And.BeInAscendingOrder(StringComparer.CurrentCultureIgnoreCase);
+
+        await Dispatcher.SendAsync(new AddProductCommand
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, ColourFamilyKey = before[0].Key
+        });
+
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().ColourFamily!.Name.Should().Be(before[0].Name);
+        (await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery())).Should().Equal([before[0] with { ProductCount = 1 }, .. before.Skip(1)]);
+    }
+
+    [Fact]
+    public async Task A_change_to_a_colour_family_shows_on_the_products_that_have_it()
+    {
+        await Dispatcher.SendAsync(new AddColourFamilyCommand { Name = "Lilac" });
+        var lilac = (await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery())).Single(f => f.Name == "Lilac").Key;
+        await Dispatcher.SendAsync(new AddProductCommand
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, ColourFamilyKey = lilac
+        });
+
+        await Dispatcher.SendAsync(new RenameColourFamilyCommand { ColourFamilyKey = lilac, Name = "Lavender" });
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().ColourFamily!.Name.Should().Be("Lavender");
+
+        await Dispatcher.SendAsync(new DeleteColourFamilyCommand { ColourFamilyKey = lilac });
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().ColourFamily.Should().BeNull("the product itself stays");
+    }
+
+    [Fact]
+    public async Task Colour_families_that_are_all_deleted_stay_away()
+    {
+        foreach (var colourFamily in await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery()))
+            await Dispatcher.SendAsync(new DeleteColourFamilyCommand { ColourFamilyKey = colourFamily.Key });
+
+        (await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery())).Should().BeEmpty();
     }
 
     [Fact]

@@ -11,6 +11,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeMemberRole;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteProduct;
@@ -24,6 +25,7 @@ using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollections;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyFinishes;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyColourFamilies;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyPicture;
@@ -168,7 +170,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
     public void Every_query_about_a_collection_is_tested()
     {
         typeof(GetMyProductsQuery).Assembly.GetTypes().Where(t => t.GetProperty("CollectionKey") is not null && t.Name.EndsWith("Query"))
-            .Should().BeEquivalentTo([typeof(GetMyProductsQuery), typeof(GetMyToolsQuery), typeof(GetMyLabelsQuery), typeof(GetMyFinishesQuery), typeof(GetMyCollectionSummaryQuery)]);
+            .Should().BeEquivalentTo([typeof(GetMyProductsQuery), typeof(GetMyToolsQuery), typeof(GetMyColourFamiliesQuery), typeof(GetMyLabelsQuery), typeof(GetMyFinishesQuery), typeof(GetMyCollectionSummaryQuery)]);
     }
 
     [Fact]
@@ -210,6 +212,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
                      {
                          () => Dispatcher.QueryAsync(new GetMyProductsQuery { CollectionKey = key }),
                          () => Dispatcher.QueryAsync(new GetMyToolsQuery { CollectionKey = key }),
+                         () => Dispatcher.QueryAsync(new GetMyColourFamiliesQuery { CollectionKey = key }),
                          () => Dispatcher.QueryAsync(new GetMyLabelsQuery { CollectionKey = key }),
                          () => Dispatcher.QueryAsync(new GetMyFinishesQuery { CollectionKey = key }),
                          () => Dispatcher.QueryAsync(new GetMyCollectionSummaryQuery { CollectionKey = key }),
@@ -300,6 +303,28 @@ public sealed class SharedCollectionTests : IAsyncLifetime
                 Key = _items.Product, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, FinishKey = finish
             });
             return (await Dispatcher.QueryAsync(new GetMyProductsQuery { CollectionKey = _alice })).Single().Finish?.Name;
+        }
+    }
+
+    [Fact]
+    public async Task An_editor_uses_the_colour_families_of_the_owner_and_cannot_change_them()
+    {
+        var alices = await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery());
+        _user.UserId = _editor;
+        var own = await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery());
+        (await Dispatcher.QueryAsync(new GetMyColourFamiliesQuery { CollectionKey = _alice })).Should().Equal(alices);
+
+        await this.Awaiting(t => t.Dispatcher.SendAsync(new DeleteColourFamilyCommand { ColourFamilyKey = alices[0].Key })).Should().ThrowAsync<KeyNotFoundException>();
+        (await ColourFamilyAfterChoosingAsync(alices[0].Key)).Should().Be(alices[0].Name);
+        (await ColourFamilyAfterChoosingAsync(own[0].Key)).Should().BeNull();
+
+        async Task<string?> ColourFamilyAfterChoosingAsync(Guid colourFamily)
+        {
+            await Dispatcher.SendAsync(new UpdateProductCommand
+            {
+                Key = _items.Product, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, ColourFamilyKey = colourFamily
+            });
+            return (await Dispatcher.QueryAsync(new GetMyProductsQuery { CollectionKey = _alice })).Single().ColourFamily?.Name;
         }
     }
 

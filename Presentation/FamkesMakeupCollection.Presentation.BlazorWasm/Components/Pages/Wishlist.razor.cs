@@ -11,6 +11,7 @@ public partial class Wishlist : IDisposable
 {
     [Inject] private ProductsApiService ProductsApi { get; set; } = default!;
     [Inject] private ToolsApiService ToolsApi { get; set; } = default!;
+    [Inject] private ColourFamiliesApiService ColourFamiliesApi { get; set; } = default!;
     [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
     [Inject] private FinishesApiService FinishesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
@@ -21,6 +22,9 @@ public partial class Wishlist : IDisposable
 
     private IReadOnlyList<GetMyProductsResponse> _products = [];
     private IReadOnlyList<GetMyToolsResponse> _tools = [];
+
+    /// <summary>The colour families to choose from when entering a product. Empty until they are loaded.</summary>
+    private IReadOnlyList<GetMyColourFamiliesResponse>? _colourFamilies;
 
     /// <summary>The labels to choose from when entering a product. Empty until they are loaded.</summary>
     private IReadOnlyList<GetMyLabelsResponse>? _labels;
@@ -45,6 +49,7 @@ public partial class Wishlist : IDisposable
         {
             _products = [];
             _tools = [];
+            _colourFamilies = null;
             _labels = null;
             _finishes = null;
             return;
@@ -54,9 +59,10 @@ public partial class Wishlist : IDisposable
         _failed = false;
         try
         {
-            // Nothing is shown before everything is there: the form of a product also needs the brands, the labels and the finishes.
+            // Nothing is shown before everything is there: the form of a product also needs all of this.
             var products = await ProductsApi.GetMyProductsAsync();
             var tools = await ToolsApi.GetMyToolsAsync();
+            _colourFamilies = await ColourFamiliesApi.GetMyColourFamiliesAsync();
             _labels = await LabelsApi.GetMyLabelsAsync();
             _finishes = await FinishesApi.GetMyFinishesAsync();
             _products = products.ToList();
@@ -156,6 +162,7 @@ public partial class Wishlist : IDisposable
         };
         if (typeof(TDialog) == typeof(ProductDialog))
         {
+            parameters.Add(nameof(ProductDialog.ColourFamilies), _colourFamilies);
             parameters.Add(nameof(ProductDialog.Labels), _labels);
             parameters.Add(nameof(ProductDialog.Finishes), _finishes);
         }

@@ -1,0 +1,10 @@
+@* A dot in the colour of a colour family. Nothing for one of the user's own, of which the colour is not known. *@
+@if (KnownColourFamilies.BackgroundOf(Name) is { } background)
+{
+    <span class="colour-swatch" style="background: @background" aria-hidden="true"></span>
+}
+
+@code {
+    /// <summary>The name of the colour family.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+}

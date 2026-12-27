@@ -2,12 +2,15 @@ using Microsoft.AspNetCore.Http;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameFinish;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.SubmitProductBarcode;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
@@ -16,6 +19,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands;
 using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyFinishes;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyColourFamilies;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
@@ -23,6 +27,7 @@ using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProdu
 using FamkesMakeupCollection.Application.Abstractions.Queries.SearchMakeupApiProducts;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Presentation.Contracts.Finishes;
+using FamkesMakeupCollection.Presentation.Contracts.ColourFamilies;
 using FamkesMakeupCollection.Presentation.Contracts.Labels;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
 using FamkesMakeupCollection.Presentation.Contracts.Products;
@@ -40,6 +45,7 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 public class ApiMappingTests
 {
     private static readonly Guid Key = Guid.NewGuid();
+    private static readonly Guid ColourFamily = Guid.NewGuid();
     private static readonly Guid Label = Guid.NewGuid();
     private static readonly Guid Finish = Guid.NewGuid();
     private static readonly Guid Picture = Guid.NewGuid();
@@ -54,7 +60,7 @@ public class ApiMappingTests
     {
         var request = new AddProductRequest
         {
-            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = ColourFamily, Shade = "04 Rosewood",
             FinishKey = Finish, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
             Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
             ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
@@ -75,7 +81,7 @@ public class ApiMappingTests
     {
         var request = new UpdateProductRequest
         {
-            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = ColourFamily, Shade = "04 Rosewood",
             FinishKey = Finish, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
             Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
             ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
@@ -171,6 +177,7 @@ public class ApiMappingTests
         var reply = new GetMyProductsQueryReply
         {
             Key = Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
+            ColourFamily = new() { Key = ColourFamily, Name = "Red" },
             Shade = "04 Rosewood", Finish = new() { Key = Finish, Name = "Satin" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Label, Name = "Vegan" }],
             Barcode = "3614273955539", Quantity = 2, Status = Domain.CollectionStatus.Wishlist, UsageStatus = Domain.UsageStatus.InUse,
             OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
@@ -309,6 +316,26 @@ public class ApiMappingTests
         Sent<AddFinishCommand>().Name.Should().Be("Blurred");
         Sent<RenameFinishCommand>().Should().Be(new RenameFinishCommand { FinishKey = Finish, Name = "Soft matte" });
         Sent<DeleteFinishCommand>().FinishKey.Should().Be(Finish);
+    }
+
+    [Fact]
+    public async Task Everything_about_a_colour_family_is_passed_on()
+    {
+        var reply = new GetMyColourFamiliesQueryReply { Key = ColourFamily, Name = "Red", ProductCount = 3 };
+        _dispatcher.Reply = new[] { reply };
+        var controller = new ColourFamiliesController(_dispatcher);
+
+        var response = await controller.GetMyColourFamilies("alice", default);
+        await controller.AddColourFamily(new AddColourFamilyRequest { Name = "Lilac" }, default);
+        await controller.RenameColourFamily(ColourFamily, new RenameColourFamilyRequest { Name = "Dark red" }, default);
+        await controller.DeleteColourFamily(ColourFamily, default);
+
+        IsFilledIn(reply);
+        response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply);
+        Sent<GetMyColourFamiliesQuery>().CollectionKey.Should().Be("alice");
+        Sent<AddColourFamilyCommand>().Name.Should().Be("Lilac");
+        Sent<RenameColourFamilyCommand>().Should().Be(new RenameColourFamilyCommand { ColourFamilyKey = ColourFamily, Name = "Dark red" });
+        Sent<DeleteColourFamilyCommand>().ColourFamilyKey.Should().Be(ColourFamily);
     }
 
     [Fact]

@@ -40,6 +40,14 @@ else
                     <MudSelectItem T="string" Value="type">@type</MudSelectItem>
                 }
             </MudSelect>
+            <MudSelect T="Guid?" @bind-Value="_colourFamilyFilter" Label="Colour family" Dense="true" Margin="Margin.Dense"
+                       Variant="Variant.Outlined" ToStringFunc="ColourFamilyFilterLabel">
+                <MudSelectItem T="Guid?" Value="null">All colour families</MudSelectItem>
+                @foreach (var (key, name) in ColourFamiliesInUse)
+                {
+                    <MudSelectItem T="Guid?" Value="key">@name</MudSelectItem>
+                }
+            </MudSelect>
             <MudSelect T="UsageFilter?" @bind-Value="_usageFilter" Label="Usage status" Dense="true" Margin="Margin.Dense"
                        Variant="Variant.Outlined" ToStringFunc="UsageFilterLabel">
                 <MudSelectItem T="UsageFilter?" Value="null">@UsageFilterLabel(null)</MudSelectItem>

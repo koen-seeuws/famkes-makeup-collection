@@ -64,6 +64,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
         await dialog.ChooseAsync("Category", "Lips");
         await dialog.FillAsync("Type", "Liquid lipstick");
         await dialog.FillAsync("Line", "Velvet");
+        await dialog.ChooseAsync("Colour family", "Red");
         await dialog.FillAsync("Shade", "04 Rosewood");
         await dialog.ChooseAsync("Finish", "Matte");
         await dialog.FillAsync("Edition", "Holiday 2026");
@@ -89,6 +90,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
             Category = ProductCategory.Lips,
             Type = "Liquid lipstick",
             Line = "Velvet",
+            ColourFamily = new { Name = "Red" },
             Shade = "04 Rosewood",
             Finish = new { Name = "Matte" },
             Edition = "Holiday 2026",

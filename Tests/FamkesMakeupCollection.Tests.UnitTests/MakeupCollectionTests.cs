@@ -156,4 +156,31 @@ public sealed class MakeupCollectionTests
         renamed.DeleteFinish(added.Finishes[0].Key).Finishes.Should().Equal(added.Finishes[1]);
         renamed.Invoking(c => c.DeleteFinish(Guid.NewGuid())).Should().Throw<KeyNotFoundException>().WithMessage("This finish no longer exists.");
     }
+
+    // ---- Colour families ----
+
+    [Fact]
+    public void A_collection_starts_with_colour_families_that_are_always_the_same_ones()
+    {
+        var collection = MakeupCollection.New(Owner);
+
+        collection.ColourFamilies.Select(f => f.Name).Should().Equal(ColourFamily.StarterNames).And.Equal(KnownColourFamilies.Names);
+        collection.ColourFamilies.Should().Equal(MakeupCollection.New(Owner.ToUpperInvariant()).ColourFamilies, "account ids are the same in upper and lower case");
+        collection.ColourFamilies.Select(f => f.Key).Should().OnlyHaveUniqueItems()
+            .And.NotIntersectWith(MakeupCollection.New(Friend).ColourFamilies.Select(f => f.Key));
+    }
+
+    [Fact]
+    public void Colour_families_can_be_added_renamed_and_deleted()
+    {
+        var added = Collection.AddColourFamily("  Red ").AddColourFamily("Lilac");
+        added.Invoking(c => c.AddColourFamily("red")).Should().Throw<InvalidOperationException>().WithMessage("There already is a colour family 'Red'.");
+
+        var renamed = added.RenameColourFamily(added.ColourFamilies[0].Key, "Dark red");
+        renamed.ColourFamilies.Select(f => f.Name).Should().Equal("Dark red", "Lilac");
+
+        renamed.DeleteColourFamily(added.ColourFamilies[0].Key).ColourFamilies.Should().Equal(added.ColourFamilies[1]);
+        renamed.Invoking(c => c.DeleteColourFamily(Guid.NewGuid())).Should().Throw<KeyNotFoundException>()
+            .WithMessage("This colour family no longer exists.");
+    }
 }
