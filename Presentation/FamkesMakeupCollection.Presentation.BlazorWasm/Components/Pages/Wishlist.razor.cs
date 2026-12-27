@@ -83,7 +83,7 @@ public partial class Wishlist : IDisposable
     // ---- Products ----
 
     private Task WishForProductAsync() => ShowFormDialogAsync<ProductDialog>("Add product to wishlist",
-        new ProductFormModel { Status = CollectionStatus.Wishlist }, ItemPicturesModel.ForNew(CollectionItemType.Product));
+        ProductFormModel.ForNew(CollectionStatus.Wishlist), ItemPicturesModel.ForNew(CollectionItemType.Product));
 
     private Task OpenProductAsync(GetMyProductsResponse product) => ShowFormDialogAsync<ProductDialog>(product.Name, ProductFormModel.From(product),
         ItemPicturesModel.From(product));

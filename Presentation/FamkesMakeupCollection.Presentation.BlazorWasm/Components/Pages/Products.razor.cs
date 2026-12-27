@@ -82,7 +82,7 @@ public partial class Products : IDisposable
         }
     }
 
-    private Task AddProductAsync() => ShowProductDialogAsync("Add product", new ProductFormModel { Status = CollectionStatus.Owned },
+    private Task AddProductAsync() => ShowProductDialogAsync("Add product", ProductFormModel.ForNew(CollectionStatus.Owned),
         ItemPicturesModel.ForNew(CollectionItemType.Product));
 
     private Task OpenProductAsync(GetMyProductsResponse product) => ShowProductDialogAsync(product.Name, ProductFormModel.From(product),

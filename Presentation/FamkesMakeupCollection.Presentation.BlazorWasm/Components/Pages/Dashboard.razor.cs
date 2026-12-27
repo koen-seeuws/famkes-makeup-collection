@@ -96,7 +96,7 @@ public partial class Dashboard : IDisposable
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Product);
         var parameters = new DialogParameters<ProductDialog>
         {
-            { d => d.Model, new ProductFormModel { Status = CollectionStatus.Owned } },
+            { d => d.Model, ProductFormModel.ForNew(CollectionStatus.Owned) },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) }
         };

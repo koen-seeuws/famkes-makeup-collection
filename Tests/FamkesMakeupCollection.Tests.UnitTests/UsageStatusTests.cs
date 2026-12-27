@@ -104,15 +104,15 @@ public class UsageStatusTests
     }
 
     [Fact]
-    public void AcquireProduct_IsNotTrackedYet()
+    public void AcquireProduct_IsInUseFromThenOn()
     {
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, status: CollectionStatus.Wishlist,
             usageStatus: UsageStatus.InUse, openedOn: OpeningDay, periodAfterOpeningMonths: 12);
 
         product = product.Acquire(new DateOnly(2026, 11, 27), 40m);
 
-        product.UsageStatus.Should().BeNull();
-        product.OpenedOn.Should().BeNull();
+        product.UsageStatus.Should().Be(UsageStatus.InUse);
+        product.OpenedOn.Should().BeNull("nobody said when");
         product.PeriodAfterOpeningMonths.Should().Be(12);
     }
 
