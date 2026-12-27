@@ -62,7 +62,7 @@
 
                         <FormSection Title="This one" Icon="@Icons.Material.Outlined.Sell" />
                         <MudItem xs="12" sm="6">
-                            <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
+                            <EnumSelect TEnum="CollectionStatus" Value="Model.Status" ValueChanged="Model.ChangeStatus" Label="Status" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <MudNumericField T="int" @bind-Value="Model.Quantity" For="() => Model.Quantity" Label="Quantity"

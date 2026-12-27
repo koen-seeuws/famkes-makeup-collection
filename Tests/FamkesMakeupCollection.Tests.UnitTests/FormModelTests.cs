@@ -67,6 +67,41 @@ public class FormModelTests
     }
 
     [Fact]
+    public void A_new_product_is_in_use_unless_the_user_says_something_else()
+    {
+        var form = ProductFormModel.ForNew(CollectionStatus.Owned);
+        form.UsageStatus.Should().Be(UsageStatus.InUse);
+
+        form.UsageStatus = UsageStatus.Unopened;
+        form.ChangeStatus(CollectionStatus.Owned);
+        form.ToAddRequest().UsageStatus.Should().Be(UsageStatus.Unopened);
+    }
+
+    [Fact]
+    public void A_new_wish_is_in_use_once_it_is_in_the_collection()
+    {
+        var form = ProductFormModel.ForNew(CollectionStatus.Wishlist);
+        form.UsageStatus.Should().BeNull();
+
+        form.ChangeStatus(CollectionStatus.Owned);
+        form.UsageStatus.Should().Be(UsageStatus.InUse);
+
+        form.ChangeStatus(CollectionStatus.Wishlist);
+        form.Removed.Should().BeEmpty("the user never filled in a usage status");
+    }
+
+    [Fact]
+    public void A_usage_status_that_was_saved_is_not_dropped_unnoticed()
+    {
+        var form = ProductFormModel.From(Lipstick);
+
+        form.ChangeStatus(CollectionStatus.Wishlist);
+
+        form.Removed.Should().Contain("usage status");
+        ProductFormModel.From(Lipstick with { UsageStatus = null }).UsageStatus.Should().BeNull("it is still not tracked");
+    }
+
+    [Fact]
     public void A_wish_is_sent_without_how_it_is_used_and_was_bought()
     {
         var form = ProductFormModel.From(Lipstick);
