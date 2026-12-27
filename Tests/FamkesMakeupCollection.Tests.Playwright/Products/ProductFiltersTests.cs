@@ -111,6 +111,23 @@ public sealed class ProductFiltersTests(TestEnvironment environment) : Playwrigh
     }
 
     [Fact]
+    public async Task ColourFamily_OffersTheOnesInUse_AndShowsOnlyProductsOfThatColour()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { ColourFamilyKey = await user.GetColourFamilyKeyAsync("Red") });
+        await user.AddAsync(Items.Product("Mirror Gloss") with { ColourFamilyKey = await user.GetColourFamilyKeyAsync("Purple") });
+        await user.AddAsync(Items.Product("Day Cream"));
+        await App.OpenAsync("/products");
+        await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Velvet Lipstick");
+
+        await App.Toolbar.ChooseAsync("Colour family", "Red");
+        await App.ExpectProductsAsync("Velvet Lipstick");
+
+        await App.Toolbar.ChooseAsync("Colour family", "All colour families");
+        await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Velvet Lipstick");
+    }
+
+    [Fact]
     public async Task Finish_ShowsOnlyProductsWithThatFinish()
     {
         var user = await SignInAsync();

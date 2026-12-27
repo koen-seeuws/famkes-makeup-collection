@@ -10,6 +10,7 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 /// <summary>What the forms make of an item, and send back.</summary>
 public class FormModelTests
 {
+    private static readonly Guid Red = Guid.NewGuid();
     private static readonly GetMyLabelsResponse Vegan = new() { Key = Guid.NewGuid(), Name = "Vegan", ProductCount = 1 };
     private static readonly GetMyLabelsResponse[] Labels = [new() { Key = Guid.NewGuid(), Name = "Holy grail", ProductCount = 0 }, Vegan];
     private static readonly Guid Satin = Guid.NewGuid();
@@ -17,6 +18,7 @@ public class FormModelTests
     private static readonly GetMyProductsResponse Lipstick = new()
     {
         Key = Guid.NewGuid(), Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
+        ColourFamily = new() { Key = Red, Name = "Red" },
         Shade = "04 Rosewood", Finish = new() { Key = Satin, Name = "Satin" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Vegan.Key, Name = "Vegan" }], Barcode = "3614273955539",
         Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
         PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
@@ -36,6 +38,7 @@ public class FormModelTests
         var form = ProductFormModel.From(Lipstick);
 
         form.ToAddRequest().Should().BeEquivalentTo(Lipstick, options => options.ExcludingMissingMembers());
+        form.ToAddRequest().ColourFamilyKey.Should().Be(Red);
         form.ToAddRequest().LabelKeys.Should().Equal(Vegan.Key);
         form.ToAddRequest().FinishKey.Should().Be(Satin);
         form.ToUpdateRequest().Should().BeEquivalentTo(form.ToAddRequest(), options => options.ExcludingMissingMembers());

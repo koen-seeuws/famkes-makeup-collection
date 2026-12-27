@@ -14,6 +14,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
         {
             Type = "Lipstick",
             Line = "Velvet",
+            ColourFamilyKey = await user.GetColourFamilyKeyAsync("Red"),
             Shade = "04 Rosewood",
             FinishKey = await user.GetFinishKeyAsync("Matte"),
             Edition = "Holiday 2026",
@@ -40,6 +41,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
                      ["Category"] = "Lips",
                      ["Type"] = "Lipstick",
                      ["Line"] = "Velvet",
+                     ["Colour family"] = "Red",
                      ["Shade"] = "04 Rosewood",
                      ["Finish"] = "Matte",
                      ["Edition"] = "Holiday 2026",
@@ -73,7 +75,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
         await Expect(details.Detail("Usage status")).ToHaveTextAsync("Not tracked");
         foreach (var label in new[] { "Purchased", "Price paid", "Origin" })
             await Expect(details.Detail(label)).ToHaveTextAsync("Unknown");
-        await ExpectWithoutAsync(details.Detail, "Type", "Line", "Shade", "Finish", "Edition", "Size", "Barcode", "Labels",
+        await ExpectWithoutAsync(details.Detail, "Type", "Line", "Colour family", "Shade", "Finish", "Edition", "Size", "Barcode", "Labels",
             "Opened on", "Period after opening", "Expires on", "Best used by");
     }
 

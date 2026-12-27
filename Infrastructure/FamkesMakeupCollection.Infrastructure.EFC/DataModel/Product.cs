@@ -9,6 +9,11 @@ public class Product : CollectionItem
     public ProductCategory Category { get; set; }
     public string? Type { get; set; }
     public string? Line { get; set; }
+
+    /// <summary>A colour family of the same collection.</summary>
+    public int? ColourFamilyId { get; set; }
+    public ColourFamily? ColourFamily { get; set; }
+
     public string? Shade { get; set; }
     public string? Edition { get; set; }
     public string? Size { get; set; }

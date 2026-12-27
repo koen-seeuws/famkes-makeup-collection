@@ -159,6 +159,31 @@ public sealed class DatabaseMigrationTests : IDisposable
             .Should().Equal([.. fixedFinishes[..^1], null, null], "there was no velvet finish");
     }
 
+    [Fact]
+    public async Task Every_collection_there_is_gets_the_common_colour_families()
+    {
+        var database = ConnectionString("colour-families.db");
+        Migrate(database, runner => runner.MigrateUp(8));
+        Execute(database, """
+            INSERT INTO "MakeupCollections" ("Id", "Owner") VALUES (1, 'ALICE'), (2, 'BOB');
+            INSERT INTO "Products" ("Id", "Key", "Name", "Brand", "Category", "Quantity", "Status", "MakeupCollectionId") VALUES
+                (1, '11111111-1111-1111-1111-111111111111', 'Red Lipstick', 'Bloom', 'Lips', 1, 'Owned', 1);
+            """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+
+        var options = new DbContextOptionsBuilder<MakeupCollectionDbContext>().UseSqlite(database).Options;
+        await using var dbContext = new MakeupCollectionDbContext(options);
+        var collections = await dbContext.MakeupCollections.Include(c => c.ColourFamilies).ToListAsync();
+        collections.Should().HaveCount(2)
+            .And.AllSatisfy(c => c.ColourFamilies.Select(f => f.Name).Should().BeEquivalentTo(Core.Domain.ColourFamily.StarterNames));
+        (await dbContext.Products.SingleAsync()).ColourFamilyId.Should().BeNull("its name doesn't tell for sure");
+
+        // The keys are written the way Entity Framework looks for them.
+        var key = collections[0].ColourFamilies[0].Key;
+        (await dbContext.ColourFamilies.CountAsync(f => f.Key == key)).Should().Be(1);
+    }
+
     private static void Migrate(string connectionString, Action<IMigrationRunner> migrate)
     {
         using var services = new ServiceCollection().AddFluentMigratorCore()

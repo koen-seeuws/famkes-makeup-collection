@@ -12,6 +12,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
     }
 
     protected override IQueryable<Product> Query() => base.Query()
+        .Include(row => row.MakeupCollection.ColourFamilies)
         .Include(row => row.MakeupCollection.Labels)
         .Include(row => row.MakeupCollection.Finishes)
         .Include(row => row.Labels)
@@ -20,6 +21,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
 
     protected override IQueryable<MakeupCollection> Collections() => base.Collections()
         .Include(collection => collection.Labels)
+        .Include(collection => collection.ColourFamilies)
         .Include(collection => collection.Finishes)
         .AsSplitQuery();
 
@@ -37,6 +39,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         Category = row.Category,
         Type = row.Type,
         Line = row.Line,
+        ColourFamilyKey = row.ColourFamily?.Key,
         Shade = row.Shade,
         FinishKey = row.Finish?.Key,
         Edition = row.Edition,
@@ -64,6 +67,8 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         row.Category = product.Category;
         row.Type = product.Type;
         row.Line = product.Line;
+        // Only one of its own collection, like its labels.
+        row.ColourFamily = row.MakeupCollection.ColourFamilies.Find(family => family.Key == product.ColourFamilyKey);
         row.Shade = product.Shade;
         // Only one of its own collection, like its labels.
         row.Finish = row.MakeupCollection.Finishes.Find(finish => finish.Key == product.FinishKey);

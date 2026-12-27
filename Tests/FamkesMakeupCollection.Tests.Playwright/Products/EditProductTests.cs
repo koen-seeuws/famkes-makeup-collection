@@ -32,6 +32,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
         {
             Type = "Lipstick",
             Line = "Velvet",
+            ColourFamilyKey = await user.GetColourFamilyKeyAsync("Red"),
             Shade = "04 Rosewood",
             FinishKey = await user.GetFinishKeyAsync("Matte"),
             Edition = "Holiday 2026",
@@ -53,7 +54,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
         foreach (var field in new[] { "Line", "Shade", "Edition", "Size", "Barcode", "Price paid", "Notes" })
             await form.FillAsync(field, "");
         // Before the usage status: without one, nothing is asked about opening the product.
-        foreach (var field in new[] { "Type", "Finish", "Labels", "Opened on", "Period after opening (months)", "Expires on", "Usage status", "Purchase date" })
+        foreach (var field in new[] { "Type", "Colour family", "Finish", "Labels", "Opened on", "Period after opening (months)", "Expires on", "Usage status", "Purchase date" })
             await form.ClearAsync(field);
         await form.Option("Secondhand").ClickAsync();
         await form.SaveAsync();
@@ -62,6 +63,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
         {
             Type = (string?)null,
             Line = (string?)null,
+            ColourFamily = (object?)null,
             Shade = (string?)null,
             Finish = (object?)null,
             Edition = (string?)null,

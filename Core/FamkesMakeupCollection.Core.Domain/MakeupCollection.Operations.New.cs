@@ -6,6 +6,7 @@ public partial record MakeupCollection
     public static MakeupCollection New(string key) => new()
     {
         Key = key,
+        ColourFamilies = ColourFamily.Starters(key),
         Finishes = CollectionFinish.Starters(key)
     };
 }

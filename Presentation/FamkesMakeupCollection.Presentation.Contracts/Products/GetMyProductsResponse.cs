@@ -9,6 +9,7 @@ public record GetMyProductsResponse
     public required ProductCategory Category { get; init; }
     public string? Type { get; init; }
     public string? Line { get; init; }
+    public ColourFamilyResponse? ColourFamily { get; init; }
     public string? Shade { get; init; }
     public FinishResponse? Finish { get; init; }
     public string? Edition { get; init; }
@@ -38,6 +39,13 @@ public record GetMyProductsResponse
 
     /// <summary>A finish of the collection.</summary>
     public record FinishResponse
+    {
+        public required Guid Key { get; init; }
+        public required string Name { get; init; }
+    }
+
+    /// <summary>A colour family of the collection.</summary>
+    public record ColourFamilyResponse
     {
         public required Guid Key { get; init; }
         public required string Name { get; init; }
