@@ -17,7 +17,8 @@ public class AcquireTests
 
         acquired.Should().BeEquivalentTo(wished with
         {
-            Status = CollectionStatus.Owned, PurchaseDate = Today, PurchasePrice = 32.50m, PurchaseOrigin = PurchaseOrigin.New
+            Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, PurchaseDate = Today, PurchasePrice = 32.50m,
+            PurchaseOrigin = PurchaseOrigin.New
         }, options => options.ComparingRecordsByMembers());
     }
 

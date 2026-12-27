@@ -12,6 +12,7 @@ public partial class Wishlist : IDisposable
     [Inject] private ProductsApiService ProductsApi { get; set; } = default!;
     [Inject] private ToolsApiService ToolsApi { get; set; } = default!;
     [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
+    [Inject] private FinishesApiService FinishesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
@@ -23,6 +24,9 @@ public partial class Wishlist : IDisposable
 
     /// <summary>The labels to choose from when entering a product. Empty until they are loaded.</summary>
     private IReadOnlyList<GetMyLabelsResponse>? _labels;
+
+    /// <summary>The finishes to choose from when entering a product. Empty until they are loaded.</summary>
+    private IReadOnlyList<GetMyFinishesResponse>? _finishes;
 
     private bool _loading;
 
@@ -42,6 +46,7 @@ public partial class Wishlist : IDisposable
             _products = [];
             _tools = [];
             _labels = null;
+            _finishes = null;
             return;
         }
 
@@ -49,10 +54,11 @@ public partial class Wishlist : IDisposable
         _failed = false;
         try
         {
-            // Nothing is shown before everything is there: the form of a product also needs the brands and the labels.
+            // Nothing is shown before everything is there: the form of a product also needs the brands, the labels and the finishes.
             var products = await ProductsApi.GetMyProductsAsync();
             var tools = await ToolsApi.GetMyToolsAsync();
             _labels = await LabelsApi.GetMyLabelsAsync();
+            _finishes = await FinishesApi.GetMyFinishesAsync();
             _products = products.ToList();
             _tools = tools.ToList();
         }
@@ -83,7 +89,7 @@ public partial class Wishlist : IDisposable
     // ---- Products ----
 
     private Task WishForProductAsync() => ShowFormDialogAsync<ProductDialog>("Add product to wishlist",
-        new ProductFormModel { Status = CollectionStatus.Wishlist }, ItemPicturesModel.ForNew(CollectionItemType.Product));
+        ProductFormModel.ForNew(CollectionStatus.Wishlist), ItemPicturesModel.ForNew(CollectionItemType.Product));
 
     private Task OpenProductAsync(GetMyProductsResponse product) => ShowFormDialogAsync<ProductDialog>(product.Name, ProductFormModel.From(product),
         ItemPicturesModel.From(product));
@@ -149,7 +155,10 @@ public partial class Wishlist : IDisposable
             { "Brands", BrandsInUse() }
         };
         if (typeof(TDialog) == typeof(ProductDialog))
+        {
             parameters.Add(nameof(ProductDialog.Labels), _labels);
+            parameters.Add(nameof(ProductDialog.Finishes), _finishes);
+        }
 
         return DialogService.ShowAsync<TDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }

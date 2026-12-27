@@ -6,16 +6,18 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 
 public class UpdateProductTests
 {
+    private static readonly Guid Shimmer = Guid.NewGuid();
+
     [Fact]
     public void UpdateProduct_ReplacesDetailsAndKeepsKeyAndCollection()
     {
         var product = SomeProduct("Before");
 
-        var updated = product.Update("Changed", "Other Brand", ProductCategory.Eyes, shade: "Plum", finish: ProductFinish.Shimmer);
+        var updated = product.Update("Changed", "Other Brand", ProductCategory.Eyes, shade: "Plum", finishKey: Shimmer);
 
         // By members: the labels list is a new (equal) instance after validation.
         updated.Should().BeEquivalentTo(
-            product with { Name = "Changed", Brand = "Other Brand", Category = ProductCategory.Eyes, Shade = "Plum", Finish = ProductFinish.Shimmer },
+            product with { Name = "Changed", Brand = "Other Brand", Category = ProductCategory.Eyes, Shade = "Plum", FinishKey = Shimmer },
             options => options.ComparingRecordsByMembers());
     }
 
@@ -23,7 +25,7 @@ public class UpdateProductTests
     public void UpdateProduct_ClearsWhatIsLeftOut()
     {
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, type: "Lipstick", line: "Velvet",
-            shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
+            shade: "04 Rosewood", finishKey: Shimmer, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
             periodAfterOpeningMonths: 18, purchasePrice: 15m, notes: "A gift.", thumbnailUrl: "https://example.com/lipstick.png");
 
         var updated = product.Update("Velvet Lipstick", "Rose Atelier", ProductCategory.Lips);

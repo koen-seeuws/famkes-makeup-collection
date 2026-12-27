@@ -24,7 +24,8 @@ public sealed class ProductFormModel
     [StringLength(CollectionItemLimits.MaxShortTextLength)]
     public string? Shade { get; set; }
 
-    public ProductFinish? Finish { get; set; }
+    /// <summary>The finish of the collection that it has.</summary>
+    public Guid? FinishKey { get; set; }
 
     /// <summary>The limited edition or collaboration; empty for the regular range.</summary>
     [StringLength(CollectionItemLimits.MaxShortTextLength)]
@@ -49,6 +50,9 @@ public sealed class ProductFormModel
 
     /// <summary>How far it is through its life; empty when not tracked.</summary>
     public UsageStatus? UsageStatus { get; set; }
+
+    /// <summary>Whether the usage status was filled in for the user, so it goes away again when it doesn't apply.</summary>
+    private bool _usageStatusIsSuggested;
 
     /// <summary>When it was opened; only kept while the usage status says it was.</summary>
     public DateTime? OpenedOn { get; set; }
@@ -81,6 +85,33 @@ public sealed class ProductFormModel
     [Url(ErrorMessage = "Enter a full http(s) URL."), StringLength(CollectionItemLimits.MaxUrlLength)]
     public string? ThumbnailUrl { get; set; }
 
+    /// <summary>The form for a product that is not in the collection or on the wishlist yet.</summary>
+    public static ProductFormModel ForNew(CollectionStatus status)
+    {
+        var form = new ProductFormModel();
+        form.ChangeStatus(status);
+        return form;
+    }
+
+    /// <summary>
+    /// Moves it to the collection or the wishlist. Most products are used right away, so one in the collection is in use
+    /// unless the user says something else.
+    /// </summary>
+    public void ChangeStatus(CollectionStatus status)
+    {
+        Status = status;
+
+        if (status == CollectionStatus.Owned && UsageStatus is null)
+        {
+            UsageStatus = Contracts.UsageStatus.InUse;
+            _usageStatusIsSuggested = true;
+        }
+        else if (status == CollectionStatus.Wishlist && _usageStatusIsSuggested && UsageStatus == Contracts.UsageStatus.InUse)
+        {
+            UsageStatus = null;
+        }
+    }
+
     /// <summary>Fills in what a catalog knows about a product, and leaves the rest as it is.</summary>
     /// <param name="brands">The brands in the collection, whose spelling is kept.</param>
     /// <param name="labels">The labels of the collection. What the catalog says that is none of them is left out.</param>
@@ -109,7 +140,7 @@ public sealed class ProductFormModel
         Type = product.Type,
         Line = product.Line,
         Shade = product.Shade,
-        Finish = product.Finish,
+        FinishKey = product.Finish?.Key,
         Edition = product.Edition,
         Status = product.Status,
         Quantity = product.Quantity,
@@ -136,7 +167,7 @@ public sealed class ProductFormModel
         Type = Type,
         Line = Line,
         Shade = Shade,
-        Finish = Finish,
+        FinishKey = FinishKey,
         Edition = Edition,
         Status = Status,
         Quantity = Quantity,
@@ -163,7 +194,7 @@ public sealed class ProductFormModel
         Type = Type,
         Line = Line,
         Shade = Shade,
-        Finish = Finish,
+        FinishKey = FinishKey,
         Edition = Edition,
         Status = Status,
         Quantity = Quantity,

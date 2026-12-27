@@ -19,7 +19,6 @@ public class ApiContractTests
         { typeof(Domain.CollectionStatus), typeof(Contracts.CollectionStatus) },
         { typeof(Domain.ItemCondition), typeof(Contracts.ItemCondition) },
         { typeof(Domain.ProductCategory), typeof(Contracts.ProductCategory) },
-        { typeof(Domain.ProductFinish), typeof(Contracts.ProductFinish) },
         { typeof(Domain.PurchaseOrigin), typeof(Contracts.PurchaseOrigin) },
         { typeof(Domain.ToolType), typeof(Contracts.ToolType) },
         { typeof(Domain.UsageStatus), typeof(Contracts.UsageStatus) },
@@ -71,7 +70,6 @@ public class ApiContractTests
         Check<Contracts.CollectionStatus>();
         Check<Contracts.ItemCondition>();
         Check<Contracts.ProductCategory>();
-        Check<Contracts.ProductFinish>();
         Check<Contracts.PurchaseOrigin>();
         Check<Contracts.ToolType>();
         Check<Contracts.UsageStatus>();

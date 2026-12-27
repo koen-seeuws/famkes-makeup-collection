@@ -3,20 +3,26 @@ using Microsoft.Extensions.DependencyInjection;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Business;
 using FamkesMakeupCollection.Application.Validation.Validators.AcquireProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.AcquireTool;
+using FamkesMakeupCollection.Application.Validation.Validators.AddFinish;
 using FamkesMakeupCollection.Application.Validation.Validators.AddLabel;
 using FamkesMakeupCollection.Application.Validation.Validators.AddProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.AddTool;
+using FamkesMakeupCollection.Application.Validation.Validators.DeleteFinish;
 using FamkesMakeupCollection.Application.Validation.Validators.DeleteLabel;
+using FamkesMakeupCollection.Application.Validation.Validators.RenameFinish;
 using FamkesMakeupCollection.Application.Validation.Validators.RenameLabel;
 using FamkesMakeupCollection.Application.Validation.Validators.UpdateProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.UpdateTool;
@@ -60,14 +66,14 @@ public class CommandValidationTests
     {
         string[] expected =
         [
-            "Name", "Brand", "Category", "Type", "Line", "Shade", "Finish", "Edition", "Size", "LabelKeys", "Barcode", "Quantity", "Status",
+            "Name", "Brand", "Category", "Type", "Line", "Shade", "Edition", "Size", "LabelKeys", "Barcode", "Quantity", "Status",
             "UsageStatus", "PeriodAfterOpeningMonths", "RetailPrice", "PurchasePrice", "PurchaseOrigin", "Notes", "ThumbnailUrl"
         ];
 
         var added = new AddProductCommandInputValidator().Validate(new AddProductCommand
         {
             Name = " ", Brand = TooLongText, Category = (ProductCategory)42, Type = TooLongText, Line = TooLongText, Shade = TooLongText,
-            Finish = (ProductFinish)42, Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "1234567", Quantity = 0,
+            Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "1234567", Quantity = 0,
             Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 0, RetailPrice = -1m, PurchasePrice = -1m,
             PurchaseOrigin = (PurchaseOrigin)42, Notes = TooLongNotes, ThumbnailUrl = "ftp://example.com/lipstick.png"
         });
@@ -75,7 +81,7 @@ public class CommandValidationTests
         {
             Key = Guid.NewGuid(),
             Name = TooLongName, Brand = " ", Category = (ProductCategory)42, Type = TooLongText, Line = TooLongText, Shade = TooLongText,
-            Finish = (ProductFinish)42, Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "lipstick", Quantity = 100,
+            Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "lipstick", Quantity = 100,
             Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 61, RetailPrice = -1m, PurchasePrice = -1m,
             PurchaseOrigin = (PurchaseOrigin)42, Notes = TooLongNotes, ThumbnailUrl = "lipstick.png"
         });
@@ -144,6 +150,25 @@ public class CommandValidationTests
             .Should().ContainSingle(e => e.PropertyName == "LabelKey");
         new DeleteLabelCommandInputValidator().Validate(new DeleteLabelCommand { LabelKey = Guid.Empty }).Errors
             .Should().ContainSingle(e => e.PropertyName == "LabelKey");
+    }
+
+    [Theory]
+    [InlineData("Matte", true)]
+    [InlineData("  ", false)]
+    [InlineData("Ma\0tte", false)]
+    public void A_finish_needs_a_name(string name, bool isValid)
+    {
+        new AddFinishCommandInputValidator().Validate(new AddFinishCommand { Name = name }).IsValid.Should().Be(isValid);
+        new RenameFinishCommandInputValidator().Validate(new RenameFinishCommand { FinishKey = Guid.NewGuid(), Name = name }).IsValid.Should().Be(isValid);
+    }
+
+    [Fact]
+    public void Changing_a_finish_needs_a_finish()
+    {
+        new RenameFinishCommandInputValidator().Validate(new RenameFinishCommand { FinishKey = Guid.Empty, Name = "Matte" }).Errors
+            .Should().ContainSingle(e => e.PropertyName == "FinishKey");
+        new DeleteFinishCommandInputValidator().Validate(new DeleteFinishCommand { FinishKey = Guid.Empty }).Errors
+            .Should().ContainSingle(e => e.PropertyName == "FinishKey");
     }
 
     /// <summary>Details of a product at the edge of what is allowed, and whether they are.</summary>

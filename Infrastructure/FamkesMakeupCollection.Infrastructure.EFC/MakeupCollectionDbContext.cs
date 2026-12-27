@@ -12,6 +12,7 @@ public class MakeupCollectionDbContext : DbContext
     public DbSet<MakeupCollection> MakeupCollections => Set<MakeupCollection>();
     public DbSet<CollectionMember> CollectionMembers => Set<CollectionMember>();
     public DbSet<Label> Labels => Set<Label>();
+    public DbSet<Finish> Finishes => Set<Finish>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Tool> Tools => Set<Tool>();
     public DbSet<ProductPicture> ProductPictures => Set<ProductPicture>();

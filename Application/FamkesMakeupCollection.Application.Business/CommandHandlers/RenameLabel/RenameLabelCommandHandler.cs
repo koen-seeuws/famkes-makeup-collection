@@ -24,7 +24,7 @@ public class RenameLabelCommandHandler : ICommandHandler<RenameLabelCommand>
     {
         // Somebody without a collection has no labels either.
         var collection = await _repository.GetAsync(_userContext.UserId, cancellationToken)
-            ?? new MakeupCollection { Key = _userContext.UserId };
+            ?? MakeupCollection.New(_userContext.UserId);
 
         await _repository.SaveAsync(collection.RenameLabel(command.LabelKey, command.Name), cancellationToken);
 

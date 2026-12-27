@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using FamkesMakeupCollection.Infrastructure.Identity;
 using FamkesMakeupCollection.Presentation.Contracts;
 using FamkesMakeupCollection.Presentation.Contracts.Collection;
+using FamkesMakeupCollection.Presentation.Contracts.Finishes;
 using FamkesMakeupCollection.Presentation.Contracts.Invites;
 using FamkesMakeupCollection.Presentation.Contracts.Labels;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
@@ -83,6 +84,13 @@ public sealed class TestUser : IDisposable
         return names.Select(name => labels.Single(label => label.Name == name).Key).ToList();
     }
 
+    /// <summary>Adds a finish to the user's own collection.</summary>
+    public Task AddFinishAsync(string name) =>
+        SendAsync(HttpMethod.Post, "api/finishes", JsonContent.Create(new AddFinishRequest { Name = name }, options: JsonOptions));
+
+    /// <summary>The key of a finish in the user's own collection, which starts with the common ones.</summary>
+    public async Task<Guid> GetFinishKeyAsync(string name) => (await GetFinishesAsync()).Single(finish => finish.Name == name).Key;
+
     public Task ShareWithAsync(TestUser other, CollectionRole role) =>
         SendAsync(HttpMethod.Post, "api/collection/members",
             JsonContent.Create(new ShareCollectionRequest { Email = other.Email, Role = role }, options: JsonOptions));
@@ -103,6 +111,8 @@ public sealed class TestUser : IDisposable
     public Task<IReadOnlyList<GetMyProductsResponse>> GetProductsAsync() => GetAsync<IReadOnlyList<GetMyProductsResponse>>("api/products");
 
     public Task<IReadOnlyList<GetMyLabelsResponse>> GetLabelsAsync() => GetAsync<IReadOnlyList<GetMyLabelsResponse>>("api/labels");
+
+    public Task<IReadOnlyList<GetMyFinishesResponse>> GetFinishesAsync() => GetAsync<IReadOnlyList<GetMyFinishesResponse>>("api/finishes");
 
     public async Task<GetMyToolsResponse> GetToolAsync(string name) =>
         (await GetAsync<IReadOnlyList<GetMyToolsResponse>>("api/tools")).Single(t => t.Name == name);

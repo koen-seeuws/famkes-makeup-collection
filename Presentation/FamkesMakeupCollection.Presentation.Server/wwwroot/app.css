@@ -279,8 +279,8 @@ body:has(.mud-layout) .app-loading {
     padding: 8px 14px 8px;
 }
 
-/* The user's labels: one row each. */
-.label-row {
+/* The user's labels, and what else they manage: one row each. */
+.choice-row {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -297,12 +297,12 @@ body:has(.mud-layout) .app-loading {
 }
 
 .member + .member,
-.label-row + .label-row {
+.choice-row + .choice-row {
     border-top: 1px solid var(--mud-palette-table-lines);
 }
 
 .member-name,
-.label-name {
+.choice-name {
     flex: 1 1 140px;
     min-width: 0;
     overflow-wrap: anywhere;

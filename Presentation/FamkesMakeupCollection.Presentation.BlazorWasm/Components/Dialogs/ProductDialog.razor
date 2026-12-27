@@ -5,7 +5,7 @@
     <DialogContent>
         @if (!IsEditing)
         {
-            <ProductDetails Model="Model" Pictures="Pictures" Labels="Labels ?? []" />
+            <ProductDetails Model="Model" Pictures="Pictures" Labels="Labels ?? []" Finishes="Finishes ?? []" />
         }
         else
         {
@@ -51,8 +51,15 @@
                                           HelperText="The colour, by name or number" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <OptionalEnumSelect TEnum="ProductFinish" @bind-Value="Model.Finish" Label="Finish"
-                                                EmptyText="How it looks once it is on" />
+                            <ChoiceSelect Label="Finish" @bind-Value="Model.FinishKey" HelperText="@FinishHelp"
+                                          Options="(Finishes ?? []).Select(finish => (finish.Key, finish.Name)).ToList()">
+                                <OptionTemplate Context="finish">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                        <MudIcon Icon="@KnownFinishes.IconOf(finish)" Size="Size.Small" />
+                                        <span>@finish</span>
+                                    </MudStack>
+                                </OptionTemplate>
+                            </ChoiceSelect>
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <MudTextField @bind-Value="Model.Edition" For="() => Model.Edition" Label="Edition" Variant="Variant.Outlined"
@@ -62,7 +69,7 @@
 
                         <FormSection Title="This one" Icon="@Icons.Material.Outlined.Sell" />
                         <MudItem xs="12" sm="6">
-                            <EnumSelect TEnum="CollectionStatus" @bind-Value="Model.Status" Label="Status" />
+                            <EnumSelect TEnum="CollectionStatus" Value="Model.Status" ValueChanged="Model.ChangeStatus" Label="Status" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <MudNumericField T="int" @bind-Value="Model.Quantity" For="() => Model.Quantity" Label="Quantity"
@@ -186,6 +193,10 @@
     [Parameter]
     public IReadOnlyList<GetMyLabelsResponse>? Labels { get; set; }
 
+    /// <summary>The finishes of the collection, to choose from. Empty when they could not be loaded.</summary>
+    [Parameter]
+    public IReadOnlyList<GetMyFinishesResponse>? Finishes { get; set; }
+
     /// <summary>The product's pictures: its details show them, its form also changes them.</summary>
     [Parameter, EditorRequired]
     public ItemPicturesModel Pictures { get; set; } = default!;
@@ -209,6 +220,16 @@
         (0, true) => "You have no labels yet. Add them on the page Labels.",
         (0, false) => $"{Collection.OwnerName} has no labels yet.",
         _ => null
+    };
+
+    private string? FinishHelp => (Finishes?.Count, Collection.IsOwn) switch
+    {
+        (null, _) => "The finishes could not be loaded.",
+        (0, true) => "You have no finishes. Add them on the page Finishes.",
+        (0, false) => $"{Collection.OwnerName} has no finishes.",
+        _ => Finishes!.FirstOrDefault(finish => finish.Key == Model.FinishKey) is { } chosen
+            ? KnownFinishes.DescriptionOf(chosen.Name)
+            : "How it looks once it is on"
     };
 
     private Task<IEnumerable<string>> SearchBrandsAsync(string? search, CancellationToken _) =>

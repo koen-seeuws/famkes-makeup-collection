@@ -24,7 +24,7 @@ internal static class ProductMappings
         Type = request.Type,
         Line = request.Line,
         Shade = request.Shade,
-        Finish = request.Finish?.Map<Domain.ProductFinish>(),
+        FinishKey = request.FinishKey,
         Edition = request.Edition,
         Size = request.Size,
         LabelKeys = request.LabelKeys,
@@ -54,7 +54,7 @@ internal static class ProductMappings
         Type = request.Type,
         Line = request.Line,
         Shade = request.Shade,
-        Finish = request.Finish?.Map<Domain.ProductFinish>(),
+        FinishKey = request.FinishKey,
         Edition = request.Edition,
         Size = request.Size,
         LabelKeys = request.LabelKeys,
@@ -98,7 +98,7 @@ internal static class ProductMappings
         Type = product.Type,
         Line = product.Line,
         Shade = product.Shade,
-        Finish = product.Finish?.Map<ProductFinish>(),
+        Finish = product.Finish?.ToResponse(),
         Edition = product.Edition,
         Size = product.Size,
         Labels = product.Labels.Select(label => label.ToResponse()).ToList(),
@@ -118,6 +118,12 @@ internal static class ProductMappings
         UseBy = product.UseBy,
         PictureKeys = product.PictureKeys,
         ThumbnailPictureKey = product.ThumbnailPictureKey
+    };
+
+    private static GetMyProductsResponse.FinishResponse ToResponse(this GetMyProductsQueryReply.FinishReply finish) => new()
+    {
+        Key = finish.Key,
+        Name = finish.Name
     };
 
     private static GetMyProductsResponse.LabelResponse ToResponse(this GetMyProductsQueryReply.LabelReply label) => new()

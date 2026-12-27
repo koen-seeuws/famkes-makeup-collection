@@ -46,6 +46,16 @@ public static class RuleBuilderExtensions
             .NotEmpty()
             .WithMessage("Choose a label.");
 
+    /// <summary>What a finish is called.</summary>
+    public static IRuleBuilderOptions<T, string> FinishName<T>(this IRuleBuilder<T, string> ruleBuilder) =>
+        ruleBuilder.RequiredText(CollectionItemLimits.MaxShortTextLength);
+
+    /// <summary>The finish to change.</summary>
+    public static IRuleBuilderOptions<T, Guid> FinishKey<T>(this IRuleBuilder<T, Guid> ruleBuilder) =>
+        ruleBuilder
+            .NotEmpty()
+            .WithMessage("Choose a finish.");
+
     /// <summary>Empty, or an EAN or UPC barcode.</summary>
     public static IRuleBuilderOptions<T, string?> OptionalBarcode<T>(this IRuleBuilder<T, string?> ruleBuilder) =>
         ruleBuilder

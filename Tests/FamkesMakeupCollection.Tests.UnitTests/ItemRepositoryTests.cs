@@ -34,7 +34,7 @@ public sealed class ItemRepositoryTests : IDisposable
     {
         var labels = await StoreLabelsAsync("Vegan", "SPF 15");
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, type: "Lipstick", line: "Velvet",
-                shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", labelKeys: labels,
+                shade: "04 Rosewood", finishKey: MakeupCollection.New(Owner).Finishes[0].Key, edition: "Holiday 2026", size: "3.5 g", labelKeys: labels,
                 barcode: "3614273955539", quantity: 2, status: CollectionStatus.Owned, usageStatus: UsageStatus.InUse,
                 openedOn: new DateOnly(2026, 11, 1), periodAfterOpeningMonths: 18, expiresOn: new DateOnly(2028, 1, 31),
                 purchaseDate: new DateOnly(2026, 10, 30), retailPrice: 59.99m, purchasePrice: 49.99m, purchaseOrigin: PurchaseOrigin.Secondhand, notes: "Swapped.",
@@ -66,7 +66,7 @@ public sealed class ItemRepositoryTests : IDisposable
     public async Task A_changed_item_replaces_the_stored_one()
     {
         var labels = await StoreLabelsAsync("Vegan", "Refillable");
-        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, shade: "04 Rosewood", finish: ProductFinish.Matte,
+        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, shade: "04 Rosewood", finishKey: MakeupCollection.New(Owner).Finishes[0].Key,
             labelKeys: [labels[0]], usageStatus: UsageStatus.InUse, openedOn: new DateOnly(2026, 11, 1), periodAfterOpeningMonths: 18, purchasePrice: 15m);
         await SaveAsync(c => new ProductRepository(c), product);
 
@@ -115,7 +115,7 @@ public sealed class ItemRepositoryTests : IDisposable
     public async Task A_product_only_gets_labels_that_are_in_its_collection()
     {
         var own = (await StoreLabelsAsync("Vegan")).Single();
-        var other = new MakeupCollection { Key = "somebody.else@example.com" }.AddLabel("Refillable");
+        var other = MakeupCollection.New("somebody.else@example.com").AddLabel("Refillable");
         await SaveCollectionAsync(other);
 
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, labelKeys: [other.Labels[0].Key, own, Guid.NewGuid()]);
@@ -124,10 +124,25 @@ public sealed class ItemRepositoryTests : IDisposable
         (await LoadAsync(c => new ProductRepository(c), product.Key))!.LabelKeys.Should().Equal(own);
     }
 
+    [Fact]
+    public async Task A_product_only_gets_a_finish_that_is_in_its_collection()
+    {
+        var other = MakeupCollection.New("somebody.else@example.com");
+        await SaveCollectionAsync(other);
+
+        foreach (var finish in new[] { other.Finishes[0].Key, Guid.NewGuid() })
+        {
+            var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, finishKey: finish);
+            await SaveAsync(c => new ProductRepository(c), product);
+
+            (await LoadAsync(c => new ProductRepository(c), product.Key))!.FinishKey.Should().BeNull();
+        }
+    }
+
     /// <summary>Adds labels to the owner's collection, and returns their keys.</summary>
     private async Task<IReadOnlyList<Guid>> StoreLabelsAsync(params string[] names)
     {
-        var collection = names.Aggregate(new MakeupCollection { Key = Owner }, (current, name) => current.AddLabel(name));
+        var collection = names.Aggregate(MakeupCollection.New(Owner), (current, name) => current.AddLabel(name));
         await SaveCollectionAsync(collection);
         return collection.Labels.Select(l => l.Key).ToList();
     }

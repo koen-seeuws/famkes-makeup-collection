@@ -24,6 +24,7 @@ public sealed class GotItTests(TestEnvironment environment) : PlaywrightTest(env
         (await user.GetProductAsync("Velvet Lipstick")).Should().BeEquivalentTo(new
         {
             Status = CollectionStatus.Owned,
+            UsageStatus = UsageStatus.InUse,
             PurchaseDate = today,
             PurchasePrice = 19.99m,
             PurchaseOrigin = PurchaseOrigin.Secondhand

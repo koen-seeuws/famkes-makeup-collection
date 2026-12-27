@@ -32,8 +32,6 @@ internal static class ItemValidation
         };
 
         EnsureDefined(normalised.Category, "category");
-        if (normalised.Finish is { } finish)
-            EnsureDefined(finish, "finish");
         if (normalised.UsageStatus is { } usageStatus)
             EnsureDefined(usageStatus, "usageStatus");
         if (normalised.PeriodAfterOpeningMonths is < 1 or > MaxPeriodAfterOpeningMonths)

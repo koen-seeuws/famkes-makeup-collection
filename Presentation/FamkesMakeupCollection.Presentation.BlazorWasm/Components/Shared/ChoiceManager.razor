@@ -1,0 +1,84 @@
+@* A page where users manage something to describe their products with, such as labels. *@
+<PageTitle>@Title · Famke's Makeup Collection</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Title</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="5">
+        <MudPaper Elevation="1" Class="pa-4" id="@($"add-{Slug(Kind)}")">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Add a @Kind</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">
+                @Purpose
+            </MudText>
+            <EditForm Model="_form" OnValidSubmit="() => AddAsync(_form.Name)">
+                <DataAnnotationsValidator />
+                <InvalidFieldFocus />
+                @* The helper text keeps room for what is wrong: otherwise the button moves away while it is being clicked. *@
+                <MudTextField @bind-Value="_form.Name" For="() => _form.Name" Label="Name" Variant="Variant.Outlined" autocomplete="off"
+                              MaxLength="CollectionItemLimits.MaxShortTextLength" HelperText="@Example" Class="mb-3" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add" Disabled="_busy">
+                    Add @Kind
+                </MudButton>
+            </EditForm>
+            @if (MissingSuggestions.Count > 0)
+            {
+                <MudText Typo="Typo.body2" Class="mt-5 mb-1">Or pick a common one:</MudText>
+                <div role="group" aria-label="@($"Common {Kinds}")">
+                    @foreach (var name in MissingSuggestions)
+                    {
+                        <MudChip @key="name" T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                 Icon="@Icons.Material.Filled.Add" Disabled="_busy" OnClick="() => AddAsync(name)">@name</MudChip>
+                    }
+                </div>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="7">
+        <MudPaper Elevation="1" Class="pa-4" id="@Slug(Kinds)">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">Your @Kinds</MudText>
+            @if (_failed)
+            {
+                <LoadFailed Title="@($"The {Kinds} could not be loaded")" OnRetry="LoadAsync" />
+            }
+            else if (_choices is null)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+            else if (_choices.Count == 0)
+            {
+                <MudText Typo="Typo.body2">You have no @Kinds yet.</MudText>
+            }
+            else
+            {
+                <div role="list">
+                    @foreach (var choice in _choices)
+                    {
+                        <div @key="choice.Key" class="choice-row" role="listitem">
+                            <div class="choice-name">@choice.Name</div>
+                            @if (choice.ProductCount > 0)
+                            {
+                                <MudLink Href="@($"products?{FilterName}={choice.Key}")" Typo="Typo.body2">@DisplayNames.Products(choice.ProductCount)</MudLink>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">No products</MudText>
+                            }
+                            <div class="d-flex">
+                                <MudTooltip Text="Rename">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" Disabled="_busy"
+                                                   OnClick="() => RenameAsync(choice)" aria-label="@($"Rename {choice.Name}")" />
+                                </MudTooltip>
+                                <MudTooltip Text="Delete">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="_busy"
+                                                   OnClick="() => DeleteAsync(choice)" aria-label="@($"Delete {choice.Name}")" />
+                                </MudTooltip>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
