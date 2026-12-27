@@ -73,7 +73,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
             Type = "Liquid lipstick",
             Line = "Velvet",
             Shade = "04 Rosewood",
-            Finish = ProductFinish.Matte,
+            Finish = new { Name = "Matte" },
             Edition = "Holiday 2026",
             Quantity = 2,
             Size = "3.5 g",

@@ -10,6 +10,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ProductsApiService>();
         services.AddScoped<ToolsApiService>();
         services.AddScoped<LabelsApiService>();
+        services.AddScoped<FinishesApiService>();
         services.AddScoped<PicturesApiService>();
         services.AddScoped<FormSavingService>();
         services.AddScoped<CollectionApiService>();

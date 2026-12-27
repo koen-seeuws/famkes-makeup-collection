@@ -5,8 +5,11 @@ using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteTool;
@@ -14,6 +17,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyFinishes;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
 using FamkesMakeupCollection.Application.Abstractions.Services.Pictures;
@@ -156,10 +160,11 @@ public sealed class ItemUseCaseTests : IDisposable
     {
         await Dispatcher.SendAsync(new AddLabelCommand { Name = "Vegan" });
         var vegan = (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Single().Key;
+        var matte = (await Dispatcher.QueryAsync(new GetMyFinishesQuery())).Single(f => f.Name == "Matte").Key;
         await Dispatcher.SendAsync(new AddProductCommand
         {
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
-            Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [vegan], Barcode = "3 614273 955539", Quantity = 2,
+            FinishKey = matte, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [vegan], Barcode = "3 614273 955539", Quantity = 2,
             UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
             ThumbnailUrl = "https://example.com/lipstick.png"
@@ -170,7 +175,7 @@ public sealed class ItemUseCaseTests : IDisposable
         product.Should().BeEquivalentTo(new GetMyProductsQueryReply
         {
             Key = product.Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
-            Shade = "04 Rosewood", Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = vegan, Name = "Vegan" }],
+            Shade = "04 Rosewood", Finish = new() { Key = matte, Name = "Matte" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = vegan, Name = "Vegan" }],
             Barcode = "3614273955539",
             Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
             PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), UseBy = new DateOnly(2028, 1, 31),
@@ -221,6 +226,47 @@ public sealed class ItemUseCaseTests : IDisposable
 
         async Task<IEnumerable<(string, int)>> LabelsAsync() => (await Dispatcher.QueryAsync(new GetMyLabelsQuery())).Select(l => (l.Name, l.ProductCount));
         async Task<IEnumerable<string>> LabelsOfProductAsync() => (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().Labels.Select(l => l.Name);
+    }
+
+    [Fact]
+    public async Task Somebody_can_choose_a_finish_before_anything_is_in_their_collection()
+    {
+        var before = await Dispatcher.QueryAsync(new GetMyFinishesQuery());
+        before.Select(f => f.Name).Should().BeEquivalentTo(Core.Domain.CollectionFinish.StarterNames).And.BeInAscendingOrder(StringComparer.CurrentCultureIgnoreCase);
+
+        await Dispatcher.SendAsync(new AddProductCommand
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, FinishKey = before[0].Key
+        });
+
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().Finish!.Name.Should().Be(before[0].Name);
+        (await Dispatcher.QueryAsync(new GetMyFinishesQuery())).Should().Equal([before[0] with { ProductCount = 1 }, .. before.Skip(1)]);
+    }
+
+    [Fact]
+    public async Task A_change_to_a_finish_shows_on_the_products_that_have_it()
+    {
+        await Dispatcher.SendAsync(new AddFinishCommand { Name = "Blurred" });
+        var blurred = (await Dispatcher.QueryAsync(new GetMyFinishesQuery())).Single(f => f.Name == "Blurred").Key;
+        await Dispatcher.SendAsync(new AddProductCommand
+        {
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, FinishKey = blurred
+        });
+
+        await Dispatcher.SendAsync(new RenameFinishCommand { FinishKey = blurred, Name = "Soft focus" });
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().Finish!.Name.Should().Be("Soft focus");
+
+        await Dispatcher.SendAsync(new DeleteFinishCommand { FinishKey = blurred });
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().Finish.Should().BeNull("the product itself stays");
+    }
+
+    [Fact]
+    public async Task Finishes_that_are_all_deleted_stay_away()
+    {
+        foreach (var finish in await Dispatcher.QueryAsync(new GetMyFinishesQuery()))
+            await Dispatcher.SendAsync(new DeleteFinishCommand { FinishKey = finish.Key });
+
+        (await Dispatcher.QueryAsync(new GetMyFinishesQuery())).Should().BeEmpty();
     }
 
     [Fact]

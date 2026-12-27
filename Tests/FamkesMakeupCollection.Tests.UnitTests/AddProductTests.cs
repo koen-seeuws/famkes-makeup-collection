@@ -6,11 +6,13 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 
 public class AddProductTests
 {
+    private static readonly Guid Matte = Guid.NewGuid();
+
     [Fact]
     public void AddProduct_CreatesAProductWithGivenDetails()
     {
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, type: "Lipstick", line: "Velvet",
-            shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
+            shade: "04 Rosewood", finishKey: Matte, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
             quantity: 2, periodAfterOpeningMonths: 18, purchaseDate: new DateOnly(2026, 11, 20), purchasePrice: 15m);
 
         product.Key.Should().NotBeEmpty();
@@ -21,7 +23,7 @@ public class AddProductTests
         product.Type.Should().Be("Lipstick");
         product.Line.Should().Be("Velvet");
         product.Shade.Should().Be("04 Rosewood");
-        product.Finish.Should().Be(ProductFinish.Matte);
+        product.FinishKey.Should().Be(Matte);
         product.Edition.Should().Be("Holiday 2026");
         product.Size.Should().Be("3.5 g");
         product.Barcode.Should().Be("3614273955539");
@@ -148,8 +150,6 @@ public class AddProductTests
     {
         FluentActions.Invoking(() => Product.Create(Owner, "Thing", "Rose Atelier", (ProductCategory)99))
             .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("category");
-        FluentActions.Invoking(() => Product.Create(Owner, "Thing", "Rose Atelier", ProductCategory.Lips, finish: (ProductFinish)99))
-            .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("finish");
         FluentActions.Invoking(() => Product.Create(Owner, "Thing", "Rose Atelier", ProductCategory.Lips, status: (CollectionStatus)99))
             .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("status");
     }
