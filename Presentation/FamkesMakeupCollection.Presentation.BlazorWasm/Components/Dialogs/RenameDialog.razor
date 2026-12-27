@@ -18,22 +18,23 @@
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    /// <summary>What the label is called now.</summary>
+    /// <summary>What it is called now.</summary>
     [Parameter, EditorRequired]
     public string Name { get; set; } = string.Empty;
 
-    private readonly LabelFormModel _model = new();
+    private readonly ChoiceFormModel _model = new();
 
     protected override void OnInitialized() => _model.Name = Name;
 
     private void Submit() => MudDialog.Close(DialogResult.Ok(_model.Name.Trim()));
 
-    /// <summary>Asks for another name for a label.</summary>
+    /// <summary>Asks for another name.</summary>
+    /// <param name="kind">What gets the name, e.g. "label".</param>
     /// <returns>Empty when the user changed their mind.</returns>
-    public static async Task<string?> ShowAsync(IDialogService dialogs, string name)
+    public static async Task<string?> ShowAsync(IDialogService dialogs, string kind, string name)
     {
-        var parameters = new DialogParameters<RenameLabelDialog> { { d => d.Name, name } };
-        var dialog = await dialogs.ShowAsync<RenameLabelDialog>("Rename label", parameters,
+        var parameters = new DialogParameters<RenameDialog> { { d => d.Name, name } };
+        var dialog = await dialogs.ShowAsync<RenameDialog>($"Rename {kind}", parameters,
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, BackdropClick = false });
 
         return await dialog.Result is { Canceled: false, Data: string newName } && newName != name ? newName : null;

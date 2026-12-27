@@ -28,12 +28,12 @@
             {
                 <DetailField Label="Shade"><span class="item-tag shade" style="white-space: normal">@Model.Shade</span></DetailField>
             }
-            @if (Model.Finish is { } finish)
+            @if (Finishes.FirstOrDefault(finish => finish.Key == Model.FinishKey) is { } finish)
             {
                 <DetailField Label="Finish">
-                    <span class="item-tag finish" title="@finish.ToDescription()">
-                        <MudIcon Icon="@finish.ToIcon()" Class="item-tag-icon" />
-                        @finish.ToDisplayName()
+                    <span class="item-tag finish" style="white-space: normal" title="@KnownFinishes.DescriptionOf(finish.Name)">
+                        <MudIcon Icon="@KnownFinishes.IconOf(finish.Name)" Class="item-tag-icon" />
+                        @finish.Name
                     </span>
                 </DetailField>
             }
@@ -143,6 +143,9 @@
 
     /// <summary>The labels of the collection, for the names of the ones it has.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<GetMyLabelsResponse> Labels { get; set; } = [];
+
+    /// <summary>The finishes of the collection, for the name of the one it has.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<GetMyFinishesResponse> Finishes { get; set; } = [];
 
     private bool Owned => Model.Status == CollectionStatus.Owned;
 

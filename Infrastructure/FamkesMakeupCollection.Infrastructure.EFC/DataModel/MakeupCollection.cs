@@ -13,4 +13,7 @@ public class MakeupCollection
 
     /// <summary>What its products can be marked with.</summary>
     public List<Label> Labels { get; set; } = [];
+
+    /// <summary>The finishes its products can have.</summary>
+    public List<Finish> Finishes { get; set; } = [];
 }

@@ -10,7 +10,7 @@ public sealed class LabelsPage(IPage page)
     public FormElement Labels => new(page.Locator("#labels"));
 
     /// <summary>The names of the labels, in order.</summary>
-    public ILocator Names => Labels.Root.Locator(".label-name");
+    public ILocator Names => Labels.Root.Locator(".choice-name");
 
     /// <summary>One of the common labels that can be added with one click.</summary>
     public ILocator Suggestion(string name) => AddForm.Root.GetByRole(AriaRole.Group, new LocatorGetByRoleOptions { Name = "Common labels" })
@@ -19,7 +19,7 @@ public sealed class LabelsPage(IPage page)
     /// <summary>The row of a label, with how many products have it.</summary>
     public ILocator Row(string name) => Labels.Root.GetByRole(AriaRole.Listitem).Filter(new LocatorFilterOptions
     {
-        Has = page.Locator(".label-name").GetByText(name, new LocatorGetByTextOptions { Exact = true })
+        Has = page.Locator(".choice-name").GetByText(name, new LocatorGetByTextOptions { Exact = true })
     });
 
     public async Task AddAsync(string name)

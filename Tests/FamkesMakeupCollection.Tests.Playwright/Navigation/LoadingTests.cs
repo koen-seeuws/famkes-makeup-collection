@@ -32,9 +32,10 @@ public sealed class LoadingTests(TestEnvironment environment) : PlaywrightTest(e
     [InlineData("/tools", "The tools could not be loaded")]
     [InlineData("/wishlist", "The wishlist could not be loaded")]
     [InlineData("/labels", "The labels could not be loaded")]
+    [InlineData("/finishes", "The finishes could not be loaded")]
     public async Task Page_ThatCanNotBeLoaded_CanBeTriedAgain(string path, string title)
     {
-        var api = new Regex("/api/(products|tools|labels|collection/summary)");
+        var api = new Regex("/api/(products|tools|labels|finishes|collection/summary)");
         var user = await SignInAsync();
         await user.AddAsync(Items.Product("Velvet Lipstick") with { Status = Presentation.Contracts.CollectionStatus.Wishlist });
         await user.AddAsync(Items.Tool("Fan Brush"));
@@ -47,7 +48,7 @@ public sealed class LoadingTests(TestEnvironment environment) : PlaywrightTest(e
         await App.EmptyState.Button("Try again").ClickAsync();
 
         await Expect(App.EmptyState.Root).ToBeHiddenAsync();
-        await Expect(Page.Locator(".item-card, .stat-card, .label-row").First).ToBeVisibleAsync();
+        await Expect(Page.Locator(".item-card, .stat-card, .choice-row").First).ToBeVisibleAsync();
     }
 
     /// <summary>Otherwise the form would say that there are no labels.</summary>

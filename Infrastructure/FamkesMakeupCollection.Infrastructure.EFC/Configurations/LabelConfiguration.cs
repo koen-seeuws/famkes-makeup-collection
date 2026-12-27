@@ -10,17 +10,7 @@ public class LabelConfiguration : IEntityTypeConfiguration<Label>
     {
         builder.ToTable("Labels");
 
-        builder.HasKey(l => l.Id);
-        builder.HasIndex(l => l.Key).IsUnique();
-
-        builder.Property(l => l.Name).HasMaxLength(100).IsRequired();
-        builder.HasIndex(l => new { l.MakeupCollectionId, l.Name }).IsUnique();
-
-        builder.HasOne(l => l.MakeupCollection)
-            .WithMany(c => c.Labels)
-            .HasForeignKey(l => l.MakeupCollectionId)
-            .IsRequired()
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.ConfigureCollectionChoice(c => c.Labels);
 
         // A label goes off its products when it is deleted, and the other way around.
         builder.HasMany(l => l.Products)

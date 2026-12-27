@@ -24,7 +24,8 @@ public sealed class ProductFormModel
     [StringLength(CollectionItemLimits.MaxShortTextLength)]
     public string? Shade { get; set; }
 
-    public ProductFinish? Finish { get; set; }
+    /// <summary>The finish of the collection that it has.</summary>
+    public Guid? FinishKey { get; set; }
 
     /// <summary>The limited edition or collaboration; empty for the regular range.</summary>
     [StringLength(CollectionItemLimits.MaxShortTextLength)]
@@ -136,7 +137,7 @@ public sealed class ProductFormModel
         Type = product.Type,
         Line = product.Line,
         Shade = product.Shade,
-        Finish = product.Finish,
+        FinishKey = product.Finish?.Key,
         Edition = product.Edition,
         Status = product.Status,
         Quantity = product.Quantity,
@@ -162,7 +163,7 @@ public sealed class ProductFormModel
         Type = Type,
         Line = Line,
         Shade = Shade,
-        Finish = Finish,
+        FinishKey = FinishKey,
         Edition = Edition,
         Status = Status,
         Quantity = Quantity,
@@ -188,7 +189,7 @@ public sealed class ProductFormModel
         Type = Type,
         Line = Line,
         Shade = Shade,
-        Finish = Finish,
+        FinishKey = FinishKey,
         Edition = Edition,
         Status = Status,
         Quantity = Quantity,

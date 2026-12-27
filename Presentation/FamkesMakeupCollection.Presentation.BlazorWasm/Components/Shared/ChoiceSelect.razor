@@ -1,0 +1,35 @@
+@* A dropdown list to choose one of what a collection's owner manages from, or none. *@
+<MudSelect T="Guid?" Value="Value" ValueChanged="ValueChanged" Label="@Label" Variant="Variant.Outlined"
+           Clearable="@(Value is not null)" HelperText="@HelperText" Disabled="@(Options.Count == 0)" ToStringFunc="NameOf">
+    @foreach (var (key, name) in Options)
+    {
+        <MudSelectItem @key="key" T="Guid?" Value="key">
+            @if (OptionTemplate is not null)
+            {
+                @OptionTemplate(name)
+            }
+            else
+            {
+                @name
+            }
+        </MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>The key and the name of what to choose from, in order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<(Guid Key, string Name)> Options { get; set; } = [];
+
+    /// <summary>The key of the chosen one.</summary>
+    [Parameter] public Guid? Value { get; set; }
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+
+    [Parameter] public string? HelperText { get; set; }
+
+    /// <summary>Shows an option by its name. Empty for the name itself.</summary>
+    [Parameter] public RenderFragment<string>? OptionTemplate { get; set; }
+
+    private string NameOf(Guid? key) => Options.FirstOrDefault(option => option.Key == key).Name ?? string.Empty;
+}

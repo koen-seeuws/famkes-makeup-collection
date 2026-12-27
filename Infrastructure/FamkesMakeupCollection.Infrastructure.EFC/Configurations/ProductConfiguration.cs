@@ -18,7 +18,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Type).HasMaxLength(100);
         builder.Property(p => p.Line).HasMaxLength(100);
         builder.Property(p => p.Shade).HasMaxLength(100);
-        builder.Property(p => p.Finish).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.Edition).HasMaxLength(100);
         builder.Property(p => p.Size).HasMaxLength(100);
         builder.Property(p => p.Barcode).HasMaxLength(14);
