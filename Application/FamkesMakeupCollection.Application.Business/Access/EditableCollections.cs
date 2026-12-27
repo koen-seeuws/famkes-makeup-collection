@@ -36,7 +36,7 @@ public sealed class EditableCollections
     internal async Task<bool> CanEditAsync(string collectionKey, CancellationToken cancellationToken)
     {
         // It is only stored once something is in it, or once it is shared.
-        var collection = await _repository.GetAsync(collectionKey, cancellationToken) ?? new MakeupCollection { Key = collectionKey };
+        var collection = await _repository.GetAsync(collectionKey, cancellationToken) ?? MakeupCollection.New(collectionKey);
 
         return collection.RoleOf(_userContext.UserId) switch
         {

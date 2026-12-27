@@ -24,7 +24,7 @@ public class ChangeMemberRoleCommandHandler : ICommandHandler<ChangeMemberRoleCo
     {
         // Always their own collection, so only the owner can do this.
         var collection = await _repository.GetAsync(_userContext.UserId, cancellationToken)
-            ?? new MakeupCollection { Key = _userContext.UserId };
+            ?? MakeupCollection.New(_userContext.UserId);
 
         await _repository.SaveAsync(collection.ChangeRole(command.UserId, command.Role), cancellationToken);
 

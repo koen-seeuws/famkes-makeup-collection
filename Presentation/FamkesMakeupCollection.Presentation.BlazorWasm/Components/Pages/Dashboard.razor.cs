@@ -11,6 +11,7 @@ namespace FamkesMakeupCollection.Presentation.BlazorWasm.Components.Pages;
 public partial class Dashboard : IDisposable
 {
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
+    [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
@@ -91,16 +92,32 @@ public partial class Dashboard : IDisposable
         }
     }
 
-    private Task AddProductAsync()
+    private async Task AddProductAsync()
     {
+        var labels = await LoadForFormAsync(() => LabelsApi.GetMyLabelsAsync());
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Product);
         var parameters = new DialogParameters<ProductDialog>
         {
             { d => d.Model, new ProductFormModel { Status = CollectionStatus.Owned } },
             { d => d.Pictures, pictures },
+            { d => d.Labels, labels },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) }
         };
-        return DialogService.ShowAsync<ProductDialog>("Add product", parameters, FormDialogBase.OptionsFor(pictures));
+        await DialogService.ShowAsync<ProductDialog>("Add product", parameters, FormDialogBase.OptionsFor(pictures));
+    }
+
+    /// <returns>Empty when it could not be loaded: the form then says so, and can still be filled in.</returns>
+    private async Task<IReadOnlyList<T>?> LoadForFormAsync<T>(Func<Task<IReadOnlyList<T>>> load)
+    {
+        try
+        {
+            return await load();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load what to choose from in the form of a product.");
+            return null;
+        }
     }
 
     private void OnUserChanged() => InvokeAsync(async () =>

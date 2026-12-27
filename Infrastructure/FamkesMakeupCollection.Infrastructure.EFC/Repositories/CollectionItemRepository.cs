@@ -30,7 +30,7 @@ public abstract class CollectionItemRepository<TItem, TRow> : BaseRepository<TIt
         // Somebody's first item also creates their collection.
         row.MakeupCollection = await Collections()
                 .SingleOrDefaultAsync(c => c.Owner.ToUpper() == item.CollectionKey.ToUpper(), ct)
-            ?? new MakeupCollection { Owner = item.CollectionKey.ToUpper() };
+            ?? MakeupCollectionRepository.NewRow(Domain.MakeupCollection.New(item.CollectionKey));
         return row;
     }
 }

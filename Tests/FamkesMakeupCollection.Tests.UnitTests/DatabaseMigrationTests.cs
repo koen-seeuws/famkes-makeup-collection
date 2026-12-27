@@ -42,11 +42,12 @@ public sealed class DatabaseMigrationTests : IDisposable
         var database = ConnectionString("twice.db");
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
         var once = DescribeSchema(database);
+        var versions = AppliedVersions(database);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        AppliedVersions(database).Should().NotBeEmpty().And.Equal(versions);
     }
 
     [Fact]

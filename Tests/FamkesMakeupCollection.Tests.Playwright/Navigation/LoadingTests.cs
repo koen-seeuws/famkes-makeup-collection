@@ -47,7 +47,7 @@ public sealed class LoadingTests(TestEnvironment environment) : PlaywrightTest(e
         await App.EmptyState.Button("Try again").ClickAsync();
 
         await Expect(App.EmptyState.Root).ToBeHiddenAsync();
-        await Expect(Page.Locator(".item-card, .stat-card, .label-row").First).ToBeVisibleAsync();
+        await Expect(Page.Locator(".item-card, .stat-card, .choice-row").First).ToBeVisibleAsync();
     }
 
     /// <summary>Otherwise the form would say that there are no labels.</summary>

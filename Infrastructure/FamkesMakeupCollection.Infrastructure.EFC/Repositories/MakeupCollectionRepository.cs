@@ -18,7 +18,15 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
     protected override Expression<Func<MakeupCollection, bool>> HasKey(string key) => row => row.Owner.ToUpper() == key.ToUpper();
 
     protected override Task<MakeupCollection> CreateEntityAsync(Domain.MakeupCollection collection, CancellationToken ct) =>
-        Task.FromResult(new MakeupCollection { Owner = collection.Key.ToUpper() });
+        Task.FromResult(NewRow(collection));
+
+    /// <summary>The row of a collection that is not stored yet, with what is in it.</summary>
+    public static MakeupCollection NewRow(Domain.MakeupCollection collection)
+    {
+        var row = new MakeupCollection { Owner = collection.Key.ToUpper() };
+        Apply(collection, row);
+        return row;
+    }
 
     protected override Domain.MakeupCollection ToAggregate(MakeupCollection row) => new()
     {
@@ -32,7 +40,9 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
             .ToImmutableList()
     };
 
-    protected override void ApplyToEntity(Domain.MakeupCollection collection, MakeupCollection row)
+    protected override void ApplyToEntity(Domain.MakeupCollection collection, MakeupCollection row) => Apply(collection, row);
+
+    private static void Apply(Domain.MakeupCollection collection, MakeupCollection row)
     {
         row.Members.RemoveAll(stored => !collection.Members.Exists(m => IsRowOf(stored, m)));
 
@@ -44,14 +54,22 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
             stored.Role = member.Role;
         }
 
-        row.Labels.RemoveAll(stored => !collection.Labels.Exists(l => l.Key == stored.Key));
+        SynchroniseChoices(row.Labels, collection.Labels, create: l => new Label { Key = l.Key, Name = l.Name });
+    }
 
-        foreach (var label in collection.Labels)
+    /// <summary>Makes the tracked rows match the labels, or another kind of choices: removes, adds and renames them.</summary>
+    private static void SynchroniseChoices<TRow, TChoice>(List<TRow> rows, IReadOnlyCollection<TChoice> choices, Func<TChoice, TRow> create)
+        where TRow : CollectionChoice
+        where TChoice : Domain.CollectionChoice
+    {
+        rows.RemoveAll(stored => choices.All(c => c.Key != stored.Key));
+
+        foreach (var choice in choices)
         {
-            var stored = row.Labels.Find(l => l.Key == label.Key);
+            var stored = rows.Find(c => c.Key == choice.Key);
             if (stored is null)
-                row.Labels.Add(stored = new Label { Key = label.Key, Name = label.Name });
-            stored.Name = label.Name;
+                rows.Add(stored = create(choice));
+            stored.Name = choice.Name;
         }
     }
 

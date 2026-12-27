@@ -15,14 +15,6 @@ public sealed class M0004_CreateLabelTables : SchemaMigration
         ? """ "Products" p CROSS JOIN LATERAL unnest(p."Labels") AS n(value) """
         : """ "Products" p CROSS JOIN json_each(p."Labels") n """;
 
-    /// <summary>A random key, on SQLite in the upper case text that EF Core writes there.</summary>
-    private string NewKey => IsPostgres
-        ? "gen_random_uuid()"
-        : """
-          hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-'
-              || substr('89AB', 1 + (random() & 3), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))
-          """;
-
     public override void Up()
     {
         IdColumn(Create.Table("Labels"), "Labels")

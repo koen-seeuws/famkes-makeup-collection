@@ -24,7 +24,7 @@ public class DeleteLabelCommandHandler : ICommandHandler<DeleteLabelCommand>
     {
         // Somebody without a collection has no labels either.
         var collection = await _repository.GetAsync(_userContext.UserId, cancellationToken)
-            ?? new MakeupCollection { Key = _userContext.UserId };
+            ?? MakeupCollection.New(_userContext.UserId);
 
         await _repository.SaveAsync(collection.DeleteLabel(command.LabelKey), cancellationToken);
 

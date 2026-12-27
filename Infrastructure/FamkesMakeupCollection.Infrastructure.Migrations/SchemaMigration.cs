@@ -33,6 +33,14 @@ public abstract class SchemaMigration : Migration
         base.GetDownExpressions(context);
     }
 
+    /// <summary>SQL for a random key, on SQLite in the upper case text that EF Core writes there.</summary>
+    protected string NewKey => IsPostgres
+        ? "gen_random_uuid()"
+        : """
+          hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-'
+              || substr('89AB', 1 + (random() & 3), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))
+          """;
+
     /// <summary>An auto-numbered integer primary key.</summary>
     protected ICreateTableColumnOptionOrWithColumnSyntax IdColumn(ICreateTableWithColumnSyntax table, string tableName)
     {

@@ -24,7 +24,7 @@ public class AddLabelCommandHandler : ICommandHandler<AddLabelCommand>
     {
         // Somebody's collection is only stored once something is in it, or once it is shared.
         var collection = await _repository.GetAsync(_userContext.UserId, cancellationToken)
-            ?? new MakeupCollection { Key = _userContext.UserId };
+            ?? MakeupCollection.New(_userContext.UserId);
 
         await _repository.SaveAsync(collection.AddLabel(command.Name), cancellationToken);
 
