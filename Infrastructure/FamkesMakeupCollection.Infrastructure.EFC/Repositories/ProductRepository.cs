@@ -14,6 +14,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
     protected override IQueryable<Product> Query() => base.Query()
         .Include(row => row.MakeupCollection.ColourFamilies)
         .Include(row => row.MakeupCollection.Labels)
+        .Include(row => row.MakeupCollection.Finishes)
         .Include(row => row.Labels)
         .Include(row => row.Pictures)
         .AsSplitQuery();
@@ -21,6 +22,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
     protected override IQueryable<MakeupCollection> Collections() => base.Collections()
         .Include(collection => collection.Labels)
         .Include(collection => collection.ColourFamilies)
+        .Include(collection => collection.Finishes)
         .AsSplitQuery();
 
     protected override Product CreateRow(Domain.Product product) => new()
@@ -39,7 +41,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         Line = row.Line,
         ColourFamilyKey = row.ColourFamily?.Key,
         Shade = row.Shade,
-        Finish = row.Finish,
+        FinishKey = row.Finish?.Key,
         Edition = row.Edition,
         Size = row.Size,
         LabelKeys = row.Labels.Select(label => label.Key).ToList(),
@@ -68,7 +70,8 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         // Only one of its own collection, like its labels.
         row.ColourFamily = row.MakeupCollection.ColourFamilies.Find(family => family.Key == product.ColourFamilyKey);
         row.Shade = product.Shade;
-        row.Finish = product.Finish;
+        // Only one of its own collection, like its labels.
+        row.Finish = row.MakeupCollection.Finishes.Find(finish => finish.Key == product.FinishKey);
         row.Edition = product.Edition;
         row.Size = product.Size;
         row.Barcode = product.Barcode;

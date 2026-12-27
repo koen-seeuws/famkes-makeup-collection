@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Http;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameFinish;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.SubmitProductBarcode;
@@ -15,6 +18,7 @@ using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Abstractions.Commands;
 using FamkesMakeupCollection.Application.Abstractions.Queries.FindProductByBarcode;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyCollectionSummary;
+using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyFinishes;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyColourFamilies;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyLabels;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyProducts;
@@ -22,6 +26,7 @@ using FamkesMakeupCollection.Application.Abstractions.Queries.GetMyTools;
 using FamkesMakeupCollection.Application.Abstractions.Queries.SearchCatalogProducts;
 using FamkesMakeupCollection.Application.Abstractions.Queries.SearchMakeupApiProducts;
 using FamkesMakeupCollection.Application.Abstractions;
+using FamkesMakeupCollection.Presentation.Contracts.Finishes;
 using FamkesMakeupCollection.Presentation.Contracts.ColourFamilies;
 using FamkesMakeupCollection.Presentation.Contracts.Labels;
 using FamkesMakeupCollection.Presentation.Contracts.Pictures;
@@ -42,6 +47,7 @@ public class ApiMappingTests
     private static readonly Guid Key = Guid.NewGuid();
     private static readonly Guid ColourFamily = Guid.NewGuid();
     private static readonly Guid Label = Guid.NewGuid();
+    private static readonly Guid Finish = Guid.NewGuid();
     private static readonly Guid Picture = Guid.NewGuid();
     private static readonly Guid DeletedPicture = Guid.NewGuid();
 
@@ -55,7 +61,7 @@ public class ApiMappingTests
         var request = new AddProductRequest
         {
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = ColourFamily, Shade = "04 Rosewood",
-            Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
+            FinishKey = Finish, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
             Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
             ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
             Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png", ThumbnailPictureIndex = 1
@@ -76,7 +82,7 @@ public class ApiMappingTests
         var request = new UpdateProductRequest
         {
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = ColourFamily, Shade = "04 Rosewood",
-            Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
+            FinishKey = Finish, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
             Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
             ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
             Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png",
@@ -172,7 +178,7 @@ public class ApiMappingTests
         {
             Key = Key, Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = Domain.ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
             ColourFamily = new() { Key = ColourFamily, Name = "Red" },
-            Shade = "04 Rosewood", Finish = Domain.ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Label, Name = "Vegan" }],
+            Shade = "04 Rosewood", Finish = new() { Key = Finish, Name = "Satin" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Label, Name = "Vegan" }],
             Barcode = "3614273955539", Quantity = 2, Status = Domain.CollectionStatus.Wishlist, UsageStatus = Domain.UsageStatus.InUse,
             OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "A gift.",
@@ -290,6 +296,26 @@ public class ApiMappingTests
         response.OwnedProductsByCategory.Should().Equal(new Dictionary<ProductCategory, int> { [ProductCategory.SunCare] = 8 });
         response.OwnedProductsByUsageStatus.Should().Equal(new Dictionary<UsageStatus, int> { [UsageStatus.Finished] = 9 });
         Sent<GetMyCollectionSummaryQuery>().CollectionKey.Should().Be("alice");
+    }
+
+    [Fact]
+    public async Task Everything_about_a_finish_is_passed_on()
+    {
+        var reply = new GetMyFinishesQueryReply { Key = Finish, Name = "Matte", ProductCount = 3 };
+        _dispatcher.Reply = new[] { reply };
+        var controller = new FinishesController(_dispatcher);
+
+        var response = await controller.GetMyFinishes("alice", default);
+        await controller.AddFinish(new AddFinishRequest { Name = "Blurred" }, default);
+        await controller.RenameFinish(Finish, new RenameFinishRequest { Name = "Soft matte" }, default);
+        await controller.DeleteFinish(Finish, default);
+
+        IsFilledIn(reply);
+        response.Should().ContainSingle().Which.Should().BeEquivalentTo(reply);
+        Sent<GetMyFinishesQuery>().CollectionKey.Should().Be("alice");
+        Sent<AddFinishCommand>().Name.Should().Be("Blurred");
+        Sent<RenameFinishCommand>().Should().Be(new RenameFinishCommand { FinishKey = Finish, Name = "Soft matte" });
+        Sent<DeleteFinishCommand>().FinishKey.Should().Be(Finish);
     }
 
     [Fact]

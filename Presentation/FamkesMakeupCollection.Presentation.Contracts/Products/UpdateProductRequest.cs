@@ -15,7 +15,10 @@ public record UpdateProductRequest
     public Guid? ColourFamilyKey { get; init; }
 
     public string? Shade { get; init; }
-    public ProductFinish? Finish { get; init; }
+
+    /// <summary>The finish of the collection that it has.</summary>
+    public Guid? FinishKey { get; init; }
+
     public string? Edition { get; init; }
     public string? Size { get; init; }
 

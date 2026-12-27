@@ -1,0 +1,15 @@
+@page "/finishes"
+@inject FinishesApiService FinishesApi
+
+@* The finishes the products in the user's own collection can have. *@
+<ChoiceManager Title="Finishes" Kind="finish" Kinds="finishes" FilterName="finish"
+               Purpose="How your products look once they are on. Each product can have one."
+               Example="e.g. Blurred, or Wet look" Suggestions="KnownFinishes.Names" Load="LoadAsync"
+               Add="name => FinishesApi.AddFinishAsync(new AddFinishRequest { Name = name })"
+               Rename="(key, name) => FinishesApi.RenameFinishAsync(key, new RenameFinishRequest { Name = name })"
+               Delete="key => FinishesApi.DeleteFinishAsync(key)" />
+
+@code {
+    private async Task<IReadOnlyList<Choice>> LoadAsync() =>
+        (await FinishesApi.GetMyFinishesAsync()).Select(finish => new Choice(finish.Key, finish.Name, finish.ProductCount)).ToList();
+}

@@ -27,7 +27,7 @@ public record GetMyProductsQueryReply
     public string? Shade { get; init; }
 
     /// <summary>How it looks once it is on. Empty when unknown.</summary>
-    public ProductFinish? Finish { get; init; }
+    public FinishReply? Finish { get; init; }
 
     /// <summary>The limited edition or collaboration, e.g. "Holiday 2026". Empty for the regular range.</summary>
     public string? Edition { get; init; }
@@ -80,6 +80,13 @@ public record GetMyProductsQueryReply
 
     /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
     public Guid? ThumbnailPictureKey { get; init; }
+
+    /// <summary>A finish of the collection.</summary>
+    public record FinishReply
+    {
+        public required Guid Key { get; init; }
+        public required string Name { get; init; }
+    }
 
     /// <summary>A colour family of the collection.</summary>
     public record ColourFamilyReply

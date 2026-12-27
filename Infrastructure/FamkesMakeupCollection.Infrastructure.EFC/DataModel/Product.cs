@@ -15,7 +15,6 @@ public class Product : CollectionItem
     public ColourFamily? ColourFamily { get; set; }
 
     public string? Shade { get; set; }
-    public ProductFinish? Finish { get; set; }
     public string? Edition { get; set; }
     public string? Size { get; set; }
 
@@ -28,6 +27,10 @@ public class Product : CollectionItem
 
     /// <summary>Labels of the same collection.</summary>
     public List<Label> Labels { get; set; } = [];
+
+    /// <summary>A finish of the same collection.</summary>
+    public int? FinishId { get; set; }
+    public Finish? Finish { get; set; }
 
     public List<ProductPicture> Pictures { get; set; } = [];
 }

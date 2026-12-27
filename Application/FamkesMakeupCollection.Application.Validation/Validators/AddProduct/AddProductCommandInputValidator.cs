@@ -14,7 +14,6 @@ public sealed class AddProductCommandInputValidator : CommandInputValidatorBase<
         RuleFor(c => c.Type).OptionalText(CollectionItemLimits.MaxShortTextLength);
         RuleFor(c => c.Line).OptionalText(CollectionItemLimits.MaxShortTextLength);
         RuleFor(c => c.Shade).OptionalText(CollectionItemLimits.MaxShortTextLength);
-        RuleFor(c => c.Finish).IsInEnum();
         RuleFor(c => c.Edition).OptionalText(CollectionItemLimits.MaxShortTextLength);
         RuleFor(c => c.Size).OptionalText(CollectionItemLimits.MaxShortTextLength);
         RuleFor(c => c.LabelKeys).LabelKeys();

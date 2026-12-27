@@ -15,6 +15,7 @@ public sealed class ProductSearchTests(TestEnvironment environment) : Playwright
     [InlineData("holiday")] // Edition
     [InlineData("2000000000244")] // Barcode
     [InlineData("cruelty free")] // Label, without its dash
+    [InlineData("glossy")] // Finish
     [InlineData("flea market")] // Notes
     public async Task Search_ForAnythingAboutAProduct_FindsIt(string search)
     {
@@ -28,6 +29,7 @@ public sealed class ProductSearchTests(TestEnvironment environment) : Playwright
             Edition = "Holiday 2026",
             Barcode = "2000000000244",
             LabelKeys = await user.AddLabelsAsync("Cruelty-free"),
+            FinishKey = await user.GetFinishKeyAsync("Glossy"),
             Notes = "From the flea market."
         });
         await user.AddAsync(Items.Product("Silk Blush"));

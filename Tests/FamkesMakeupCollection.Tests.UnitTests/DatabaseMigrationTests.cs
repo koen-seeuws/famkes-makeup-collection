@@ -122,6 +122,44 @@ public sealed class DatabaseMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task The_fixed_finish_of_a_product_becomes_one_of_its_collection_and_the_other_way_around()
+    {
+        var database = ConnectionString("finishes.db");
+        Migrate(database, runner => runner.MigrateUp(8));
+        string[] fixedFinishes = ["Matte", "Satin", "Natural", "Dewy", "Glossy", "Shimmer", "Metallic", "Glitter"];
+        Execute(database, """INSERT INTO "MakeupCollections" ("Id", "Owner") VALUES (1, 'ALICE'), (2, 'BOB'), (3, 'CAROL')""");
+        // Everybody but Carol has a product with every finish, and one without.
+        foreach (var (collection, finish) in from collection in new[] { 1, 2 } from finish in fixedFinishes.Append(null) select (collection, finish))
+            Execute(database, $"""
+                INSERT INTO "Products" ("Key", "Name", "Brand", "Category", "Quantity", "Status", "MakeupCollectionId", "Finish")
+                VALUES ('{Guid.NewGuid().ToString().ToUpperInvariant()}', '{finish ?? "None"}', 'Bloom', 'Lips', 1, 'Owned', {collection}, {(finish is null ? "NULL" : $"'{finish}'")})
+                """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+
+        var options = new DbContextOptionsBuilder<MakeupCollectionDbContext>().UseSqlite(database).Options;
+        await using (var dbContext = new MakeupCollectionDbContext(options))
+        {
+            var collections = await dbContext.MakeupCollections.Include(c => c.Finishes).ToListAsync();
+            collections.Should().HaveCount(3).And.AllSatisfy(c => c.Finishes.Select(f => f.Name).Should().BeEquivalentTo(Core.Domain.CollectionFinish.StarterNames));
+
+            var products = await dbContext.Products.Include(p => p.Finish).ToListAsync();
+            products.Should().HaveCount(18).And.AllSatisfy(p => (p.Finish?.Name ?? "None").Should().Be(p.Name))
+                .And.AllSatisfy(p => (p.Finish?.MakeupCollectionId ?? p.MakeupCollectionId).Should().Be(p.MakeupCollectionId));
+
+            // The keys are written the way Entity Framework looks for them.
+            var key = collections[0].Finishes[0].Key;
+            (await dbContext.Finishes.CountAsync(f => f.Key == key)).Should().Be(1);
+        }
+
+        Execute(database, """UPDATE "Products" SET "FinishId" = (SELECT "Id" FROM "Finishes" WHERE "Name" = 'Velvet') WHERE "Name" = 'Glitter'""");
+        Migrate(database, runner => runner.MigrateDown(8));
+
+        Texts(database, """SELECT "Finish" FROM "Products" WHERE "MakeupCollectionId" = 1 ORDER BY "Id" """)
+            .Should().Equal([.. fixedFinishes[..^1], null, null], "there was no velvet finish");
+    }
+
+    [Fact]
     public async Task Every_collection_there_is_gets_the_common_colour_families()
     {
         var database = ConnectionString("colour-families.db");

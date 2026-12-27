@@ -19,7 +19,23 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
 
         await App.ExpectMessageAsync("'Velvet Lipstick' added.");
         await Expect(App.Item("Velvet Lipstick").Subtitle).ToHaveTextAsync("Bloomly");
-        await Expect(App.Item("Velvet Lipstick").Tags).ToHaveTextAsync(["Lips"]);
+        await Expect(App.Item("Velvet Lipstick").Tags).ToHaveTextAsync(["Lips", "In use"]);
+    }
+
+    [Fact]
+    public async Task AddProduct_ThatIsStillNew_CanBeUnopened()
+    {
+        var user = await SignInAsync();
+        var dialog = await OpenFormAsync();
+        await Expect(dialog.Field("Usage status")).ToHaveValueAsync("In use");
+
+        await dialog.FillAsync("Name", "Velvet Lipstick");
+        await dialog.FillAsync("Brand", "Bloomly");
+        await dialog.ChooseAsync("Category", "Lips");
+        await dialog.ChooseAsync("Usage status", "Unopened");
+        await dialog.SaveAsync();
+
+        (await user.GetProductAsync("Velvet Lipstick")).UsageStatus.Should().Be(UsageStatus.Unopened);
     }
 
     [Fact]
@@ -75,7 +91,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
             Line = "Velvet",
             ColourFamily = new { Name = "Red" },
             Shade = "04 Rosewood",
-            Finish = ProductFinish.Matte,
+            Finish = new { Name = "Matte" },
             Edition = "Holiday 2026",
             Quantity = 2,
             Size = "3.5 g",

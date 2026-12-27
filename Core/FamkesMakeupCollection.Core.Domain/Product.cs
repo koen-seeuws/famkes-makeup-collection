@@ -29,8 +29,8 @@ public partial record Product : CollectionItem
     /// <summary>The colour, by name or number, e.g. "04 Rosewood". Empty when it has none.</summary>
     public string? Shade { get; init; }
 
-    /// <summary>How it looks once it is on. Empty when unknown.</summary>
-    public ProductFinish? Finish { get; init; }
+    /// <summary>The finish of its collection that tells how it looks once it is on. Empty when unknown.</summary>
+    public Guid? FinishKey { get; init; }
 
     /// <summary>The limited edition or collaboration, e.g. "Holiday 2026". Empty for the regular range.</summary>
     public string? Edition { get; init; }

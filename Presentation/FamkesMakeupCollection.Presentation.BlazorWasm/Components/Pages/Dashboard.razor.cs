@@ -13,6 +13,7 @@ public partial class Dashboard : IDisposable
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
     [Inject] private ColourFamiliesApiService ColourFamiliesApi { get; set; } = default!;
     [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
+    [Inject] private FinishesApiService FinishesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
@@ -97,13 +98,15 @@ public partial class Dashboard : IDisposable
     {
         var colourFamilies = await LoadForFormAsync(() => ColourFamiliesApi.GetMyColourFamiliesAsync());
         var labels = await LoadForFormAsync(() => LabelsApi.GetMyLabelsAsync());
+        var finishes = await LoadForFormAsync(() => FinishesApi.GetMyFinishesAsync());
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Product);
         var parameters = new DialogParameters<ProductDialog>
         {
-            { d => d.Model, new ProductFormModel { Status = CollectionStatus.Owned } },
+            { d => d.Model, ProductFormModel.ForNew(CollectionStatus.Owned) },
             { d => d.Pictures, pictures },
             { d => d.ColourFamilies, colourFamilies },
             { d => d.Labels, labels },
+            { d => d.Finishes, finishes },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) }
         };
         await DialogService.ShowAsync<ProductDialog>("Add product", parameters, FormDialogBase.OptionsFor(pictures));

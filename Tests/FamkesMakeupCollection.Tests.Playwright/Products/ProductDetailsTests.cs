@@ -16,7 +16,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
             Line = "Velvet",
             ColourFamilyKey = await user.GetColourFamilyKeyAsync("Red"),
             Shade = "04 Rosewood",
-            Finish = ProductFinish.Matte,
+            FinishKey = await user.GetFinishKeyAsync("Matte"),
             Edition = "Holiday 2026",
             Size = "3.5 g",
             Barcode = "2000000000220",

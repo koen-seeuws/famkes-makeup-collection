@@ -15,6 +15,7 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
 
     protected override IQueryable<MakeupCollection> Query() => DbSet.Include(row => row.Members).Include(row => row.Labels)
         .Include(row => row.ColourFamilies)
+        .Include(row => row.Finishes)
         .AsSplitQuery();
 
     protected override Expression<Func<MakeupCollection, bool>> HasKey(string key) => row => row.Owner.ToUpper() == key.ToUpper();
@@ -42,6 +43,9 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
             .ToImmutableList(),
         Labels = row.Labels
             .Select(l => new Domain.CollectionLabel { Key = l.Key, Name = l.Name })
+            .ToImmutableList(),
+        Finishes = row.Finishes
+            .Select(f => new Domain.CollectionFinish { Key = f.Key, Name = f.Name })
             .ToImmutableList()
     };
 
@@ -61,6 +65,7 @@ public class MakeupCollectionRepository : BaseRepository<Domain.MakeupCollection
 
         SynchroniseChoices(row.ColourFamilies, collection.ColourFamilies, create: f => new ColourFamily { Key = f.Key, Name = f.Name });
         SynchroniseChoices(row.Labels, collection.Labels, create: l => new Label { Key = l.Key, Name = l.Name });
+        SynchroniseChoices(row.Finishes, collection.Finishes, create: f => new Finish { Key = f.Key, Name = f.Name });
     }
 
     /// <summary>Makes the tracked rows match the labels, or another kind of choices: removes, adds and renames them.</summary>

@@ -13,12 +13,13 @@ public class FormModelTests
     private static readonly Guid Red = Guid.NewGuid();
     private static readonly GetMyLabelsResponse Vegan = new() { Key = Guid.NewGuid(), Name = "Vegan", ProductCount = 1 };
     private static readonly GetMyLabelsResponse[] Labels = [new() { Key = Guid.NewGuid(), Name = "Holy grail", ProductCount = 0 }, Vegan];
+    private static readonly Guid Satin = Guid.NewGuid();
 
     private static readonly GetMyProductsResponse Lipstick = new()
     {
         Key = Guid.NewGuid(), Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
         ColourFamily = new() { Key = Red, Name = "Red" },
-        Shade = "04 Rosewood", Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Vegan.Key, Name = "Vegan" }], Barcode = "3614273955539",
+        Shade = "04 Rosewood", Finish = new() { Key = Satin, Name = "Satin" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Vegan.Key, Name = "Vegan" }], Barcode = "3614273955539",
         Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
         PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
         PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2028, 1, 31)
@@ -39,6 +40,7 @@ public class FormModelTests
         form.ToAddRequest().Should().BeEquivalentTo(Lipstick, options => options.ExcludingMissingMembers());
         form.ToAddRequest().ColourFamilyKey.Should().Be(Red);
         form.ToAddRequest().LabelKeys.Should().Equal(Vegan.Key);
+        form.ToAddRequest().FinishKey.Should().Be(Satin);
         form.ToUpdateRequest().Should().BeEquivalentTo(form.ToAddRequest(), options => options.ExcludingMissingMembers());
         form.UseBy.Should().Be(Lipstick.UseBy);
         IsValid(form).Should().BeTrue();
@@ -67,6 +69,41 @@ public class FormModelTests
         lipstick.Removed.Should().Equal("price", "purchase date", "how you got it", "usage status", "opening date", "expiry date");
         brush.Removed.Should().Equal("price", "purchase date", "how you got it");
         new ProductFormModel { Status = CollectionStatus.Wishlist }.Removed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_new_product_is_in_use_unless_the_user_says_something_else()
+    {
+        var form = ProductFormModel.ForNew(CollectionStatus.Owned);
+        form.UsageStatus.Should().Be(UsageStatus.InUse);
+
+        form.UsageStatus = UsageStatus.Unopened;
+        form.ChangeStatus(CollectionStatus.Owned);
+        form.ToAddRequest().UsageStatus.Should().Be(UsageStatus.Unopened);
+    }
+
+    [Fact]
+    public void A_new_wish_is_in_use_once_it_is_in_the_collection()
+    {
+        var form = ProductFormModel.ForNew(CollectionStatus.Wishlist);
+        form.UsageStatus.Should().BeNull();
+
+        form.ChangeStatus(CollectionStatus.Owned);
+        form.UsageStatus.Should().Be(UsageStatus.InUse);
+
+        form.ChangeStatus(CollectionStatus.Wishlist);
+        form.Removed.Should().BeEmpty("the user never filled in a usage status");
+    }
+
+    [Fact]
+    public void A_usage_status_that_was_saved_is_not_dropped_unnoticed()
+    {
+        var form = ProductFormModel.From(Lipstick);
+
+        form.ChangeStatus(CollectionStatus.Wishlist);
+
+        form.Removed.Should().Contain("usage status");
+        ProductFormModel.From(Lipstick with { UsageStatus = null }).UsageStatus.Should().BeNull("it is still not tracked");
     }
 
     [Fact]

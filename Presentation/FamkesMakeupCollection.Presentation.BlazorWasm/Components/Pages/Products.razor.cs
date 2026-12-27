@@ -13,6 +13,7 @@ public partial class Products : IDisposable
     [Inject] private ToolsApiService ToolsApi { get; set; } = default!;
     [Inject] private ColourFamiliesApiService ColourFamiliesApi { get; set; } = default!;
     [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
+    [Inject] private FinishesApiService FinishesApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
@@ -29,6 +30,9 @@ public partial class Products : IDisposable
 
     /// <summary>The labels to choose from when entering a product. Empty until they are loaded.</summary>
     private IReadOnlyList<GetMyLabelsResponse>? _labels;
+
+    /// <summary>The finishes to choose from when entering a product. Empty until they are loaded.</summary>
+    private IReadOnlyList<GetMyFinishesResponse>? _finishes;
 
     private bool _loading;
 
@@ -49,6 +53,7 @@ public partial class Products : IDisposable
             _brands = [];
             _colourFamilies = null;
             _labels = null;
+            _finishes = null;
             return;
         }
 
@@ -56,11 +61,12 @@ public partial class Products : IDisposable
         _failed = false;
         try
         {
-            // Nothing is shown before everything is there: the form of a product also needs the brands, the colour families and the labels.
+            // Nothing is shown before everything is there: the form of a product also needs all of this.
             var products = await ProductsApi.GetMyProductsAsync();
             var tools = await ToolsApi.GetMyToolsAsync();
             _colourFamilies = await ColourFamiliesApi.GetMyColourFamiliesAsync();
             _labels = await LabelsApi.GetMyLabelsAsync();
+            _finishes = await FinishesApi.GetMyFinishesAsync();
             _products = products.ToList();
             _brands = _products.Select(p => p.Brand)
                 .Concat(tools.Select(t => t.Brand).OfType<string>())
@@ -74,6 +80,8 @@ public partial class Products : IDisposable
             // No product has them any more, so they can't be chosen, or switched off, either.
             var labelsInUse = LabelsInUse.Select(label => label.Key).ToList();
             _labelFilter = _labelFilter.Where(labelsInUse.Contains).ToList();
+            if (_finishFilter is { } finish && FinishesInUse.All(inUse => inUse.Key != finish))
+                _finishFilter = null;
         }
         catch (KeyNotFoundException) when (!Collection.IsOwn)
         {
@@ -92,7 +100,7 @@ public partial class Products : IDisposable
         }
     }
 
-    private Task AddProductAsync() => ShowProductDialogAsync("Add product", new ProductFormModel { Status = CollectionStatus.Owned },
+    private Task AddProductAsync() => ShowProductDialogAsync("Add product", ProductFormModel.ForNew(CollectionStatus.Owned),
         ItemPicturesModel.ForNew(CollectionItemType.Product));
 
     private Task OpenProductAsync(GetMyProductsResponse product) => ShowProductDialogAsync(product.Name, ProductFormModel.From(product),
@@ -128,7 +136,8 @@ public partial class Products : IDisposable
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
             { d => d.Brands, _brands },
             { d => d.ColourFamilies, _colourFamilies },
-            { d => d.Labels, _labels }
+            { d => d.Labels, _labels },
+            { d => d.Finishes, _finishes }
         };
         return DialogService.ShowAsync<ProductDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }
@@ -166,14 +175,15 @@ public partial class Products : IDisposable
     [SupplyParameterFromQuery(Name = "colourFamily")] private string? ColourFamilyInUrl { get; set; }
     [SupplyParameterFromQuery(Name = "usageStatus")] private string? UsageStatusInUrl { get; set; }
     [SupplyParameterFromQuery(Name = "label")] private string? LabelInUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "finish")] private string? FinishInUrl { get; set; }
 
     /// <summary>The filters that were taken from the address the last time.</summary>
-    private (string?, string?, string?, string?, string?, string?, string?) _filtersInUrl;
+    private (string?, string?, string?, string?, string?, string?, string?, string?) _filtersInUrl;
 
     protected override void OnParametersSet()
     {
         // Only when the address changes: what the user chose on the page itself stays that way.
-        var filtersInUrl = (SearchInUrl, StatusInUrl, BrandInUrl, CategoryInUrl, ColourFamilyInUrl, UsageStatusInUrl, LabelInUrl);
+        var filtersInUrl = (SearchInUrl, StatusInUrl, BrandInUrl, CategoryInUrl, ColourFamilyInUrl, UsageStatusInUrl, LabelInUrl, FinishInUrl);
         if (filtersInUrl == _filtersInUrl)
             return;
 
@@ -185,7 +195,7 @@ public partial class Products : IDisposable
         _typeFilter = null;
         _colourFamilyFilter = Guid.TryParse(ColourFamilyInUrl, out var colourFamily) ? colourFamily : null;
         _usageFilter = Parse<UsageFilter>(UsageStatusInUrl);
-        _finishFilter = null;
+        _finishFilter = Guid.TryParse(FinishInUrl, out var finish) ? finish : null;
         _labelFilter = Guid.TryParse(LabelInUrl, out var label) ? [label] : [];
     }
 
@@ -206,7 +216,9 @@ public partial class Products : IDisposable
     /// <summary>The key of the colour family a product must have.</summary>
     private Guid? _colourFamilyFilter;
 
-    private ProductFinish? _finishFilter;
+
+    /// <summary>The key of the finish a product must have.</summary>
+    private Guid? _finishFilter;
 
     /// <summary>The keys of the labels a product must all have.</summary>
     private IReadOnlyCollection<Guid> _labelFilter = [];
@@ -269,6 +281,17 @@ public partial class Products : IDisposable
             .OrderBy(label => label.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
+    /// <summary>The finishes of the products in the collection, to filter on.</summary>
+    private IReadOnlyList<(Guid Key, string Name)> FinishesInUse =>
+        _products.Select(p => p.Finish)
+            .OfType<GetMyProductsResponse.FinishResponse>()
+            .Select(finish => (finish.Key, finish.Name))
+            .Distinct()
+            .OrderBy(finish => finish.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    private string FinishFilterLabel(Guid? key) => FinishesInUse.FirstOrDefault(finish => finish.Key == key).Name ?? "All finishes";
+
     private ProductSort _sort = ProductSort.Name;
     private bool _groupByCategory;
 
@@ -316,7 +339,7 @@ public partial class Products : IDisposable
             if (_usageFilter is { } usage)
                 products = products.Where(p => MatchesUsage(p, usage));
             if (_finishFilter is { } finish)
-                products = products.Where(p => p.Finish == finish);
+                products = products.Where(p => p.Finish?.Key == finish);
             if (_labelFilter.Count > 0)
                 products = products.Where(p => _labelFilter.All(key => p.Labels.Any(label => label.Key == key)));
 
@@ -340,6 +363,7 @@ public partial class Products : IDisposable
         SearchText.ContainsWords(
             [
                 product.Name, product.Brand, product.Shade, product.Type, product.Line, product.ColourFamily?.Name, product.Edition, product.Barcode, product.Notes,
+                product.Finish?.Name,
                 .. product.Labels.Select(label => label.Name)
             ],
             _search);

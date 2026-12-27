@@ -3,6 +3,7 @@ global using FamkesMakeupCollection.Presentation.Contracts;
 global using FamkesMakeupCollection.Presentation.Contracts.Account;
 global using FamkesMakeupCollection.Presentation.Contracts.ColourFamilies;
 global using FamkesMakeupCollection.Presentation.Contracts.Collection;
+global using FamkesMakeupCollection.Presentation.Contracts.Finishes;
 global using FamkesMakeupCollection.Presentation.Contracts.Invites;
 global using FamkesMakeupCollection.Presentation.Contracts.Labels;
 global using FamkesMakeupCollection.Presentation.Contracts.Pictures;

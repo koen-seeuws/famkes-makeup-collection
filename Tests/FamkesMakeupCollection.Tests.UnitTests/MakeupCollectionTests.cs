@@ -132,6 +132,31 @@ public sealed class MakeupCollectionTests
         Collection.Invoking(c => c.DeleteLabel(Guid.NewGuid())).Should().Throw<KeyNotFoundException>();
     }
 
+    // ---- Finishes ----
+
+    [Fact]
+    public void A_collection_starts_with_finishes_that_are_always_the_same_ones()
+    {
+        var collection = MakeupCollection.New(Owner);
+
+        collection.Finishes.Select(f => f.Name).Should().Equal(CollectionFinish.StarterNames).And.Equal(KnownFinishes.Names);
+        collection.Finishes.Should().Equal(MakeupCollection.New(Owner.ToUpperInvariant()).Finishes, "account ids are the same in upper and lower case");
+        collection.Finishes.Select(f => f.Key).Should().OnlyHaveUniqueItems().And.NotIntersectWith(MakeupCollection.New(Friend).Finishes.Select(f => f.Key));
+    }
+
+    [Fact]
+    public void Finishes_can_be_added_renamed_and_deleted()
+    {
+        var added = Collection.AddFinish("  Matte ").AddFinish("Blurred");
+        added.Invoking(c => c.AddFinish("matte")).Should().Throw<InvalidOperationException>().WithMessage("There already is a finish 'Matte'.");
+
+        var renamed = added.RenameFinish(added.Finishes[0].Key, "Flat");
+        renamed.Finishes.Select(f => f.Name).Should().Equal("Flat", "Blurred");
+
+        renamed.DeleteFinish(added.Finishes[0].Key).Finishes.Should().Equal(added.Finishes[1]);
+        renamed.Invoking(c => c.DeleteFinish(Guid.NewGuid())).Should().Throw<KeyNotFoundException>().WithMessage("This finish no longer exists.");
+    }
+
     // ---- Colour families ----
 
     [Fact]

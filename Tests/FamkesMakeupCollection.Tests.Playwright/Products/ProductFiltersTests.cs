@@ -131,8 +131,8 @@ public sealed class ProductFiltersTests(TestEnvironment environment) : Playwrigh
     public async Task Finish_ShowsOnlyProductsWithThatFinish()
     {
         var user = await SignInAsync();
-        await user.AddAsync(Items.Product("Velvet Lipstick") with { Finish = ProductFinish.Matte });
-        await user.AddAsync(Items.Product("Mirror Gloss") with { Finish = ProductFinish.Glossy });
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { FinishKey = await user.GetFinishKeyAsync("Matte") });
+        await user.AddAsync(Items.Product("Mirror Gloss") with { FinishKey = await user.GetFinishKeyAsync("Glossy") });
         await user.AddAsync(Items.Product("Day Cream"));
         await App.OpenAsync("/products");
         await App.ExpectProductsAsync("Day Cream", "Mirror Gloss", "Velvet Lipstick");

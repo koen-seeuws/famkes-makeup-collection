@@ -33,9 +33,10 @@ public sealed class LoadingTests(TestEnvironment environment) : PlaywrightTest(e
     [InlineData("/wishlist", "The wishlist could not be loaded")]
     [InlineData("/colour-families", "The colour families could not be loaded")]
     [InlineData("/labels", "The labels could not be loaded")]
+    [InlineData("/finishes", "The finishes could not be loaded")]
     public async Task Page_ThatCanNotBeLoaded_CanBeTriedAgain(string path, string title)
     {
-        var api = new Regex("/api/(products|tools|colour-families|labels|collection/summary)");
+        var api = new Regex("/api/(products|tools|colour-families|labels|finishes|collection/summary)");
         var user = await SignInAsync();
         await user.AddAsync(Items.Product("Velvet Lipstick") with { Status = Presentation.Contracts.CollectionStatus.Wishlist });
         await user.AddAsync(Items.Tool("Fan Brush"));

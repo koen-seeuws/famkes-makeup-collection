@@ -39,7 +39,7 @@ public class AddProductCommandHandler : ICommandHandler<AddProductCommand>
             line: command.Line,
             colourFamilyKey: command.ColourFamilyKey,
             shade: command.Shade,
-            finish: command.Finish,
+            finishKey: command.FinishKey,
             edition: command.Edition,
             size: command.Size,
             labelKeys: command.LabelKeys,

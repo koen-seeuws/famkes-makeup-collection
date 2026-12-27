@@ -57,44 +57,6 @@ public static class DisplayNames
         _ => Icons.Material.Outlined.Palette
     };
 
-    // ---- Finishes ----
-
-    public static string ToDisplayName(this ProductFinish finish) => finish switch
-    {
-        ProductFinish.Matte => "Matte",
-        ProductFinish.Satin => "Satin",
-        ProductFinish.Natural => "Natural",
-        ProductFinish.Dewy => "Dewy",
-        ProductFinish.Glossy => "Glossy",
-        ProductFinish.Shimmer => "Shimmer",
-        ProductFinish.Metallic => "Metallic",
-        _ => "Glitter"
-    };
-
-    public static string ToDescription(this ProductFinish finish) => finish switch
-    {
-        ProductFinish.Matte => "No shine at all",
-        ProductFinish.Satin => "A soft sheen",
-        ProductFinish.Natural => "Like bare skin",
-        ProductFinish.Dewy => "Fresh, with a glow",
-        ProductFinish.Glossy => "Wet-looking shine",
-        ProductFinish.Shimmer => "Fine, soft sparkle",
-        ProductFinish.Metallic => "Shines like foil",
-        _ => "Sparkles you can see one by one"
-    };
-
-    public static string ToIcon(this ProductFinish finish) => finish switch
-    {
-        ProductFinish.Matte => Icons.Material.Outlined.Circle,
-        ProductFinish.Satin => Icons.Material.Outlined.Gradient,
-        ProductFinish.Natural => MakeupIcons.Leaf,
-        ProductFinish.Dewy => Icons.Material.Outlined.WaterDrop,
-        ProductFinish.Glossy => Icons.Material.Outlined.LightMode,
-        ProductFinish.Shimmer => Icons.Material.Outlined.AutoAwesome,
-        ProductFinish.Metallic => Icons.Material.Outlined.Diamond,
-        _ => Icons.Material.Outlined.Grain
-    };
-
     // ---- Usage status ----
 
     public static string ToDisplayName(this UsageStatus status) => status switch
@@ -260,7 +222,6 @@ public static class DisplayNames
     public static string Of<TEnum>(TEnum value) where TEnum : struct, Enum => value switch
     {
         ProductCategory c => c.ToDisplayName(),
-        ProductFinish f => f.ToDisplayName(),
         UsageStatus s => s.ToDisplayName(),
         ToolType t => t.ToDisplayName(),
         ItemCondition c => c.ToDisplayName(),
@@ -273,7 +234,6 @@ public static class DisplayNames
     public static string? DescriptionOf<TEnum>(TEnum value) where TEnum : struct, Enum => value switch
     {
         ProductCategory c => c.ToDescription(),
-        ProductFinish f => f.ToDescription(),
         UsageStatus s => s.ToDescription(),
         ToolType t => t.ToDescription(),
         ItemCondition c => c.ToDescription(),
@@ -286,7 +246,6 @@ public static class DisplayNames
     public static string? IconOf<TEnum>(TEnum value) where TEnum : struct, Enum => value switch
     {
         ProductCategory c => c.ToIcon(),
-        ProductFinish f => f.ToIcon(),
         UsageStatus s => s.ToIcon(),
         ToolType t => t.ToIcon(),
         ItemCondition c => c.ToIcon(),
