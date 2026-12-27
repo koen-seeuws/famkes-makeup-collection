@@ -25,6 +25,7 @@ public sealed class UpdateProductCommandInputValidator : CommandInputValidatorBa
         RuleFor(c => c.UsageStatus).IsInEnum();
         RuleFor(c => c.OpenedOn).OpeningDay();
         RuleFor(c => c.PeriodAfterOpeningMonths).PeriodAfterOpening();
+        RuleFor(c => c.RetailPrice).Price();
         RuleFor(c => c.PurchasePrice).Price();
         RuleFor(c => c.PurchaseOrigin).IsInEnum();
         RuleFor(c => c.Notes).OptionalText(CollectionItemLimits.MaxNotesLength);

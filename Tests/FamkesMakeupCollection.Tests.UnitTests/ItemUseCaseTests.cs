@@ -161,7 +161,7 @@ public sealed class ItemUseCaseTests : IDisposable
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", Shade = "04 Rosewood",
             Finish = ProductFinish.Matte, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [vegan], Barcode = "3 614273 955539", Quantity = 2,
             UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
-            PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
+            PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
             ThumbnailUrl = "https://example.com/lipstick.png"
         });
 
@@ -174,7 +174,7 @@ public sealed class ItemUseCaseTests : IDisposable
             Barcode = "3614273955539",
             Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
             PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), UseBy = new DateOnly(2028, 1, 31),
-            PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
+            PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
             ThumbnailUrl = "https://example.com/lipstick.png"
         });
     }

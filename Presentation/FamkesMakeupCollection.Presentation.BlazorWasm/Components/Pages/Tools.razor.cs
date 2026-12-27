@@ -84,7 +84,7 @@ public partial class Tools : IDisposable
 
     private async Task AcquireToolAsync(GetMyToolsResponse tool)
     {
-        if (await AcquireDialog.ShowAsync(DialogService, tool.Name) is not { } model)
+        if (await AcquireDialog.ShowAsync(DialogService, tool.Name, tool.RetailPrice) is not { } model)
             return;
 
         await ExecuteAsync(() => ToolsApi.AcquireToolAsync(tool.Key, new AcquireItemRequest

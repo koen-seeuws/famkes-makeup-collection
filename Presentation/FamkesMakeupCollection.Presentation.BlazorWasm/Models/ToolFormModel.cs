@@ -28,6 +28,9 @@ public sealed class ToolFormModel
 
     public DateTime? PurchaseDate { get; set; }
 
+    /// <summary>What it normally costs in the shop, for all of them together. Also known for what is still wished for.</summary>
+    public decimal? RetailPrice { get; set; }
+
     public decimal? PurchasePrice { get; set; }
 
     /// <summary>Bought new, got as a gift or secondhand; empty when unknown.</summary>
@@ -50,6 +53,7 @@ public sealed class ToolFormModel
         Status = tool.Status,
         Condition = tool.Condition,
         PurchaseDate = tool.PurchaseDate?.ToDateTime(TimeOnly.MinValue),
+        RetailPrice = tool.RetailPrice,
         PurchasePrice = tool.PurchasePrice,
         PurchaseOrigin = tool.PurchaseOrigin,
         Notes = tool.Notes,
@@ -67,6 +71,7 @@ public sealed class ToolFormModel
         Status = Status,
         Condition = Condition,
         PurchaseDate = PurchaseDateOrNull,
+        RetailPrice = RetailPrice,
         PurchasePrice = PurchasePriceOrNull,
         PurchaseOrigin = PurchaseOriginOrNull,
         Notes = Notes,
@@ -84,6 +89,7 @@ public sealed class ToolFormModel
         Status = Status,
         Condition = Condition,
         PurchaseDate = PurchaseDateOrNull,
+        RetailPrice = RetailPrice,
         PurchasePrice = PurchasePriceOrNull,
         PurchaseOrigin = PurchaseOriginOrNull,
         Notes = Notes,
@@ -95,7 +101,7 @@ public sealed class ToolFormModel
         ? []
         : new (string Name, bool IsFilledIn)[]
             {
-                ("price", PurchasePrice is not null),
+                ("price paid", PurchasePrice is not null),
                 ("purchase date", PurchaseDate is not null),
                 ("how you got it", PurchaseOrigin is not null)
             }

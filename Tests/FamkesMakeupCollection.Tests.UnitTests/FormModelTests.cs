@@ -18,14 +18,14 @@ public class FormModelTests
         Key = Guid.NewGuid(), Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet",
         Shade = "04 Rosewood", Finish = ProductFinish.Satin, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Vegan.Key, Name = "Vegan" }], Barcode = "3614273955539",
         Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
-        PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
+        PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m,
         PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2028, 1, 31)
     };
 
     private static readonly GetMyToolsResponse Brush = new()
     {
         Key = Guid.NewGuid(), Name = "Angled blush brush", Type = ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold",
-        Quantity = 2, Condition = ItemCondition.Worn, Status = CollectionStatus.Owned, PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
+        Quantity = 2, Condition = ItemCondition.Worn, Status = CollectionStatus.Owned, PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m,
         PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png"
     };
 
@@ -61,8 +61,8 @@ public class FormModelTests
 
         lipstick.Status = brush.Status = CollectionStatus.Wishlist;
 
-        lipstick.Removed.Should().Equal("price", "purchase date", "how you got it", "usage status", "opening date", "expiry date");
-        brush.Removed.Should().Equal("price", "purchase date", "how you got it");
+        lipstick.Removed.Should().Equal("price paid", "purchase date", "how you got it", "usage status", "opening date", "expiry date");
+        brush.Removed.Should().Equal("price paid", "purchase date", "how you got it");
         new ProductFormModel { Status = CollectionStatus.Wishlist }.Removed.Should().BeEmpty();
     }
 
@@ -76,6 +76,7 @@ public class FormModelTests
 
         (request.UsageStatus, request.OpenedOn, request.ExpiresOn, request.PurchaseDate, request.PurchasePrice, request.PurchaseOrigin)
             .Should().Be((null, null, null, null, null, null));
+        request.RetailPrice.Should().Be(20m, "that is known before it is bought");
         request.PeriodAfterOpeningMonths.Should().Be(18);
         form.ToUpdateRequest().Should().BeEquivalentTo(request, options => options.ExcludingMissingMembers());
         form.UseBy.Should().BeNull();
@@ -88,6 +89,7 @@ public class FormModelTests
         tool.Status = CollectionStatus.Wishlist;
         var toolRequest = tool.ToUpdateRequest();
         (toolRequest.PurchaseDate, toolRequest.PurchasePrice, toolRequest.PurchaseOrigin).Should().Be((null, null, null));
+        toolRequest.RetailPrice.Should().Be(20m);
     }
 
     [Theory]

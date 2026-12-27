@@ -28,6 +28,7 @@ public class ToolRepository : CollectionItemRepository<Domain.Tool, Tool>
         Condition = row.Condition,
         Status = row.Status,
         PurchaseDate = row.PurchaseDate,
+        RetailPrice = row.RetailPrice,
         PurchasePrice = row.PurchasePrice,
         PurchaseOrigin = row.PurchaseOrigin,
         Notes = row.Notes,
@@ -43,7 +44,7 @@ public class ToolRepository : CollectionItemRepository<Domain.Tool, Tool>
         row.Model = tool.Model;
         row.Colour = tool.Colour;
         row.Condition = tool.Condition;
-        ApplyCommon(row, tool.Quantity, tool.Status, tool.PurchaseDate, tool.PurchasePrice,
+        ApplyCommon(row, tool.Quantity, tool.Status, tool.PurchaseDate, tool.RetailPrice, tool.PurchasePrice,
             tool.PurchaseOrigin, tool.Notes, tool.ThumbnailUrl);
         SynchronisePictures(row.Pictures, tool.Pictures,
             create: p => new ToolPicture { Key = p.Key, ContentType = p.ContentType });

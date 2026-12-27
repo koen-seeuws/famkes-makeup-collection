@@ -53,6 +53,7 @@ public sealed class WishForItemTests(TestEnvironment environment) : PlaywrightTe
         await Expect(dialog.Field("Status")).ToHaveValueAsync("Wishlist");
         await Expect(dialog.Field("Purchase date")).ToBeHiddenAsync();
         await Expect(dialog.Field("Price paid")).ToBeHiddenAsync();
+        await Expect(dialog.Field("Retail price")).ToBeVisibleAsync();
         await Expect(dialog.Option("Secondhand")).ToBeHiddenAsync();
     }
 

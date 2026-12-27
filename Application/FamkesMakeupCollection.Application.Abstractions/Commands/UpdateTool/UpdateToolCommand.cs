@@ -29,6 +29,9 @@ public record UpdateToolCommand : ICommand
     public CollectionStatus Status { get; init; }
     public DateOnly? PurchaseDate { get; init; }
 
+    /// <summary>What all of them together normally cost in the shop, whatever was paid.</summary>
+    public decimal? RetailPrice { get; init; }
+
     /// <summary>What was paid for all of them together.</summary>
     public decimal? PurchasePrice { get; init; }
 

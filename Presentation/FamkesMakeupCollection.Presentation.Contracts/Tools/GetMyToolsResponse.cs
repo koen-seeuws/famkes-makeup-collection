@@ -13,6 +13,7 @@ public record GetMyToolsResponse
     public ItemCondition Condition { get; init; }
     public CollectionStatus Status { get; init; }
     public DateOnly? PurchaseDate { get; init; }
+    public decimal? RetailPrice { get; init; }
     public decimal? PurchasePrice { get; init; }
     public PurchaseOrigin? PurchaseOrigin { get; init; }
     public string? Notes { get; init; }

@@ -106,12 +106,8 @@
 
                 <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
                 <DetailField Label="Purchased">@DateOrUnknown(Model.PurchaseDate)</DetailField>
-                @if (Collection.SeesPricesAndNotes)
-                {
-                    <DetailField Label="@(Model.Quantity > 1 ? "Price paid (all together)" : "Price paid")">
-                        @(Model.PurchasePrice is not null ? DisplayNames.Money(Model.PurchasePrice) : "Unknown")
-                    </DetailField>
-                }
+                <PriceDetails Owned="true" Quantity="Model.Quantity" RetailPrice="Model.RetailPrice"
+                              PurchasePrice="Model.PurchasePrice" Origin="Model.PurchaseOrigin" />
                 <DetailField Label="Origin">
                     @if (Model.PurchaseOrigin is { } origin)
                     {
@@ -122,6 +118,12 @@
                         <span>Unknown</span>
                     }
                 </DetailField>
+            }
+            else if (Collection.SeesPricesAndNotes && Model.RetailPrice is not null)
+            {
+                <FormSection Title="Price" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                <PriceDetails Owned="false" Quantity="Model.Quantity" RetailPrice="Model.RetailPrice"
+                              PurchasePrice="null" Origin="null" />
             }
 
             @if (!string.IsNullOrWhiteSpace(Model.Notes))

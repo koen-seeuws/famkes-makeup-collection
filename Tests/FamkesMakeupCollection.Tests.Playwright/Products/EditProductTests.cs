@@ -43,6 +43,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
             PeriodAfterOpeningMonths = 12,
             ExpiresOn = new DateOnly(2026, 3, 9),
             PurchaseDate = new DateOnly(2024, 3, 9),
+            RetailPrice = 49.95m,
             PurchasePrice = 39.95m,
             PurchaseOrigin = PurchaseOrigin.Secondhand,
             Notes = "From the flea market."
@@ -50,7 +51,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
         await App.OpenAsync("/products");
         var form = await App.OpenEditFormAsync("Velvet Lipstick");
 
-        foreach (var field in new[] { "Line", "Shade", "Edition", "Size", "Barcode", "Price paid", "Notes" })
+        foreach (var field in new[] { "Line", "Shade", "Edition", "Size", "Barcode", "Retail price", "Price paid", "Notes" })
             await form.FillAsync(field, "");
         // Before the usage status: without one, nothing is asked about opening the product.
         foreach (var field in new[] { "Type", "Finish", "Labels", "Opened on", "Period after opening (months)", "Expires on", "Usage status", "Purchase date" })
@@ -73,6 +74,7 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
             PeriodAfterOpeningMonths = (int?)null,
             ExpiresOn = (DateOnly?)null,
             PurchaseDate = (DateOnly?)null,
+            RetailPrice = (decimal?)null,
             PurchasePrice = (decimal?)null,
             PurchaseOrigin = (PurchaseOrigin?)null,
             Notes = (string?)null

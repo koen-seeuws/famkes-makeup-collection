@@ -16,6 +16,7 @@ public sealed class AddToolCommandInputValidator : CommandInputValidatorBase<Add
         RuleFor(c => c.Quantity).Quantity();
         RuleFor(c => c.Condition).IsInEnum();
         RuleFor(c => c.Status).IsInEnum();
+        RuleFor(c => c.RetailPrice).Price();
         RuleFor(c => c.PurchasePrice).Price();
         RuleFor(c => c.PurchaseOrigin).IsInEnum();
         RuleFor(c => c.Notes).OptionalText(CollectionItemLimits.MaxNotesLength);

@@ -46,6 +46,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         PeriodAfterOpeningMonths = row.PeriodAfterOpeningMonths,
         ExpiresOn = row.ExpiresOn,
         PurchaseDate = row.PurchaseDate,
+        RetailPrice = row.RetailPrice,
         PurchasePrice = row.PurchasePrice,
         PurchaseOrigin = row.PurchaseOrigin,
         Notes = row.Notes,
@@ -69,7 +70,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
         row.OpenedOn = product.OpenedOn;
         row.PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths;
         row.ExpiresOn = product.ExpiresOn;
-        ApplyCommon(row, product.Quantity, product.Status, product.PurchaseDate, product.PurchasePrice,
+        ApplyCommon(row, product.Quantity, product.Status, product.PurchaseDate, product.RetailPrice, product.PurchasePrice,
             product.PurchaseOrigin, product.Notes, product.ThumbnailUrl);
         SynchroniseLabels(row, product.LabelKeys);
         SynchronisePictures(row.Pictures, product.Pictures,

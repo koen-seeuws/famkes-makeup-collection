@@ -50,6 +50,7 @@ public class AddProductCommandHandler : ICommandHandler<AddProductCommand>
             periodAfterOpeningMonths: command.PeriodAfterOpeningMonths,
             expiresOn: command.ExpiresOn,
             purchaseDate: command.PurchaseDate,
+            retailPrice: command.RetailPrice,
             purchasePrice: command.PurchasePrice,
             purchaseOrigin: command.PurchaseOrigin,
             notes: command.Notes,

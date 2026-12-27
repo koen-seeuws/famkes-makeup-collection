@@ -40,6 +40,8 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
         await Expect(details.Detail(label)).ToHaveTextAsync(value);
         await Expect(details.Button("Close")).ToBeVisibleAsync();
         await Expect(details.Detail("Price paid")).ToHaveCountAsync(0);
+        await Expect(details.Detail("Retail price")).ToHaveCountAsync(0);
+        await Expect(details.Detail("Saved")).ToHaveCountAsync(0);
         await Expect(details.Root).Not.ToContainTextAsync("From the flea market.");
         await Expect(details.Button("Edit")).ToHaveCountAsync(0);
     }
@@ -107,7 +109,7 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
     private async Task<TestUser> OpenAsViewerAsync(string path)
     {
         var (owner, _) = await SignInAsMemberAsync(CollectionRole.Viewer);
-        await owner.AddAsync(Items.Product("Velvet Lipstick") with { PurchasePrice = 39.95m, Notes = "From the flea market." });
+        await owner.AddAsync(Items.Product("Velvet Lipstick") with { RetailPrice = 49.95m, PurchasePrice = 39.95m, Notes = "From the flea market." });
         await owner.AddAsync(Items.Product("Silk Blush") with { Status = CollectionStatus.Wishlist });
         await owner.AddAsync(Items.Tool("Fan Brush") with { PurchasePrice = 60, Notes = "From the flea market." });
         await OpenCollectionOfAsync(owner, path);

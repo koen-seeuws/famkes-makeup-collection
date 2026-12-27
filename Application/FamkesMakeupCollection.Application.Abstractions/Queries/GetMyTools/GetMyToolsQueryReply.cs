@@ -30,6 +30,9 @@ public record GetMyToolsQueryReply
     public required CollectionStatus Status { get; init; }
     public DateOnly? PurchaseDate { get; init; }
 
+    /// <summary>What all of them together normally cost in the shop, whatever was paid. Empty when unknown, or when the user may not see prices.</summary>
+    public decimal? RetailPrice { get; init; }
+
     /// <summary>What was paid for all of them together. Empty when unknown, or when the user may not see prices.</summary>
     public decimal? PurchasePrice { get; init; }
 

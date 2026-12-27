@@ -42,11 +42,12 @@ public sealed class DatabaseMigrationTests : IDisposable
         var database = ConnectionString("twice.db");
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
         var once = DescribeSchema(database);
+        var versions = AppliedVersions(database);
 
         DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
 
         DescribeSchema(database).Should().Equal(once);
-        AppliedVersions(database).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        AppliedVersions(database).Should().NotBeEmpty().And.Equal(versions);
     }
 
     [Fact]
@@ -118,6 +119,24 @@ public sealed class DatabaseMigrationTests : IDisposable
 
         Texts(database, """SELECT (SELECT group_concat(value, '|') FROM (SELECT value FROM json_each(p."Labels") ORDER BY value)) FROM "Products" p ORDER BY "Id" """)
             .Should().Equal("Crème \"rose\"|Vegan", "Vegan", null, "Vegan");
+    }
+
+    [Fact]
+    public void What_was_paid_stays_when_the_retail_price_is_added_and_removed()
+    {
+        var database = ConnectionString("retail-price.db");
+        Migrate(database, runner => runner.MigrateUp(8));
+        Execute(database, """
+            INSERT INTO "MakeupCollections" ("Id", "Owner") VALUES (1, 'ALICE');
+            INSERT INTO "Products" ("Key", "Name", "Brand", "Category", "Quantity", "Status", "MakeupCollectionId", "PurchasePrice")
+                VALUES ('11111111-1111-1111-1111-111111111111', 'Lipstick', 'Bloom', 'Lips', 1, 'Owned', 1, '15.0');
+            """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+        Texts(database, """SELECT "RetailPrice" FROM "Products" """).Should().Equal([null], "it is not known");
+        Migrate(database, runner => runner.MigrateDown(8));
+
+        Texts(database, """SELECT "PurchasePrice" FROM "Products" """).Should().Equal("15.0");
     }
 
     private static void Migrate(string connectionString, Action<IMigrationRunner> migrate)

@@ -6,7 +6,8 @@
             <MudText Class="mb-4">Lovely! When did you get <strong>@ItemName</strong>, and what did you pay?</MudText>
             <MudStack Spacing="3">
                 <DateField @bind-Value="_model.PurchaseDate" For="() => _model.PurchaseDate" Label="Purchase date" Past="true" />
-                <PriceField @bind-Value="_model.PurchasePrice" For="() => _model.PurchasePrice" />
+                <PriceField @bind-Value="_model.PurchasePrice" For="() => _model.PurchasePrice" Label="Price paid"
+                            HelperText="@(RetailPrice is null ? null : $"The retail price is {DisplayNames.Money(RetailPrice)}")" />
                 <PurchaseOriginField @bind-Value="_model.PurchaseOrigin" />
             </MudStack>
         </DialogContent>
@@ -25,15 +26,19 @@
     [Parameter]
     public string ItemName { get; set; } = string.Empty;
 
+    /// <summary>What it normally costs. Empty when unknown.</summary>
+    [Parameter]
+    public decimal? RetailPrice { get; set; }
+
     private readonly AcquireFormModel _model = new();
 
     private void Submit() => MudDialog.Close(DialogResult.Ok(_model));
 
     /// <summary>Asks when an item was bought, and for how much.</summary>
     /// <returns>Empty when the user changed their mind.</returns>
-    public static async Task<AcquireFormModel?> ShowAsync(IDialogService dialogs, string itemName)
+    public static async Task<AcquireFormModel?> ShowAsync(IDialogService dialogs, string itemName, decimal? retailPrice)
     {
-        var parameters = new DialogParameters<AcquireDialog> { { d => d.ItemName, itemName } };
+        var parameters = new DialogParameters<AcquireDialog> { { d => d.ItemName, itemName }, { d => d.RetailPrice, retailPrice } };
         var dialog = await dialogs.ShowAsync<AcquireDialog>("Got it!", parameters,
             // A click next to it would lose what was filled in.
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, BackdropClick = false });

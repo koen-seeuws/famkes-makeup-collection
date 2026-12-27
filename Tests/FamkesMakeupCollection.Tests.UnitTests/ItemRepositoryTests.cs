@@ -37,7 +37,7 @@ public sealed class ItemRepositoryTests : IDisposable
                 shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", labelKeys: labels,
                 barcode: "3614273955539", quantity: 2, status: CollectionStatus.Owned, usageStatus: UsageStatus.InUse,
                 openedOn: new DateOnly(2026, 11, 1), periodAfterOpeningMonths: 18, expiresOn: new DateOnly(2028, 1, 31),
-                purchaseDate: new DateOnly(2026, 10, 30), purchasePrice: 49.99m, purchaseOrigin: PurchaseOrigin.Secondhand, notes: "Swapped.",
+                purchaseDate: new DateOnly(2026, 10, 30), retailPrice: 59.99m, purchasePrice: 49.99m, purchaseOrigin: PurchaseOrigin.Secondhand, notes: "Swapped.",
                 thumbnailUrl: "https://example.com/lipstick.jpg")
             .AddPicture("image/jpeg").AddPicture("image/png");
 
@@ -49,7 +49,7 @@ public sealed class ItemRepositoryTests : IDisposable
     {
         var tool = Tool.Create(Owner, "Nail lamp", ToolType.Device, brand: "Rose Atelier", model: "F40", colour: "Rose gold", quantity: 3,
                 condition: ItemCondition.Worn, status: CollectionStatus.Owned, purchaseDate: new DateOnly(2018, 1, 2),
-                purchasePrice: 25m, purchaseOrigin: PurchaseOrigin.Gift, notes: "One flickers.", thumbnailUrl: "https://example.com/lamp.jpg")
+                retailPrice: 30m, purchasePrice: 25m, purchaseOrigin: PurchaseOrigin.Gift, notes: "One flickers.", thumbnailUrl: "https://example.com/lamp.jpg")
             .AddPicture("image/jpeg").AddPicture("image/png");
 
         await StoresAsync(c => new ToolRepository(c), tool.SelectThumbnail(tool.Pictures.All[1].Key));

@@ -96,7 +96,7 @@ public partial class Products : IDisposable
 
     private async Task AcquireProductAsync(GetMyProductsResponse product)
     {
-        if (await AcquireDialog.ShowAsync(DialogService, product.Name) is not { } model)
+        if (await AcquireDialog.ShowAsync(DialogService, product.Name, product.RetailPrice) is not { } model)
             return;
 
         await ExecuteAsync(() => ProductsApi.AcquireProductAsync(product.Key, new AcquireItemRequest

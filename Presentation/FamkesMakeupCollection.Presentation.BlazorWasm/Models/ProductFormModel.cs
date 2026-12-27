@@ -67,6 +67,9 @@ public sealed class ProductFormModel
 
     public DateTime? PurchaseDate { get; set; }
 
+    /// <summary>What it normally costs in the shop, for all of them together. Also known for what is still wished for.</summary>
+    public decimal? RetailPrice { get; set; }
+
     public decimal? PurchasePrice { get; set; }
 
     /// <summary>Bought new, got as a gift or secondhand; empty when unknown.</summary>
@@ -118,6 +121,7 @@ public sealed class ProductFormModel
         PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
         ExpiresOn = product.ExpiresOn?.ToDateTime(TimeOnly.MinValue),
         PurchaseDate = product.PurchaseDate?.ToDateTime(TimeOnly.MinValue),
+        RetailPrice = product.RetailPrice,
         PurchasePrice = product.PurchasePrice,
         PurchaseOrigin = product.PurchaseOrigin,
         Notes = product.Notes,
@@ -144,6 +148,7 @@ public sealed class ProductFormModel
         PeriodAfterOpeningMonths = PeriodAfterOpeningMonths,
         ExpiresOn = ExpiresOnOrNull,
         PurchaseDate = PurchaseDateOrNull,
+        RetailPrice = RetailPrice,
         PurchasePrice = PurchasePriceOrNull,
         PurchaseOrigin = PurchaseOriginOrNull,
         Notes = Notes,
@@ -170,6 +175,7 @@ public sealed class ProductFormModel
         PeriodAfterOpeningMonths = PeriodAfterOpeningMonths,
         ExpiresOn = ExpiresOnOrNull,
         PurchaseDate = PurchaseDateOrNull,
+        RetailPrice = RetailPrice,
         PurchasePrice = PurchasePriceOrNull,
         PurchaseOrigin = PurchaseOriginOrNull,
         Notes = Notes,
@@ -188,7 +194,7 @@ public sealed class ProductFormModel
         ? []
         : new (string Name, bool IsFilledIn)[]
             {
-                ("price", PurchasePrice is not null),
+                ("price paid", PurchasePrice is not null),
                 ("purchase date", PurchaseDate is not null),
                 ("how you got it", PurchaseOrigin is not null),
                 ("usage status", UsageStatus is not null),

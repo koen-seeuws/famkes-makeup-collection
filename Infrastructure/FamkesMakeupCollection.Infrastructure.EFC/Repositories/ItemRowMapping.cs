@@ -48,11 +48,12 @@ internal static class ItemRowMapping
     };
 
     public static void ApplyCommon(CollectionItem row, int quantity, CollectionStatus status, DateOnly? purchaseDate,
-        decimal? purchasePrice, PurchaseOrigin? purchaseOrigin, string? notes, string? thumbnailUrl)
+        decimal? retailPrice, decimal? purchasePrice, PurchaseOrigin? purchaseOrigin, string? notes, string? thumbnailUrl)
     {
         row.Quantity = quantity;
         row.Status = status;
         row.PurchaseDate = purchaseDate;
+        row.RetailPrice = retailPrice;
         row.PurchasePrice = purchasePrice;
         row.PurchaseOrigin = purchaseOrigin;
         row.Notes = notes;
