@@ -21,6 +21,9 @@ public sealed class ProductFormModel
     [StringLength(CollectionItemLimits.MaxShortTextLength)]
     public string? Line { get; set; }
 
+    /// <summary>The colour family of the collection that it belongs to.</summary>
+    public Guid? ColourFamilyKey { get; set; }
+
     [StringLength(CollectionItemLimits.MaxShortTextLength)]
     public string? Shade { get; set; }
 
@@ -105,6 +108,7 @@ public sealed class ProductFormModel
         Category = product.Category,
         Type = product.Type,
         Line = product.Line,
+        ColourFamilyKey = product.ColourFamily?.Key,
         Shade = product.Shade,
         Finish = product.Finish,
         Edition = product.Edition,
@@ -131,6 +135,7 @@ public sealed class ProductFormModel
         Category = CategoryOrOther,
         Type = Type,
         Line = Line,
+        ColourFamilyKey = ColourFamilyKey,
         Shade = Shade,
         Finish = Finish,
         Edition = Edition,
@@ -157,6 +162,7 @@ public sealed class ProductFormModel
         Category = CategoryOrOther,
         Type = Type,
         Line = Line,
+        ColourFamilyKey = ColourFamilyKey,
         Shade = Shade,
         Finish = Finish,
         Edition = Edition,

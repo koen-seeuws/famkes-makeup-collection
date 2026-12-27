@@ -23,6 +23,9 @@ public partial record Product : CollectionItem
     /// <summary>The range of the brand it belongs to. Empty when unknown.</summary>
     public string? Line { get; init; }
 
+    /// <summary>The colour family of its collection that it belongs to. Empty when unknown.</summary>
+    public Guid? ColourFamilyKey { get; init; }
+
     /// <summary>The colour, by name or number, e.g. "04 Rosewood". Empty when it has none.</summary>
     public string? Shade { get; init; }
 

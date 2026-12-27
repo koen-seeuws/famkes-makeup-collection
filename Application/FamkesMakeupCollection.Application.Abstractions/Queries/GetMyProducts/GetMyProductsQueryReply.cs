@@ -21,6 +21,7 @@ public record GetMyProductsQueryReply
 
     /// <summary>The range of the brand it belongs to. Empty when unknown.</summary>
     public string? Line { get; init; }
+    public ColourFamilyReply? ColourFamily { get; init; }
 
     /// <summary>The colour, by name or number, e.g. "04 Rosewood". Empty when it has none.</summary>
     public string? Shade { get; init; }
@@ -79,6 +80,13 @@ public record GetMyProductsQueryReply
 
     /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
     public Guid? ThumbnailPictureKey { get; init; }
+
+    /// <summary>A colour family of the collection.</summary>
+    public record ColourFamilyReply
+    {
+        public required Guid Key { get; init; }
+        public required string Name { get; init; }
+    }
 
     /// <summary>A label of the collection.</summary>
     public record LabelReply

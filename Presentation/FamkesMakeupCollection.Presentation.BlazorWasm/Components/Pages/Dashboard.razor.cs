@@ -11,6 +11,7 @@ namespace FamkesMakeupCollection.Presentation.BlazorWasm.Components.Pages;
 public partial class Dashboard : IDisposable
 {
     [Inject] private CollectionApiService CollectionApi { get; set; } = default!;
+    [Inject] private ColourFamiliesApiService ColourFamiliesApi { get; set; } = default!;
     [Inject] private LabelsApiService LabelsApi { get; set; } = default!;
     [Inject] private CurrentUser CurrentUser { get; set; } = default!;
     [Inject] private OpenCollection Collection { get; set; } = default!;
@@ -94,12 +95,14 @@ public partial class Dashboard : IDisposable
 
     private async Task AddProductAsync()
     {
+        var colourFamilies = await LoadForFormAsync(() => ColourFamiliesApi.GetMyColourFamiliesAsync());
         var labels = await LoadForFormAsync(() => LabelsApi.GetMyLabelsAsync());
         var pictures = ItemPicturesModel.ForNew(CollectionItemType.Product);
         var parameters = new DialogParameters<ProductDialog>
         {
             { d => d.Model, new ProductFormModel { Status = CollectionStatus.Owned } },
             { d => d.Pictures, pictures },
+            { d => d.ColourFamilies, colourFamilies },
             { d => d.Labels, labels },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) }
         };

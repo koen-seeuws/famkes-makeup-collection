@@ -3,20 +3,26 @@ using Microsoft.Extensions.DependencyInjection;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AcquireTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.AddColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
+using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.DeleteLabel;
+using FamkesMakeupCollection.Application.Abstractions.Commands.RenameColourFamily;
 using FamkesMakeupCollection.Application.Abstractions.Commands.RenameLabel;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateProduct;
 using FamkesMakeupCollection.Application.Abstractions.Commands.UpdateTool;
 using FamkesMakeupCollection.Application.Business;
 using FamkesMakeupCollection.Application.Validation.Validators.AcquireProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.AcquireTool;
+using FamkesMakeupCollection.Application.Validation.Validators.AddColourFamily;
 using FamkesMakeupCollection.Application.Validation.Validators.AddLabel;
 using FamkesMakeupCollection.Application.Validation.Validators.AddProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.AddTool;
+using FamkesMakeupCollection.Application.Validation.Validators.DeleteColourFamily;
 using FamkesMakeupCollection.Application.Validation.Validators.DeleteLabel;
+using FamkesMakeupCollection.Application.Validation.Validators.RenameColourFamily;
 using FamkesMakeupCollection.Application.Validation.Validators.RenameLabel;
 using FamkesMakeupCollection.Application.Validation.Validators.UpdateProduct;
 using FamkesMakeupCollection.Application.Validation.Validators.UpdateTool;
@@ -144,6 +150,26 @@ public class CommandValidationTests
             .Should().ContainSingle(e => e.PropertyName == "LabelKey");
         new DeleteLabelCommandInputValidator().Validate(new DeleteLabelCommand { LabelKey = Guid.Empty }).Errors
             .Should().ContainSingle(e => e.PropertyName == "LabelKey");
+    }
+
+    [Theory]
+    [InlineData("Red", true)]
+    [InlineData("  ", false)]
+    [InlineData("Re\0d", false)]
+    public void A_colour_family_needs_a_name(string name, bool isValid)
+    {
+        new AddColourFamilyCommandInputValidator().Validate(new AddColourFamilyCommand { Name = name }).IsValid.Should().Be(isValid);
+        new RenameColourFamilyCommandInputValidator().Validate(new RenameColourFamilyCommand { ColourFamilyKey = Guid.NewGuid(), Name = name })
+            .IsValid.Should().Be(isValid);
+    }
+
+    [Fact]
+    public void Changing_a_colour_family_needs_a_colour_family()
+    {
+        new RenameColourFamilyCommandInputValidator().Validate(new RenameColourFamilyCommand { ColourFamilyKey = Guid.Empty, Name = "Red" }).Errors
+            .Should().ContainSingle(e => e.PropertyName == "ColourFamilyKey");
+        new DeleteColourFamilyCommandInputValidator().Validate(new DeleteColourFamilyCommand { ColourFamilyKey = Guid.Empty }).Errors
+            .Should().ContainSingle(e => e.PropertyName == "ColourFamilyKey");
     }
 
     /// <summary>Details of a product at the edge of what is allowed, and whether they are.</summary>

@@ -9,6 +9,7 @@ public record GetMyProductsResponse
     public required ProductCategory Category { get; init; }
     public string? Type { get; init; }
     public string? Line { get; init; }
+    public ColourFamilyResponse? ColourFamily { get; init; }
     public string? Shade { get; init; }
     public ProductFinish? Finish { get; init; }
     public string? Edition { get; init; }
@@ -35,6 +36,13 @@ public record GetMyProductsResponse
 
     /// <summary>The own picture chosen as thumbnail. Empty when that is <see cref="ThumbnailUrl"/>.</summary>
     public Guid? ThumbnailPictureKey { get; init; }
+
+    /// <summary>A colour family of the collection.</summary>
+    public record ColourFamilyResponse
+    {
+        public required Guid Key { get; init; }
+        public required string Name { get; init; }
+    }
 
     /// <summary>A label of the collection.</summary>
     public record LabelResponse

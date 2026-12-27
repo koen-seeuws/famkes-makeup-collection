@@ -5,7 +5,7 @@
     <DialogContent>
         @if (!IsEditing)
         {
-            <ProductDetails Model="Model" Pictures="Pictures" Labels="Labels ?? []" />
+            <ProductDetails Model="Model" Pictures="Pictures" ColourFamilies="ColourFamilies ?? []" Labels="Labels ?? []" />
         }
         else
         {
@@ -46,9 +46,20 @@
                                           MaxLength="CollectionItemLimits.MaxShortTextLength" HelperText="The range of the brand it belongs to" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
+                            <ChoiceSelect Label="Colour family" @bind-Value="Model.ColourFamilyKey" HelperText="@ColourFamilyHelp"
+                                          Options="(ColourFamilies ?? []).Select(family => (family.Key, family.Name)).ToList()">
+                                <OptionTemplate Context="family">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                        <ColourSwatch Name="@family" />
+                                        <span>@family</span>
+                                    </MudStack>
+                                </OptionTemplate>
+                            </ChoiceSelect>
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
                             <MudTextField @bind-Value="Model.Shade" For="() => Model.Shade" Label="Shade" Variant="Variant.Outlined"
                                           MaxLength="CollectionItemLimits.MaxShortTextLength" Placeholder="e.g. 04 Rosewood"
-                                          HelperText="The colour, by name or number" />
+                                          HelperText="What the brand calls it, by name or number" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <OptionalEnumSelect TEnum="ProductFinish" @bind-Value="Model.Finish" Label="Finish"
@@ -175,6 +186,10 @@
     [Parameter]
     public IReadOnlyList<string> Brands { get; set; } = [];
 
+    /// <summary>The colour families of the collection, to choose from. Empty when they could not be loaded.</summary>
+    [Parameter]
+    public IReadOnlyList<GetMyColourFamiliesResponse>? ColourFamilies { get; set; }
+
     /// <summary>The labels of the collection, to choose from. Empty when they could not be loaded.</summary>
     [Parameter]
     public IReadOnlyList<GetMyLabelsResponse>? Labels { get; set; }
@@ -195,6 +210,14 @@
         _form = new EditContext(Model);
         _savedBrand = Pictures.IsNew ? null : Model.Brand;
     }
+
+    private string ColourFamilyHelp => (ColourFamilies?.Count, Collection.IsOwn) switch
+    {
+        (null, _) => "The colour families could not be loaded.",
+        (0, true) => "You have no colour families. Add them on the page Colour families.",
+        (0, false) => $"{Collection.OwnerName} has no colour families.",
+        _ => "The colour in one word, e.g. Red"
+    };
 
     private string? LabelsHelp => (Labels?.Count, Collection.IsOwn) switch
     {

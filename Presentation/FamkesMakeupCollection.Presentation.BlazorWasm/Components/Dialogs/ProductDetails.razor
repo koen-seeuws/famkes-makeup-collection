@@ -24,6 +24,15 @@
             {
                 <DetailField Label="Line">@Model.Line</DetailField>
             }
+            @if (ColourFamilies.FirstOrDefault(family => family.Key == Model.ColourFamilyKey) is { } colourFamily)
+            {
+                <DetailField Label="Colour family">
+                    <span class="item-tag" style="white-space: normal">
+                        <ColourSwatch Name="@colourFamily.Name" />
+                        @colourFamily.Name
+                    </span>
+                </DetailField>
+            }
             @if (!string.IsNullOrWhiteSpace(Model.Shade))
             {
                 <DetailField Label="Shade"><span class="item-tag shade" style="white-space: normal">@Model.Shade</span></DetailField>
@@ -140,6 +149,9 @@
 
     /// <summary>The product's pictures, to look at them.</summary>
     [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
+
+    /// <summary>The colour families of the collection, for the name of the one it has.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<GetMyColourFamiliesResponse> ColourFamilies { get; set; } = [];
 
     /// <summary>The labels of the collection, for the names of the ones it has.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<GetMyLabelsResponse> Labels { get; set; } = [];

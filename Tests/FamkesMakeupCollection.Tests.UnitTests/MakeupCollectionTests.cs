@@ -1,5 +1,6 @@
 using FamkesMakeupCollection.Core.Domain;
 using FamkesMakeupCollection.Core.Domain.Abstractions;
+using FamkesMakeupCollection.Presentation.BlazorWasm.Models;
 using static FamkesMakeupCollection.Tests.UnitTests.ItemBuilder;
 
 namespace FamkesMakeupCollection.Tests.UnitTests;
@@ -129,5 +130,32 @@ public sealed class MakeupCollectionTests
     {
         Collection.Invoking(c => c.RenameLabel(Guid.NewGuid(), "Vegan")).Should().Throw<KeyNotFoundException>().WithMessage("This label no longer exists.");
         Collection.Invoking(c => c.DeleteLabel(Guid.NewGuid())).Should().Throw<KeyNotFoundException>();
+    }
+
+    // ---- Colour families ----
+
+    [Fact]
+    public void A_collection_starts_with_colour_families_that_are_always_the_same_ones()
+    {
+        var collection = MakeupCollection.New(Owner);
+
+        collection.ColourFamilies.Select(f => f.Name).Should().Equal(ColourFamily.StarterNames).And.Equal(KnownColourFamilies.Names);
+        collection.ColourFamilies.Should().Equal(MakeupCollection.New(Owner.ToUpperInvariant()).ColourFamilies, "account ids are the same in upper and lower case");
+        collection.ColourFamilies.Select(f => f.Key).Should().OnlyHaveUniqueItems()
+            .And.NotIntersectWith(MakeupCollection.New(Friend).ColourFamilies.Select(f => f.Key));
+    }
+
+    [Fact]
+    public void Colour_families_can_be_added_renamed_and_deleted()
+    {
+        var added = Collection.AddColourFamily("  Red ").AddColourFamily("Lilac");
+        added.Invoking(c => c.AddColourFamily("red")).Should().Throw<InvalidOperationException>().WithMessage("There already is a colour family 'Red'.");
+
+        var renamed = added.RenameColourFamily(added.ColourFamilies[0].Key, "Dark red");
+        renamed.ColourFamilies.Select(f => f.Name).Should().Equal("Dark red", "Lilac");
+
+        renamed.DeleteColourFamily(added.ColourFamilies[0].Key).ColourFamilies.Should().Equal(added.ColourFamilies[1]);
+        renamed.Invoking(c => c.DeleteColourFamily(Guid.NewGuid())).Should().Throw<KeyNotFoundException>()
+            .WithMessage("This colour family no longer exists.");
     }
 }

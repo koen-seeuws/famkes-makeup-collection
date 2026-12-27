@@ -6,11 +6,13 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 
 public class AddProductTests
 {
+    private static readonly Guid Red = Guid.NewGuid();
+
     [Fact]
     public void AddProduct_CreatesAProductWithGivenDetails()
     {
         var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, type: "Lipstick", line: "Velvet",
-            shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
+            colourFamilyKey: Red, shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
             quantity: 2, periodAfterOpeningMonths: 18, purchaseDate: new DateOnly(2026, 11, 20), purchasePrice: 15m);
 
         product.Key.Should().NotBeEmpty();
@@ -21,6 +23,7 @@ public class AddProductTests
         product.Type.Should().Be("Lipstick");
         product.Line.Should().Be("Velvet");
         product.Shade.Should().Be("04 Rosewood");
+        product.ColourFamilyKey.Should().Be(Red);
         product.Finish.Should().Be(ProductFinish.Matte);
         product.Edition.Should().Be("Holiday 2026");
         product.Size.Should().Be("3.5 g");

@@ -33,6 +33,9 @@ public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IRea
                 Category = product.Category,
                 Type = product.Type,
                 Line = product.Line,
+                ColourFamily = product.ColourFamily == null
+                    ? null
+                    : new GetMyProductsQueryReply.ColourFamilyReply { Key = product.ColourFamily.Key, Name = product.ColourFamily.Name },
                 Shade = product.Shade,
                 Finish = product.Finish,
                 Edition = product.Edition,

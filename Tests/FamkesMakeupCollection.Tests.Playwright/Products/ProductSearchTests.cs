@@ -11,6 +11,7 @@ public sealed class ProductSearchTests(TestEnvironment environment) : Playwright
     [InlineData("rosewood")] // Shade
     [InlineData("liquid")] // Type
     [InlineData("infinite")] // Line
+    [InlineData("purple")] // Colour family
     [InlineData("holiday")] // Edition
     [InlineData("2000000000244")] // Barcode
     [InlineData("cruelty free")] // Label, without its dash
@@ -23,6 +24,7 @@ public sealed class ProductSearchTests(TestEnvironment environment) : Playwright
             Shade = "04 Rosewood",
             Type = "Liquid lipstick",
             Line = "Infinite",
+            ColourFamilyKey = await user.GetColourFamilyKeyAsync("Purple"),
             Edition = "Holiday 2026",
             Barcode = "2000000000244",
             LabelKeys = await user.AddLabelsAsync("Cruelty-free"),

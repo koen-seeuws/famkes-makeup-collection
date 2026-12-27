@@ -6,6 +6,8 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 
 public class UpdateProductTests
 {
+    private static readonly Guid Red = Guid.NewGuid();
+
     [Fact]
     public void UpdateProduct_ReplacesDetailsAndKeepsKeyAndCollection()
     {
@@ -22,7 +24,7 @@ public class UpdateProductTests
     [Fact]
     public void UpdateProduct_ClearsWhatIsLeftOut()
     {
-        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, type: "Lipstick", line: "Velvet",
+        var product = Product.Create(Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, type: "Lipstick", line: "Velvet", colourFamilyKey: Red,
             shade: "04 Rosewood", finish: ProductFinish.Matte, edition: "Holiday 2026", size: "3.5 g", barcode: "3614273955539",
             periodAfterOpeningMonths: 18, purchasePrice: 15m, notes: "A gift.", thumbnailUrl: "https://example.com/lipstick.png");
 

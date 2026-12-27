@@ -12,6 +12,7 @@ public sealed class MenuTests(TestEnvironment environment) : PlaywrightTest(envi
     [InlineData("Products", "/products", "Products · Famke's Makeup Collection")]
     [InlineData("Tools", "/tools", "Tools · Famke's Makeup Collection")]
     [InlineData("Wishlist", "/wishlist", "Wishlist · Famke's Makeup Collection")]
+    [InlineData("Colour families", "/colour-families", "Colour families · Famke's Makeup Collection")]
     [InlineData("Labels", "/labels", "Labels · Famke's Makeup Collection")]
     [InlineData("Sharing", "/sharing", "Sharing · Famke's Makeup Collection")]
     [InlineData("Profile", "/profile", "Profile · Famke's Makeup Collection")]

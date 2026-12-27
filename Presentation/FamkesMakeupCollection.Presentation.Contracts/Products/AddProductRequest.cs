@@ -8,6 +8,10 @@ public record AddProductRequest
     public required ProductCategory Category { get; init; }
     public string? Type { get; init; }
     public string? Line { get; init; }
+
+    /// <summary>The colour family of the collection that it belongs to.</summary>
+    public Guid? ColourFamilyKey { get; init; }
+
     public string? Shade { get; init; }
     public ProductFinish? Finish { get; init; }
     public string? Edition { get; init; }

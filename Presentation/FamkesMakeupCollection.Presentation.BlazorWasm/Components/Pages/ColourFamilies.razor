@@ -1,0 +1,15 @@
+@page "/colour-families"
+@inject ColourFamiliesApiService ColourFamiliesApi
+
+@* The colour families the products in the user's own collection can belong to. *@
+<ChoiceManager Title="Colour families" Kind="colour family" Kinds="colour families" FilterName="colourFamily"
+               Purpose="The colour of your products in one word, to find all your reds whatever their shade is called. Each product can have one."
+               Example="e.g. Terracotta, or Lilac" Suggestions="KnownColourFamilies.Names" Load="LoadAsync"
+               Add="name => ColourFamiliesApi.AddColourFamilyAsync(new AddColourFamilyRequest { Name = name })"
+               Rename="(key, name) => ColourFamiliesApi.RenameColourFamilyAsync(key, new RenameColourFamilyRequest { Name = name })"
+               Delete="key => ColourFamiliesApi.DeleteColourFamilyAsync(key)" />
+
+@code {
+    private async Task<IReadOnlyList<Choice>> LoadAsync() =>
+        (await ColourFamiliesApi.GetMyColourFamiliesAsync()).Select(family => new Choice(family.Key, family.Name, family.ProductCount)).ToList();
+}

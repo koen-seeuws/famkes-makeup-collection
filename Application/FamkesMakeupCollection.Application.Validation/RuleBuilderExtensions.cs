@@ -36,6 +36,16 @@ public static class RuleBuilderExtensions
             .Must(keys => keys.Distinct().Count() <= CollectionItemLimits.MaxLabels)
             .WithMessage($"A product cannot have more than {CollectionItemLimits.MaxLabels} labels.");
 
+    /// <summary>What a colour family is called.</summary>
+    public static IRuleBuilderOptions<T, string> ColourFamilyName<T>(this IRuleBuilder<T, string> ruleBuilder) =>
+        ruleBuilder.RequiredText(CollectionItemLimits.MaxShortTextLength);
+
+    /// <summary>The colour family to change.</summary>
+    public static IRuleBuilderOptions<T, Guid> ColourFamilyKey<T>(this IRuleBuilder<T, Guid> ruleBuilder) =>
+        ruleBuilder
+            .NotEmpty()
+            .WithMessage("Choose a colour family.");
+
     /// <summary>What a label is called.</summary>
     public static IRuleBuilderOptions<T, string> LabelName<T>(this IRuleBuilder<T, string> ruleBuilder) =>
         ruleBuilder.RequiredText(CollectionItemLimits.MaxShortTextLength);

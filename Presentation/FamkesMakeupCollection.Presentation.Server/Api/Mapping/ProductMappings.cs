@@ -23,6 +23,7 @@ internal static class ProductMappings
         Category = request.Category.Map<Domain.ProductCategory>(),
         Type = request.Type,
         Line = request.Line,
+        ColourFamilyKey = request.ColourFamilyKey,
         Shade = request.Shade,
         Finish = request.Finish?.Map<Domain.ProductFinish>(),
         Edition = request.Edition,
@@ -52,6 +53,7 @@ internal static class ProductMappings
         Category = request.Category.Map<Domain.ProductCategory>(),
         Type = request.Type,
         Line = request.Line,
+        ColourFamilyKey = request.ColourFamilyKey,
         Shade = request.Shade,
         Finish = request.Finish?.Map<Domain.ProductFinish>(),
         Edition = request.Edition,
@@ -95,6 +97,7 @@ internal static class ProductMappings
         Category = product.Category.Map<ProductCategory>(),
         Type = product.Type,
         Line = product.Line,
+        ColourFamily = product.ColourFamily?.ToResponse(),
         Shade = product.Shade,
         Finish = product.Finish?.Map<ProductFinish>(),
         Edition = product.Edition,
@@ -115,6 +118,12 @@ internal static class ProductMappings
         UseBy = product.UseBy,
         PictureKeys = product.PictureKeys,
         ThumbnailPictureKey = product.ThumbnailPictureKey
+    };
+
+    private static GetMyProductsResponse.ColourFamilyResponse ToResponse(this GetMyProductsQueryReply.ColourFamilyReply colourFamily) => new()
+    {
+        Key = colourFamily.Key,
+        Name = colourFamily.Name
     };
 
     private static GetMyProductsResponse.LabelResponse ToResponse(this GetMyProductsQueryReply.LabelReply label) => new()
