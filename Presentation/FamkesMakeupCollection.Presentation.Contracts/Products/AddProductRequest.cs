@@ -31,6 +31,7 @@ public record AddProductRequest
     public int? PeriodAfterOpeningMonths { get; init; }
     public DateOnly? ExpiresOn { get; init; }
     public DateOnly? PurchaseDate { get; init; }
+    public decimal? RetailPrice { get; init; }
     public decimal? PurchasePrice { get; init; }
     public PurchaseOrigin? PurchaseOrigin { get; init; }
     public string? Notes { get; init; }

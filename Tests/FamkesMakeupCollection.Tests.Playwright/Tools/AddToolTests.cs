@@ -36,6 +36,7 @@ public sealed class AddToolTests(TestEnvironment environment) : PlaywrightTest(e
         await dialog.FillAsync("Quantity", "3");
         await dialog.ChooseAsync("Condition", "Needs replacing");
         await dialog.PickDayAsync("Purchase date", 1);
+        await dialog.FillAsync("Retail price", "25");
         await dialog.FillAsync("Price paid", "19,75");
         await dialog.Option("New").ClickAsync();
         await dialog.FillAsync("Notes", "One for each bag.");
@@ -51,6 +52,7 @@ public sealed class AddToolTests(TestEnvironment environment) : PlaywrightTest(e
             Status = CollectionStatus.Owned,
             Condition = ItemCondition.NeedsReplacing,
             PurchaseDate = firstOfTheMonth,
+            RetailPrice = 25m,
             PurchasePrice = 19.75m,
             PurchaseOrigin = PurchaseOrigin.New,
             Notes = "One for each bag."
@@ -125,6 +127,7 @@ public sealed class AddToolTests(TestEnvironment environment) : PlaywrightTest(e
         await dialog.FillAsync("Quantity", "2");
 
         await Expect(hint).ToBeVisibleAsync();
+        await Expect(dialog.Root.GetByText("What they normally cost in the shop, all together")).ToBeVisibleAsync();
     }
 
     private Task<DialogElement> OpenFormAsync() => App.OpenAddFormAsync("/tools", "Add tool");

@@ -2,9 +2,9 @@
 @using System.Linq.Expressions
 @implements IDisposable
 
-@* What was paid for an item. A comma and a point both do for the decimals, whatever the app's culture. The form can't be
+@* A price of an item. A comma and a point both do for the decimals, whatever the app's culture. The form can't be
    saved as long as the text is no price; it stays, to correct it. *@
-<MudTextField T="string" Value="_text" ValueChanged="ReadAsync" Label="Price paid" Variant="Variant.Outlined"
+<MudTextField T="string" Value="_text" ValueChanged="ReadAsync" Label="@Label" Variant="Variant.Outlined"
               InputMode="@(InputMode.@decimal)" MaxLength="20" autocomplete="off" Adornment="Adornment.Start"
               AdornmentText="@CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol" HelperText="@HelperText"
               Error="@(_error is not null)" ErrorText="@_error" />
@@ -22,6 +22,9 @@
     /// <summary>The property of the form.</summary>
     [Parameter, EditorRequired]
     public Expression<Func<decimal?>> For { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
 
     [Parameter]
     public string? HelperText { get; set; }

@@ -1,0 +1,33 @@
+@inject OpenCollection Collection
+
+@* The prices in the read-only details of a product or tool, as grid items. Nothing for who may not see them. *@
+@if (Collection.SeesPricesAndNotes)
+{
+    @if (RetailPrice is not null)
+    {
+        <DetailField Label="@LabelOf("Retail price")">@DisplayNames.Money(RetailPrice)</DetailField>
+    }
+    @if (Owned)
+    {
+        <DetailField Label="@LabelOf("Price paid")">
+            @(PurchasePrice is not null ? DisplayNames.Money(PurchasePrice) : "Unknown")
+        </DetailField>
+        @if (Saved is { } saved)
+        {
+            <DetailField Label="Saved">@DisplayNames.Money(saved) (@((saved / RetailPrice!.Value).ToString("P0")))</DetailField>
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public bool Owned { get; set; }
+    [Parameter, EditorRequired] public int Quantity { get; set; }
+    [Parameter, EditorRequired] public decimal? RetailPrice { get; set; }
+    [Parameter, EditorRequired] public decimal? PurchasePrice { get; set; }
+    [Parameter, EditorRequired] public PurchaseOrigin? Origin { get; set; }
+
+    /// <summary>How much less than the retail price was paid. Empty when it was not less, and for a gift: that is no bargain.</summary>
+    private decimal? Saved => Origin != PurchaseOrigin.Gift && RetailPrice > PurchasePrice ? RetailPrice - PurchasePrice : null;
+
+    private string LabelOf(string price) => Quantity > 1 ? $"{price} (all together)" : price;
+}

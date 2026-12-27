@@ -100,7 +100,7 @@ public sealed class ProductDialogTests(TestEnvironment environment) : Playwright
         var form = await App.OpenEditFormAsync("Velvet Lipstick");
 
         await form.ChooseAsync("Status", "Wishlist");
-        await Expect(form.Root.GetByText("Removed when you save, as you don't have it yet: price, purchase date.")).ToBeVisibleAsync();
+        await Expect(form.Root.GetByText("Removed when you save, as you don't have it yet: price paid, purchase date.")).ToBeVisibleAsync();
 
         await form.ChooseAsync("Status", "Owned");
         await Expect(form.Field("Price paid")).ToHaveValueAsync("49,00");

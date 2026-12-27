@@ -13,6 +13,7 @@ public abstract class CollectionItem
     public int Quantity { get; set; } = 1;
     public CollectionStatus Status { get; set; }
     public DateOnly? PurchaseDate { get; set; }
+    public decimal? RetailPrice { get; set; }
     public decimal? PurchasePrice { get; set; }
     public PurchaseOrigin? PurchaseOrigin { get; set; }
     public string? Notes { get; set; }

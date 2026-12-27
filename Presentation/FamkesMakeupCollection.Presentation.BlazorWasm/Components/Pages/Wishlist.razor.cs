@@ -108,7 +108,7 @@ public partial class Wishlist : IDisposable
 
     private async Task AcquireProductAsync(GetMyProductsResponse product)
     {
-        if (await AcquireDialog.ShowAsync(DialogService, product.Name) is not { } model)
+        if (await AcquireDialog.ShowAsync(DialogService, product.Name, product.RetailPrice) is not { } model)
             return;
 
         await ExecuteAsync(() => ProductsApi.AcquireProductAsync(product.Key, new AcquireItemRequest
@@ -135,7 +135,7 @@ public partial class Wishlist : IDisposable
 
     private async Task AcquireToolAsync(GetMyToolsResponse tool)
     {
-        if (await AcquireDialog.ShowAsync(DialogService, tool.Name) is not { } model)
+        if (await AcquireDialog.ShowAsync(DialogService, tool.Name, tool.RetailPrice) is not { } model)
             return;
 
         await ExecuteAsync(() => ToolsApi.AcquireToolAsync(tool.Key, new AcquireItemRequest

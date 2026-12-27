@@ -32,6 +32,21 @@ public sealed class GotItTests(TestEnvironment environment) : PlaywrightTest(env
     }
 
     [Fact]
+    public async Task GotIt_ForAProductWithARetailPrice_MentionsAndKeepsIt()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Status = CollectionStatus.Wishlist, RetailPrice = 24.99m });
+
+        var dialog = await OpenGotItAsync("/wishlist", "Velvet Lipstick");
+        await Expect(dialog.Root.GetByText("The retail price is 24,99 €")).ToBeVisibleAsync();
+        await dialog.FillAsync("Price paid", "19,99");
+        await dialog.AddToCollectionAsync();
+
+        await ExpectOffTheWishlistAsync("Velvet Lipstick");
+        (await user.GetProductAsync("Velvet Lipstick")).Should().BeEquivalentTo(new { RetailPrice = 24.99m, PurchasePrice = 19.99m });
+    }
+
+    [Fact]
     public async Task GotIt_ForATool_MovesItToTheCollection()
     {
         var user = await SignInAsync();

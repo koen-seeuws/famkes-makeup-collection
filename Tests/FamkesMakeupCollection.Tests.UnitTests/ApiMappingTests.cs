@@ -63,7 +63,7 @@ public class ApiMappingTests
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = ColourFamily, Shade = "04 Rosewood",
             FinishKey = Finish, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
             Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
-            ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
+            ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
             Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png", ThumbnailPictureIndex = 1
         };
 
@@ -84,7 +84,7 @@ public class ApiMappingTests
             Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Type = "Lipstick", Line = "Velvet", ColourFamilyKey = ColourFamily, Shade = "04 Rosewood",
             FinishKey = Finish, Edition = "Holiday 2026", Size = "3.5 g", LabelKeys = [Label], Barcode = "3614273955539", Quantity = 2,
             Status = CollectionStatus.Wishlist, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18,
-            ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
+            ExpiresOn = new DateOnly(2028, 1, 31), PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift,
             Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png",
             Pictures = new PictureChangesRequest { Deleted = [DeletedPicture], Thumbnail = new() { AddedIndex = 0 } }
         };
@@ -107,7 +107,7 @@ public class ApiMappingTests
         var request = new AddToolRequest
         {
             Name = "Angled blush brush", Type = ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold", Quantity = 2,
-            Condition = ItemCondition.Worn, Status = CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
+            Condition = ItemCondition.Worn, Status = CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m,
             PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png", ThumbnailPictureIndex = 1
         };
 
@@ -126,7 +126,7 @@ public class ApiMappingTests
         var request = new UpdateToolRequest
         {
             Name = "Angled blush brush", Type = ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold", Quantity = 2,
-            Condition = ItemCondition.Worn, Status = CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m,
+            Condition = ItemCondition.Worn, Status = CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m,
             PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png",
             Pictures = new PictureChangesRequest { Deleted = [DeletedPicture], Thumbnail = new() { PictureKey = Picture } }
         };
@@ -181,7 +181,7 @@ public class ApiMappingTests
             Shade = "04 Rosewood", Finish = new() { Key = Finish, Name = "Satin" }, Edition = "Holiday 2026", Size = "3.5 g", Labels = [new() { Key = Label, Name = "Vegan" }],
             Barcode = "3614273955539", Quantity = 2, Status = Domain.CollectionStatus.Wishlist, UsageStatus = Domain.UsageStatus.InUse,
             OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
-            PurchaseDate = new DateOnly(2026, 10, 30), PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "A gift.",
+            PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "A gift.",
             ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2027, 5, 1), PictureKeys = [Picture], ThumbnailPictureKey = Picture
         };
         _dispatcher.Reply = new[] { reply };
@@ -200,7 +200,7 @@ public class ApiMappingTests
         {
             Key = Key, Name = "Angled blush brush", Type = Domain.ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold",
             Quantity = 2, Condition = Domain.ItemCondition.Worn, Status = Domain.CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30),
-            PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png",
+            RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png",
             PictureKeys = [Picture], ThumbnailPictureKey = Picture
         };
         _dispatcher.Reply = new[] { reply };

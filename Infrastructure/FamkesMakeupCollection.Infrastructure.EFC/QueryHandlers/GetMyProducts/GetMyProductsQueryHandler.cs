@@ -54,6 +54,7 @@ public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IRea
                 PeriodAfterOpeningMonths = product.PeriodAfterOpeningMonths,
                 ExpiresOn = product.ExpiresOn,
                 PurchaseDate = product.PurchaseDate,
+                RetailPrice = seesPricesAndNotes ? product.RetailPrice : null,
                 PurchasePrice = seesPricesAndNotes ? product.PurchasePrice : null,
                 PurchaseOrigin = product.PurchaseOrigin,
                 Notes = seesPricesAndNotes ? product.Notes : null,

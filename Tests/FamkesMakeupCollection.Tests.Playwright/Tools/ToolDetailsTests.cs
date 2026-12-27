@@ -16,6 +16,7 @@ public sealed class ToolDetailsTests(TestEnvironment environment) : PlaywrightTe
             Model = "L-005",
             Colour = "Rose gold",
             PurchaseDate = new DateOnly(2024, 3, 9),
+            RetailPrice = 49.90m,
             PurchasePrice = 24.95m,
             PurchaseOrigin = PurchaseOrigin.Secondhand,
             Notes = "Needs a new pad."
@@ -33,6 +34,8 @@ public sealed class ToolDetailsTests(TestEnvironment environment) : PlaywrightTe
         await Expect(details.Detail("Condition")).ToHaveTextAsync("Good");
         await Expect(details.Detail("Purchased")).ToHaveTextAsync("09/03/2024");
         await Expect(details.Detail("Price paid")).ToContainTextAsync("24,95");
+        await Expect(details.Detail("Retail price")).ToHaveTextAsync("49,90 €");
+        await Expect(details.Detail("Saved")).ToHaveTextAsync("24,95 € (50%)");
         await Expect(details.Detail("Origin")).ToHaveTextAsync("Secondhand");
         await Expect(details.Root.GetByText("Needs a new pad.")).ToBeVisibleAsync();
     }

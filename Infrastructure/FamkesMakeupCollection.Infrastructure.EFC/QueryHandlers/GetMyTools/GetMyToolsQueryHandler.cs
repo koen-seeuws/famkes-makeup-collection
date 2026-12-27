@@ -38,6 +38,7 @@ public record GetMyToolsQueryHandler : IQueryHandler<GetMyToolsQuery, IReadOnlyL
                 Condition = tool.Condition,
                 Status = tool.Status,
                 PurchaseDate = tool.PurchaseDate,
+                RetailPrice = seesPricesAndNotes ? tool.RetailPrice : null,
                 PurchasePrice = seesPricesAndNotes ? tool.PurchasePrice : null,
                 PurchaseOrigin = tool.PurchaseOrigin,
                 Notes = seesPricesAndNotes ? tool.Notes : null,

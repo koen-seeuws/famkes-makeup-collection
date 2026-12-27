@@ -73,14 +73,14 @@ public class CommandValidationTests
         string[] expected =
         [
             "Name", "Brand", "Category", "Type", "Line", "Shade", "Edition", "Size", "LabelKeys", "Barcode", "Quantity", "Status",
-            "UsageStatus", "PeriodAfterOpeningMonths", "PurchasePrice", "PurchaseOrigin", "Notes", "ThumbnailUrl"
+            "UsageStatus", "PeriodAfterOpeningMonths", "RetailPrice", "PurchasePrice", "PurchaseOrigin", "Notes", "ThumbnailUrl"
         ];
 
         var added = new AddProductCommandInputValidator().Validate(new AddProductCommand
         {
             Name = " ", Brand = TooLongText, Category = (ProductCategory)42, Type = TooLongText, Line = TooLongText, Shade = TooLongText,
             Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "1234567", Quantity = 0,
-            Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 0, PurchasePrice = -1m,
+            Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 0, RetailPrice = -1m, PurchasePrice = -1m,
             PurchaseOrigin = (PurchaseOrigin)42, Notes = TooLongNotes, ThumbnailUrl = "ftp://example.com/lipstick.png"
         });
         var updated = new UpdateProductCommandInputValidator().Validate(new UpdateProductCommand
@@ -88,7 +88,7 @@ public class CommandValidationTests
             Key = Guid.NewGuid(),
             Name = TooLongName, Brand = " ", Category = (ProductCategory)42, Type = TooLongText, Line = TooLongText, Shade = TooLongText,
             Edition = TooLongText, Size = TooLongText, LabelKeys = TooManyLabels, Barcode = "lipstick", Quantity = 100,
-            Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 61, PurchasePrice = -1m,
+            Status = (CollectionStatus)42, UsageStatus = (UsageStatus)42, PeriodAfterOpeningMonths = 61, RetailPrice = -1m, PurchasePrice = -1m,
             PurchaseOrigin = (PurchaseOrigin)42, Notes = TooLongNotes, ThumbnailUrl = "lipstick.png"
         });
 
@@ -101,20 +101,20 @@ public class CommandValidationTests
     {
         string[] expected =
         [
-            "Name", "Type", "Brand", "Model", "Colour", "Quantity", "Condition", "Status", "PurchasePrice", "PurchaseOrigin", "Notes", "ThumbnailUrl"
+            "Name", "Type", "Brand", "Model", "Colour", "Quantity", "Condition", "Status", "RetailPrice", "PurchasePrice", "PurchaseOrigin", "Notes", "ThumbnailUrl"
         ];
 
         var added = new AddToolCommandInputValidator().Validate(new AddToolCommand
         {
             Name = " ", Type = (ToolType)42, Brand = TooLongText, Model = TooLongText, Colour = TooLongText, Quantity = 0,
-            Condition = (ItemCondition)42, Status = (CollectionStatus)42, PurchasePrice = -1m, PurchaseOrigin = (PurchaseOrigin)42,
+            Condition = (ItemCondition)42, Status = (CollectionStatus)42, RetailPrice = -1m, PurchasePrice = -1m, PurchaseOrigin = (PurchaseOrigin)42,
             Notes = TooLongNotes, ThumbnailUrl = "ftp://example.com/brush.png"
         });
         var updated = new UpdateToolCommandInputValidator().Validate(new UpdateToolCommand
         {
             Key = Guid.NewGuid(),
             Name = TooLongName, Type = (ToolType)42, Brand = TooLongText, Model = TooLongText, Colour = TooLongText, Quantity = 100,
-            Condition = (ItemCondition)42, Status = (CollectionStatus)42, PurchasePrice = -1m, PurchaseOrigin = (PurchaseOrigin)42,
+            Condition = (ItemCondition)42, Status = (CollectionStatus)42, RetailPrice = -1m, PurchasePrice = -1m, PurchaseOrigin = (PurchaseOrigin)42,
             Notes = TooLongNotes, ThumbnailUrl = "brush.png"
         });
 
@@ -216,9 +216,13 @@ public class CommandValidationTests
         { "longest period after opening", true },
         { "period after opening too long", false },
         { "free", true },
+        { "free retail price", true },
         { "negative price", false },
+        { "negative retail price", false },
         { "highest price", true },
+        { "highest retail price", true },
         { "price too high", false },
+        { "retail price too high", false },
         { "opened today", true },
         { "opened in the future", false },
         { "note on two lines", true },
@@ -251,9 +255,13 @@ public class CommandValidationTests
             "longest period after opening" => product with { PeriodAfterOpeningMonths = CollectionItemLimits.MaxPeriodAfterOpeningMonths },
             "period after opening too long" => product with { PeriodAfterOpeningMonths = CollectionItemLimits.MaxPeriodAfterOpeningMonths + 1 },
             "free" => product with { PurchasePrice = 0m },
+            "free retail price" => product with { RetailPrice = 0m },
             "negative price" => product with { PurchasePrice = -0.01m },
+            "negative retail price" => product with { RetailPrice = -0.01m },
             "highest price" => product with { PurchasePrice = CollectionItemLimits.MaxPrice },
+            "highest retail price" => product with { RetailPrice = CollectionItemLimits.MaxPrice },
             "price too high" => product with { PurchasePrice = CollectionItemLimits.MaxPrice + 0.01m },
+            "retail price too high" => product with { RetailPrice = CollectionItemLimits.MaxPrice + 0.01m },
             "opened today" => product with { UsageStatus = UsageStatus.InUse, OpenedOn = DateOnly.FromDateTime(DateTime.UtcNow) },
             // A day of room, for when it gets midnight during the test.
             "opened in the future" => product with { UsageStatus = UsageStatus.InUse, OpenedOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3) },
@@ -275,7 +283,7 @@ public class CommandValidationTests
         var create = () => Product.Create(ItemBuilder.Owner, command.Name, command.Brand, command.Category, shade: command.Shade, labelKeys: command.LabelKeys,
             barcode: command.Barcode, quantity: command.Quantity, usageStatus: command.UsageStatus, openedOn: command.OpenedOn,
             periodAfterOpeningMonths: command.PeriodAfterOpeningMonths,
-            purchasePrice: command.PurchasePrice, notes: command.Notes, thumbnailUrl: command.ThumbnailUrl);
+            retailPrice: command.RetailPrice, purchasePrice: command.PurchasePrice, notes: command.Notes, thumbnailUrl: command.ThumbnailUrl);
 
         new AddProductCommandInputValidator().Validate(command).IsValid.Should().Be(isAllowed);
         if (isAllowed)

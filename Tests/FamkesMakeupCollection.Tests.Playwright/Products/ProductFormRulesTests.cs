@@ -8,6 +8,7 @@ public sealed class ProductFormRulesTests(TestEnvironment environment) : Playwri
 {
     [Theory]
     [InlineData("Price paid", "1000001", "Enter an amount up to 1.000.000.")]
+    [InlineData("Retail price", "about 20", "Enter an amount, e.g. 22,95.")]
     [InlineData("Price paid", "about 20", "Enter an amount, e.g. 22,95.")]
     [InlineData("Purchase date", "31/02/2026", "Enter a date as dd/mm/yyyy.")]
     [InlineData("Purchase date", "01/01/2100", "This day is yet to come.")]
@@ -56,6 +57,7 @@ public sealed class ProductFormRulesTests(TestEnvironment environment) : Playwri
         await form.FillAsync("Quantity", "2");
 
         await Expect(hint).ToBeVisibleAsync();
+        await Expect(form.Root.GetByText("What they normally cost in the shop, all together")).ToBeVisibleAsync();
     }
 
     [Fact]

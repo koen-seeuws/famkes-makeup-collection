@@ -26,6 +26,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
             PeriodAfterOpeningMonths = 12,
             ExpiresOn = new DateOnly(2026, 3, 9),
             PurchaseDate = new DateOnly(2024, 3, 9),
+            RetailPrice = 49.95m,
             PurchasePrice = 39.95m,
             PurchaseOrigin = PurchaseOrigin.Gift,
             Notes = "From the flea market."
@@ -53,6 +54,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
                      ["Period after opening"] = "12 months",
                      ["Expires on"] = "09/03/2026",
                      ["Purchased"] = "09/03/2024",
+                     ["Retail price"] = "49,95 €",
                      ["Price paid"] = "39,95 €",
                      ["Origin"] = "Gift"
                  })
@@ -83,13 +85,44 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
     public async Task Details_OfSeveralProducts_ShowThePriceOfAllTogether()
     {
         var user = await SignInAsync();
-        await user.AddAsync(Items.Product("Velvet Lipstick") with { Quantity = 3, PurchasePrice = 45 });
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Quantity = 3, RetailPrice = 60, PurchasePrice = 45 });
         await App.OpenAsync("/products");
 
         var details = await App.OpenDetailsAsync("Velvet Lipstick");
 
         await Expect(details.Detail("Quantity")).ToHaveTextAsync("3");
+        await Expect(details.Detail("Retail price (all together)")).ToHaveTextAsync("60,00 €");
         await Expect(details.Detail("Price paid (all together)")).ToHaveTextAsync("45,00 €");
+        await Expect(details.Detail("Saved")).ToHaveTextAsync("15,00 € (25%)");
+    }
+
+    [Fact]
+    public async Task Details_OfAWishedProduct_ShowWhatItNormallyCosts()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Status = CollectionStatus.Wishlist, RetailPrice = 49.95m });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Retail price")).ToHaveTextAsync("49,95 €");
+        await ExpectWithoutAsync(details.Detail, "Price paid", "Saved");
+    }
+
+    [Theory]
+    [InlineData(20, PurchaseOrigin.New)]
+    [InlineData(25, PurchaseOrigin.New)]
+    [InlineData(0, PurchaseOrigin.Gift)]
+    public async Task Details_OfAProductThatWasNoBargain_DoNotSayWhatWasSaved(int paid, PurchaseOrigin origin)
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { RetailPrice = 20, PurchasePrice = paid, PurchaseOrigin = origin });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Retail price")).ToHaveTextAsync("20,00 €");
+        await ExpectWithoutAsync(details.Detail, "Saved");
     }
 
     [Fact]
@@ -103,7 +136,7 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
 
         await Expect(details.Status).ToHaveTextAsync("Wishlist");
         await Expect(details.Detail("Period after opening")).ToHaveTextAsync("1 month");
-        await ExpectWithoutAsync(details.Detail, "Usage status", "Opened on", "Expires on", "Best used by", "Purchased", "Price paid", "Origin");
+        await ExpectWithoutAsync(details.Detail, "Usage status", "Opened on", "Expires on", "Best used by", "Purchased", "Retail price", "Price paid", "Saved", "Origin");
     }
 
     [Fact]

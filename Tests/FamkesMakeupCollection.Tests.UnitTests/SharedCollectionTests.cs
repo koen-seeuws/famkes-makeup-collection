@@ -180,7 +180,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         var owner = await SeenByAsync(_alice);
         var editor = await SeenByAsync(_editor);
 
-        owner.Prices.Should().Equal(10m, 20m);
+        owner.Prices.Should().Equal(12m, 10m, 22m, 20m);
         owner.Notes.Should().Equal("Product note", "Tool note");
         owner.TotalSpent.Should().Be(30m);
         editor.Should().BeEquivalentTo(owner);
@@ -194,7 +194,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         var viewer = await SeenByAsync(_viewer);
 
         viewer.Names.Should().Equal("Velvet Lipstick", "Angled blush brush");
-        viewer.Prices.Should().Equal([null, null]);
+        viewer.Prices.Should().Equal([null, null, null, null]);
         viewer.Notes.Should().Equal([null, null]);
         viewer.TotalSpent.Should().BeNull();
         viewer.OwnedProducts.Should().Be(owner.OwnedProducts).And.Be(1);
@@ -504,7 +504,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
 
         return new Seen(
             [product.Name, tool.Name],
-            [product.PurchasePrice, tool.PurchasePrice],
+            [product.RetailPrice, product.PurchasePrice, tool.RetailPrice, tool.PurchasePrice],
             [product.Notes, tool.Notes],
             summary.TotalSpent,
             summary.OwnedProducts);
@@ -542,12 +542,12 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         const CollectionStatus wishlist = CollectionStatus.Wishlist;
         await Dispatcher.SendAsync(new AddProductCommand
         {
-            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Status = wishlist, Notes = "Product note",
+            Name = "Velvet Lipstick", Brand = "Rose Atelier", Category = ProductCategory.Lips, Status = wishlist, RetailPrice = 12, Notes = "Product note",
             Pictures = [PictureSamples.Jpeg]
         });
         await Dispatcher.SendAsync(new AddToolCommand
         {
-            Name = "Angled blush brush", Status = wishlist, Notes = "Tool note", Pictures = [PictureSamples.Jpeg]
+            Name = "Angled blush brush", Status = wishlist, RetailPrice = 22, Notes = "Tool note", Pictures = [PictureSamples.Jpeg]
         });
 
         return new Items

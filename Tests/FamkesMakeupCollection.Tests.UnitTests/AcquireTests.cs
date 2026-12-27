@@ -76,4 +76,26 @@ public class AcquireTests
 
         wished.Invoking(t => t.Acquire(Today, -5m)).Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public void What_it_normally_costs_is_kept_next_to_what_was_paid()
+    {
+        var product = Product.Create(ItemBuilder.Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, status: CollectionStatus.Wishlist, retailPrice: 20m)
+            .Acquire(Today, 15m);
+        var tool = Tool.Create(ItemBuilder.Owner, "Fan brush", status: CollectionStatus.Wishlist, retailPrice: 30m).Acquire(Today, 25m);
+
+        (product.RetailPrice, product.PurchasePrice).Should().Be((20m, 15m));
+        (tool.RetailPrice, tool.PurchasePrice).Should().Be((30m, 25m));
+    }
+
+    [Theory]
+    [InlineData(-0.01)]
+    [InlineData(1_000_000.01)]
+    public void The_retail_price_has_the_same_limits_as_what_was_paid(double price)
+    {
+        FluentActions.Invoking(() => Product.Create(ItemBuilder.Owner, "Velvet Lipstick", "Rose Atelier", ProductCategory.Lips, retailPrice: (decimal)price))
+            .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("retailPrice");
+        FluentActions.Invoking(() => Tool.Create(ItemBuilder.Owner, "Fan brush", retailPrice: (decimal)price))
+            .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("retailPrice");
+    }
 }

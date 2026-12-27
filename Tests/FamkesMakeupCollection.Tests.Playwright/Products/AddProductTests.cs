@@ -77,6 +77,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
         await dialog.FillAsync("Period after opening (months)", "12");
         await dialog.PickDayAsync("Expires on", 28);
         await dialog.PickDayAsync("Purchase date", 1);
+        await dialog.FillAsync("Retail price", "32,50");
         await dialog.FillAsync("Price paid", "24.99");
         await dialog.Option("Gift").ClickAsync();
         await dialog.FillAsync("Notes", "For special occasions.");
@@ -104,6 +105,7 @@ public sealed class AddProductTests(TestEnvironment environment) : PlaywrightTes
             ExpiresOn = expiresOn,
             UseBy = expiresOn,
             PurchaseDate = firstOfTheMonth,
+            RetailPrice = 32.50m,
             PurchasePrice = 24.99m,
             PurchaseOrigin = PurchaseOrigin.Gift,
             Notes = "For special occasions."

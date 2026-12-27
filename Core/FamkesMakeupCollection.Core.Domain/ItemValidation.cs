@@ -39,7 +39,7 @@ internal static class ItemValidation
                 $"The period after opening must be between 1 and {MaxPeriodAfterOpeningMonths} months.");
         if (normalised.OpenedOn > ProductShelfLife.LatestOpeningDay)
             throw new ArgumentOutOfRangeException("openedOn", normalised.OpenedOn, "A product cannot have been opened in the future.");
-        EnsureValidCommon(normalised.Status, normalised.Quantity, normalised.PurchasePrice, normalised.PurchaseOrigin);
+        EnsureValidCommon(normalised.Status, normalised.Quantity, normalised.RetailPrice, normalised.PurchasePrice, normalised.PurchaseOrigin);
 
         return normalised;
     }
@@ -60,7 +60,7 @@ internal static class ItemValidation
 
         EnsureDefined(normalised.Type, "type");
         EnsureDefined(normalised.Condition, "condition");
-        EnsureValidCommon(normalised.Status, normalised.Quantity, normalised.PurchasePrice, normalised.PurchaseOrigin);
+        EnsureValidCommon(normalised.Status, normalised.Quantity, normalised.RetailPrice, normalised.PurchasePrice, normalised.PurchaseOrigin);
 
         return normalised;
     }
@@ -73,11 +73,13 @@ internal static class ItemValidation
             throw new ArgumentOutOfRangeException(paramName, price, $"A price cannot be higher than {MaxPrice}.");
     }
 
-    private static void EnsureValidCommon(CollectionStatus status, int quantity, decimal? purchasePrice, PurchaseOrigin? purchaseOrigin)
+    private static void EnsureValidCommon(CollectionStatus status, int quantity, decimal? retailPrice, decimal? purchasePrice,
+        PurchaseOrigin? purchaseOrigin)
     {
         EnsureDefined(status, nameof(status));
         if (quantity is < 1 or > MaxQuantity)
             throw new ArgumentOutOfRangeException(nameof(quantity), quantity, $"The quantity must be between 1 and {MaxQuantity}.");
+        EnsureValidPrice(retailPrice, nameof(retailPrice));
         EnsureValidPrice(purchasePrice, nameof(purchasePrice));
         if (purchaseOrigin is { } origin)
             EnsureDefined(origin, nameof(purchaseOrigin));

@@ -184,6 +184,24 @@ public sealed class DatabaseMigrationTests : IDisposable
         (await dbContext.ColourFamilies.CountAsync(f => f.Key == key)).Should().Be(1);
     }
 
+    [Fact]
+    public void What_was_paid_stays_when_the_retail_price_is_added_and_removed()
+    {
+        var database = ConnectionString("retail-price.db");
+        Migrate(database, runner => runner.MigrateUp(8));
+        Execute(database, """
+            INSERT INTO "MakeupCollections" ("Id", "Owner") VALUES (1, 'ALICE');
+            INSERT INTO "Products" ("Key", "Name", "Brand", "Category", "Quantity", "Status", "MakeupCollectionId", "PurchasePrice")
+                VALUES ('11111111-1111-1111-1111-111111111111', 'Lipstick', 'Bloom', 'Lips', 1, 'Owned', 1, '15.0');
+            """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+        Texts(database, """SELECT "RetailPrice" FROM "Products" """).Should().Equal([null], "it is not known");
+        Migrate(database, runner => runner.MigrateDown(8));
+
+        Texts(database, """SELECT "PurchasePrice" FROM "Products" """).Should().Equal("15.0");
+    }
+
     private static void Migrate(string connectionString, Action<IMigrationRunner> migrate)
     {
         using var services = new ServiceCollection().AddFluentMigratorCore()

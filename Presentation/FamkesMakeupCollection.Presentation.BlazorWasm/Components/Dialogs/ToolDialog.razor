@@ -58,15 +58,19 @@
                                 </MudAlert>
                             </MudItem>
                         }
+                        <FormSection Title="@(Model.Status == CollectionStatus.Owned ? "Purchase" : "Price")" Icon="@Icons.Material.Outlined.ShoppingBag" />
+                        <MudItem xs="12" sm="6">
+                            <PriceField @bind-Value="Model.RetailPrice" For="() => Model.RetailPrice" Label="Retail price"
+                                        HelperText="@(Model.Quantity > 1 ? "What they normally cost in the shop, all together" : "What it normally costs in the shop")" />
+                        </MudItem>
                         @if (Model.Status == CollectionStatus.Owned)
                         {
-                            <FormSection Title="Purchase" Icon="@Icons.Material.Outlined.ShoppingBag" />
                             <MudItem xs="12" sm="6">
-                                <DateField @bind-Value="Model.PurchaseDate" For="() => Model.PurchaseDate" Label="Purchase date" Past="true" />
+                                <PriceField @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice" Label="Price paid"
+                                            HelperText="@(Model.Quantity > 1 ? "For all of them together" : null)" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <PriceField @bind-Value="Model.PurchasePrice" For="() => Model.PurchasePrice"
-                                            HelperText="@(Model.Quantity > 1 ? "For all of them together" : null)" />
+                                <DateField @bind-Value="Model.PurchaseDate" For="() => Model.PurchaseDate" Label="Purchase date" Past="true" />
                             </MudItem>
                             <MudItem xs="12">
                                 <PurchaseOriginField @bind-Value="Model.PurchaseOrigin" />
