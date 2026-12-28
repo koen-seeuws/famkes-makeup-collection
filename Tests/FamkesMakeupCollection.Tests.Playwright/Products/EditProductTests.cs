@@ -206,12 +206,148 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
         await user.AddAsync(Items.Product("Velvet Lipstick"));
         await App.OpenAsync("/products");
 
-        await App.Item("Velvet Lipstick").DeleteButton.ClickAsync();
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
+        await question.ConfirmAsync("Delete");
+
+        await App.ExpectMessageAsync("'Velvet Lipstick' deleted.");
+        await Expect(App.Dialog("Velvet Lipstick").Root).ToBeHiddenAsync();
+        await Expect(App.ItemTitles).ToHaveCountAsync(0);
+        (await user.GetProductsAsync()).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Delete_CancelledOrEscaped_GoesBackToTheDetails(bool cancel)
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
+        await Expect(question.Root.GetByText("Are you sure you want to delete 'Velvet Lipstick'?")).ToBeVisibleAsync();
+        if (cancel)
+            await question.Button("Cancel").ClickAsync();
+        else
+            await Page.Keyboard.PressAsync("Escape");
+        await Expect(question.Root).ToBeHiddenAsync();
+
+        var details = App.Dialog("Velvet Lipstick");
+        await Expect(details.Detail("Category")).ToHaveTextAsync("Lips");
+        await Expect(details.Button("Delete")).ToBeFocusedAsync();
+        await Expect(details.Button("Edit")).ToBeVisibleAsync();
+        (await user.GetProductsAsync()).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(1400)]
+    [InlineData(390)]
+    [InlineData(320)]
+    public async Task Delete_IsNextToEdit_OnEveryScreen(int width)
+    {
+        await Page.SetViewportSizeAsync(width, 844);
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        // Where they are in the dialog, whether it is still opening or not.
+        const string position = "button => [button.offsetTop, button.offsetLeft, button.offsetLeft + button.offsetWidth]";
+        var delete = await details.Button("Delete").EvaluateAsync<int[]>(position);
+        var edit = await details.Button("Edit").EvaluateAsync<int[]>(position);
+        edit[0].Should().Be(delete[0], "they are on the same row");
+        edit[1].Should().BeInRange(delete[2], delete[2] + 16, "nothing is in between");
+    }
+
+    [Fact]
+    public async Task Delete_WhenTheServerCantBeReached_KeepsTheDetailsToTryAgain()
+    {
+        const string deleting = "**/api/products/*";
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+
+        await Page.RouteAsync(deleting, route => route.AbortAsync());
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
+        await question.ConfirmAsync("Delete");
+        await App.ExpectMessageAsync("Something went wrong: The server can't be reached.");
+        await Expect(App.Dialog("Velvet Lipstick").Button("Edit")).ToBeVisibleAsync();
+
+        await Page.UnrouteAsync(deleting);
+        await App.Dialog("Velvet Lipstick").Button("Delete").ClickAsync();
+        await question.ConfirmAsync("Delete");
+        await App.ExpectMessageAsync("'Velvet Lipstick' deleted.");
+        (await user.GetProductsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Delete_DoubleClicked_KeepsTheQuestionOpen()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+        await details.Button("Delete").DblClickAsync();
         await App.Dialog("Delete").ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'Velvet Lipstick' deleted.");
+        await Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Delete_WhileItIsBeingDeleted_CanNotBePressedAgainNorEdited()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+        var goOn = await Page.HoldDeletingAsync();
+
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
+        var details = App.Dialog("Velvet Lipstick");
+        await question.ConfirmAsync("Delete");
+        await Expect(details.Button("Delete")).ToBeDisabledAsync();
+        await Expect(details.Button("Edit")).ToBeDisabledAsync();
+        await Expect(details.Button("Delete")).ToBeFocusedAsync();
+        await Page.Keyboard.PressAsync("Enter");
+        goOn.SetResult();
+
+        await App.ExpectMessageAsync("'Velvet Lipstick' deleted.");
+        await Expect(Page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Delete_ClosingTheDetailsMeanwhile_StillRemovesTheProduct()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+        var goOn = await Page.HoldDeletingAsync();
+
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
+        await question.ConfirmAsync("Delete");
+        var details = App.Dialog("Velvet Lipstick");
+        await Expect(details.Button("Delete")).ToBeFocusedAsync();
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(details.Root).ToBeHiddenAsync();
+        goOn.SetResult();
+
+        await App.ExpectMessageAsync("'Velvet Lipstick' deleted.");
         await Expect(App.ItemTitles).ToHaveCountAsync(0);
-        (await user.GetProductsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Form_DoesNotOfferToDelete()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await App.OpenAsync("/products");
+
+        var form = await App.OpenEditFormAsync("Velvet Lipstick");
+
+        await Expect(form.Button("Save")).ToBeVisibleAsync();
+        await Expect(form.Button("Delete")).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -221,12 +357,13 @@ public sealed class EditProductTests(TestEnvironment environment) : PlaywrightTe
         await user.AddAsync(Items.Product("Velvet Lipstick"));
         await user.AddAsync(Items.Product("Silk Blush"));
         await App.OpenAsync("/products");
-        await App.Item("Velvet Lipstick").DeleteButton.ClickAsync();
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
         await user.DeleteProductAsync("Velvet Lipstick");
 
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("That product no longer exists.");
+        await Expect(App.Dialog("Velvet Lipstick").Root).ToBeHiddenAsync();
         await App.ExpectProductsAsync("Silk Blush");
     }
 }

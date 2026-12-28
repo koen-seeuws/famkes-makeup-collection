@@ -63,6 +63,15 @@ public sealed class AppPage(IPage page)
         return dialog;
     }
 
+    /// <summary>Opens an item on the page, and presses Delete there.</summary>
+    /// <returns>The question whether to delete it.</returns>
+    public async Task<DialogElement> AskToDeleteAsync(string itemTitle)
+    {
+        var dialog = await OpenDetailsAsync(itemTitle);
+        await dialog.Button("Delete").ClickAsync();
+        return Dialog("Delete");
+    }
+
     /// <summary>Puts the items in an order from the list "Sort by".</summary>
     public Task SortByAsync(string order) => Toolbar.ChooseAsync("Sort by", order);
 

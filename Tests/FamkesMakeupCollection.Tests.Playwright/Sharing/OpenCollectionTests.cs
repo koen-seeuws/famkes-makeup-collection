@@ -118,13 +118,13 @@ public sealed class OpenCollectionTests(TestEnvironment environment) : SharingTe
         var (owner, member) = await SignInAsMemberAsync(CollectionRole.Editor);
         await owner.AddAsync(Items.Product("Velvet Lipstick"));
         await OpenCollectionOfAsync(owner, "/products");
-        await Expect(App.Item("Velvet Lipstick").DeleteButton).ToBeVisibleAsync();
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
 
         await owner.ChangeRoleOfAsync(member, CollectionRole.Viewer);
-        await App.Item("Velvet Lipstick").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("You can look at this collection, but not change it.");
+        await Expect(App.Dialog("Velvet Lipstick").Root).ToBeVisibleAsync();
         (await owner.GetProductsAsync()).Should().ContainSingle(product => product.Name == "Velvet Lipstick");
     }
 }

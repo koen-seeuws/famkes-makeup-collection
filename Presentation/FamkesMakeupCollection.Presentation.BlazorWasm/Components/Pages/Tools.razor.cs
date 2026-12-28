@@ -74,13 +74,10 @@ public partial class Tools : IDisposable
         ItemPicturesModel.ForNew(CollectionItemType.Tool));
 
     private Task OpenToolAsync(GetMyToolsResponse tool) => ShowToolDialogAsync(tool.Name, ToolFormModel.From(tool),
-        ItemPicturesModel.From(tool));
+        ItemPicturesModel.From(tool), () => DeleteToolAsync(tool));
 
-    private async Task DeleteToolAsync(GetMyToolsResponse tool)
-    {
-        if (await ConfirmDialog.AskAsync(DialogService, "Delete", $"Are you sure you want to delete '{tool.Name}'?", "Delete"))
-            await ExecuteAsync(() => ToolsApi.DeleteToolAsync(tool.Key), $"'{tool.Name}' deleted.");
-    }
+    private Task<bool> DeleteToolAsync(GetMyToolsResponse tool) =>
+        ExecuteAsync(() => ToolsApi.DeleteToolAsync(tool.Key), $"'{tool.Name}' deleted.");
 
     private async Task AcquireToolAsync(GetMyToolsResponse tool)
     {
@@ -93,15 +90,18 @@ public partial class Tools : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{tool.Name}' is now part of the collection!");
+        await LoadAsync();
     }
 
     /// <summary>Shows the tool form; an existing tool opens read-only, with its pictures.</summary>
-    private Task ShowToolDialogAsync(string title, ToolFormModel model, ItemPicturesModel pictures)
+    private Task ShowToolDialogAsync(string title, ToolFormModel model, ItemPicturesModel pictures,
+        Func<Task<bool>>? onDelete = null)
     {
         var parameters = new DialogParameters<ToolDialog>
         {
             { d => d.Model, model },
             { d => d.ReadOnly, !pictures.IsNew },
+            { d => d.OnDelete, onDelete },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
             { d => d.Brands, _brands }
@@ -109,16 +109,19 @@ public partial class Tools : IDisposable
         return DialogService.ShowAsync<ToolDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }
 
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the tool no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That tool no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -130,7 +133,7 @@ public partial class Tools : IDisposable
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await LoadAsync();
+        return false;
     }
 
     // ---- Filtering and sorting ----

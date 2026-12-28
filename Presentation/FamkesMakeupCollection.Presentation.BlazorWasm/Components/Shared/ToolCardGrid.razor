@@ -1,4 +1,4 @@
-@* A grid of tool cards, with the open, delete and acquire actions handed to the page. *@
+@* A grid of tool cards, with the open and acquire actions handed to the page. *@
 <div class="item-grid">
     @foreach (var tool in Tools)
     {
@@ -7,8 +7,7 @@
                   OwnPicture="pictures.ShownKey is not null"
                   Icon="@tool.Type.ToIcon()" Status="tool.Status" ShowStatus="ShowStatus" Notes="@tool.Notes"
                   PurchasePrice="tool.PurchasePrice" PurchaseDate="tool.PurchaseDate"
-                  OnOpen="() => OnOpen.InvokeAsync(tool)" OnDelete="() => OnDelete.InvokeAsync(tool)"
-                  OnAcquire="() => OnAcquire.InvokeAsync(tool)">
+                  OnOpen="() => OnOpen.InvokeAsync(tool)" OnAcquire="() => OnAcquire.InvokeAsync(tool)">
             <ToolCardTags Tool="tool" />
         </ItemCard>
     }
@@ -21,7 +20,6 @@
     [Parameter] public bool ShowStatus { get; set; } = true;
 
     [Parameter] public EventCallback<GetMyToolsResponse> OnOpen { get; set; }
-    [Parameter] public EventCallback<GetMyToolsResponse> OnDelete { get; set; }
     [Parameter] public EventCallback<GetMyToolsResponse> OnAcquire { get; set; }
 
     /// <summary>"Brand · Model · Colour", leaving out what is unknown.</summary>

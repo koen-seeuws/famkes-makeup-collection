@@ -98,13 +98,10 @@ public partial class Wishlist : IDisposable
         ProductFormModel.ForNew(CollectionStatus.Wishlist), ItemPicturesModel.ForNew(CollectionItemType.Product));
 
     private Task OpenProductAsync(GetMyProductsResponse product) => ShowFormDialogAsync<ProductDialog>(product.Name, ProductFormModel.From(product),
-        ItemPicturesModel.From(product));
+        ItemPicturesModel.From(product), () => DeleteProductAsync(product));
 
-    private async Task DeleteProductAsync(GetMyProductsResponse product)
-    {
-        if (await ConfirmDeleteAsync(product.Name))
-            await ExecuteAsync(() => ProductsApi.DeleteProductAsync(product.Key), $"'{product.Name}' deleted.");
-    }
+    private Task<bool> DeleteProductAsync(GetMyProductsResponse product) =>
+        ExecuteAsync(() => ProductsApi.DeleteProductAsync(product.Key), $"'{product.Name}' deleted.");
 
     private async Task AcquireProductAsync(GetMyProductsResponse product)
     {
@@ -117,6 +114,7 @@ public partial class Wishlist : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{product.Name}' is now part of the collection!");
+        await LoadAsync();
     }
 
     // ---- Tools ----
@@ -125,13 +123,10 @@ public partial class Wishlist : IDisposable
         new ToolFormModel { Status = CollectionStatus.Wishlist }, ItemPicturesModel.ForNew(CollectionItemType.Tool));
 
     private Task OpenToolAsync(GetMyToolsResponse tool) => ShowFormDialogAsync<ToolDialog>(tool.Name, ToolFormModel.From(tool),
-        ItemPicturesModel.From(tool));
+        ItemPicturesModel.From(tool), () => DeleteToolAsync(tool));
 
-    private async Task DeleteToolAsync(GetMyToolsResponse tool)
-    {
-        if (await ConfirmDeleteAsync(tool.Name))
-            await ExecuteAsync(() => ToolsApi.DeleteToolAsync(tool.Key), $"'{tool.Name}' deleted.");
-    }
+    private Task<bool> DeleteToolAsync(GetMyToolsResponse tool) =>
+        ExecuteAsync(() => ToolsApi.DeleteToolAsync(tool.Key), $"'{tool.Name}' deleted.");
 
     private async Task AcquireToolAsync(GetMyToolsResponse tool)
     {
@@ -144,18 +139,21 @@ public partial class Wishlist : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{tool.Name}' is now part of the collection!");
+        await LoadAsync();
     }
 
     // ---- Helpers ----
 
     /// <summary>Shows a form; an existing item opens read-only.</summary>
-    private Task ShowFormDialogAsync<TDialog>(string title, object model, ItemPicturesModel pictures)
+    private Task ShowFormDialogAsync<TDialog>(string title, object model, ItemPicturesModel pictures,
+        Func<Task<bool>>? onDelete = null)
         where TDialog : FormDialogBase
     {
         var parameters = new DialogParameters
         {
             { "Model", model },
             { "ReadOnly", !pictures.IsNew },
+            { "OnDelete", onDelete },
             { "Pictures", pictures },
             { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
             { "Brands", BrandsInUse() }
@@ -170,19 +168,19 @@ public partial class Wishlist : IDisposable
         return DialogService.ShowAsync<TDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }
 
-    private Task<bool> ConfirmDeleteAsync(string name) =>
-        ConfirmDialog.AskAsync(DialogService, "Delete", $"Are you sure you want to delete '{name}'?", "Delete");
-
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the item no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That item no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -194,7 +192,7 @@ public partial class Wishlist : IDisposable
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await LoadAsync();
+        return false;
     }
 
     private IEnumerable<GetMyProductsResponse> WishedProducts =>

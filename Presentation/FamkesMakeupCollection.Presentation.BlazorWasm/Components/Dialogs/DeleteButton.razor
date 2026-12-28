@@ -1,0 +1,16 @@
+@* The button that deletes what a dialog is about. While that is going on it keeps its size, so the buttons next to it stay
+   where they are. It isn't Disabled then: the focus would leave the dialog, and Escape would no longer close it. *@
+<MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@(IsDeleting ? null : Icons.Material.Filled.Delete)"
+           aria-disabled="@(IsDeleting ? "true" : null)" OnClick="OnClick">
+    @if (IsDeleting)
+    {
+        <MudProgressCircular Indeterminate="true" Class="mud-button-icon-start" Style="width: 20px; height: 20px" aria-hidden="true" />
+    }
+    Delete
+</MudButton>
+
+@code {
+    [Parameter, EditorRequired] public bool IsDeleting { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+}

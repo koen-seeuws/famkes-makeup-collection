@@ -110,11 +110,11 @@ else
         @foreach (var group in products.GroupBy(p => p.Category).OrderBy(g => g.Key))
         {
             <MudText Typo="Typo.h6" HtmlTag="h2" Class="item-group-title">@group.Key.ToDisplayName() <span class="item-group-count">@group.Count()</span></MudText>
-            <ProductCardGrid Products="group" OnOpen="OpenProductAsync" OnDelete="DeleteProductAsync" OnAcquire="AcquireProductAsync" />
+            <ProductCardGrid Products="group" OnOpen="OpenProductAsync" OnAcquire="AcquireProductAsync" />
         }
     }
     else
     {
-        <ProductCardGrid Products="products" OnOpen="OpenProductAsync" OnDelete="DeleteProductAsync" OnAcquire="AcquireProductAsync" />
+        <ProductCardGrid Products="products" OnOpen="OpenProductAsync" OnAcquire="AcquireProductAsync" />
     }
 }

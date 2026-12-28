@@ -94,10 +94,11 @@ public sealed class ToolDetailsTests(TestEnvironment environment) : PlaywrightTe
         await user.AddAsync(Items.Tool("Lash Curler"));
         await App.OpenAsync("/tools");
 
-        await App.Item("Fan Brush").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        var question = await App.AskToDeleteAsync("Fan Brush");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'Fan Brush' deleted.");
+        await Expect(App.Dialog("Fan Brush").Root).ToBeHiddenAsync();
         await Expect(App.ItemTitles).ToHaveTextAsync(["Lash Curler"]);
         await App.OpenAsync("/tools");
         await Expect(App.ItemTitles).ToHaveTextAsync(["Lash Curler"]);
@@ -110,11 +111,11 @@ public sealed class ToolDetailsTests(TestEnvironment environment) : PlaywrightTe
         await user.AddAsync(Items.Tool("Fan Brush"));
         await App.OpenAsync("/tools");
 
-        await App.Item("Fan Brush").DeleteButton.ClickAsync();
-        var question = App.Dialog("Delete");
+        var question = await App.AskToDeleteAsync("Fan Brush");
         await Expect(question.Root.GetByText("Are you sure you want to delete 'Fan Brush'?")).ToBeVisibleAsync();
         await question.ConfirmAsync("Cancel");
 
+        await Expect(App.Dialog("Fan Brush").Button("Edit")).ToBeVisibleAsync();
         await App.OpenAsync("/tools");
         await Expect(App.ItemTitles).ToHaveTextAsync(["Fan Brush"]);
     }

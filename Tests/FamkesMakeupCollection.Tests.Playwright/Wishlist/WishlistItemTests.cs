@@ -22,6 +22,20 @@ public sealed class WishlistItemTests(TestEnvironment environment) : PlaywrightT
             await Expect(details.Detail(purchase)).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData(CollectionItemType.Product)]
+    [InlineData(CollectionItemType.Tool)]
+    public async Task Card_OnlyOffersToOpenOrGetTheItem(CollectionItemType kind)
+    {
+        var user = await SignInAsync();
+        await user.WishForAsync(kind, "Holy grail");
+        await App.OpenAsync("/wishlist");
+
+        await Expect(App.Item("Holy grail").OpenButton).ToBeVisibleAsync();
+        await Expect(App.Item("Holy grail").GotItButton).ToBeVisibleAsync();
+        await Expect(App.Item("Holy grail").Buttons).ToHaveCountAsync(2);
+    }
+
     [Fact]
     public async Task Edit_ToOwned_TakesTheProductOffTheWishlist()
     {
@@ -48,10 +62,11 @@ public sealed class WishlistItemTests(TestEnvironment environment) : PlaywrightT
         await user.WishForAsync(otherKind, "Something else");
         await App.OpenAsync("/wishlist");
 
-        await App.Item("Holy grail").DeleteButton.ClickAsync();
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        var question = await App.AskToDeleteAsync("Holy grail");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("'Holy grail' deleted.");
+        await Expect(App.Dialog("Holy grail").Root).ToBeHiddenAsync();
         await Expect(App.ItemTitles).ToHaveTextAsync(["Something else"]);
         await Expect(Page.GetByText(emptyText)).ToBeVisibleAsync();
     }
@@ -63,11 +78,11 @@ public sealed class WishlistItemTests(TestEnvironment environment) : PlaywrightT
         await user.WishForAsync(CollectionItemType.Product, "Velvet Lipstick");
         await App.OpenAsync("/wishlist");
 
-        await App.Item("Velvet Lipstick").DeleteButton.ClickAsync();
-        var question = App.Dialog("Delete");
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
         await Expect(question.Root.GetByText("Are you sure you want to delete 'Velvet Lipstick'?")).ToBeVisibleAsync();
         await question.ConfirmAsync("Cancel");
 
+        await Expect(App.Dialog("Velvet Lipstick").Button("Edit")).ToBeVisibleAsync();
         await Expect(App.Item("Velvet Lipstick").Root).ToBeVisibleAsync();
         (await user.GetProductsAsync()).Should().ContainSingle();
     }
@@ -78,12 +93,13 @@ public sealed class WishlistItemTests(TestEnvironment environment) : PlaywrightT
         var user = await SignInAsync();
         await user.WishForAsync(CollectionItemType.Product, "Velvet Lipstick");
         await App.OpenAsync("/wishlist");
-        await App.Item("Velvet Lipstick").DeleteButton.ClickAsync();
+        var question = await App.AskToDeleteAsync("Velvet Lipstick");
         await user.DeleteProductAsync("Velvet Lipstick");
 
-        await App.Dialog("Delete").ConfirmAsync("Delete");
+        await question.ConfirmAsync("Delete");
 
         await App.ExpectMessageAsync("That item no longer exists.");
+        await Expect(App.Dialog("Velvet Lipstick").Root).ToBeHiddenAsync();
         await Expect(App.ItemTitles).ToHaveCountAsync(0);
     }
 }

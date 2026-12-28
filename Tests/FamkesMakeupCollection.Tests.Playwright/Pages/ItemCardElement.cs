@@ -5,6 +5,9 @@ public sealed class ItemCardElement(ILocator root)
 {
     public ILocator Root => root;
 
+    /// <summary>Everything the card offers to do.</summary>
+    public ILocator Buttons => root.GetByRole(AriaRole.Button);
+
     /// <summary>What is below the name, e.g. a product's brand and shade.</summary>
     public ILocator Subtitle => root.Locator(".item-card-subtitle");
 
@@ -25,8 +28,6 @@ public sealed class ItemCardElement(ILocator root)
 
     /// <summary>The name, which opens the details.</summary>
     public ILocator OpenButton => root.Locator(".item-card-title");
-
-    public ILocator DeleteButton => Button("Delete");
 
     /// <summary>Moves an item from the wishlist to the collection.</summary>
     public ILocator GotItButton => Button("Got it");

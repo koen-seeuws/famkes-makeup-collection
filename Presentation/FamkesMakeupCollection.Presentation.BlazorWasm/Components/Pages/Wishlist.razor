@@ -57,7 +57,7 @@ else
         else
         {
             <ProductCardGrid Products="products" ShowStatus="false" Class="mb-6"
-                             OnOpen="OpenProductAsync" OnDelete="DeleteProductAsync" OnAcquire="AcquireProductAsync" />
+                             OnOpen="OpenProductAsync" OnAcquire="AcquireProductAsync" />
         }
 
         <MudStack Row="true" AlignItems="AlignItems.Center" Class="item-group-title">
@@ -72,7 +72,7 @@ else
         else
         {
             <ToolCardGrid Tools="tools" ShowStatus="false"
-                          OnOpen="OpenToolAsync" OnDelete="DeleteToolAsync" OnAcquire="AcquireToolAsync" />
+                          OnOpen="OpenToolAsync" OnAcquire="AcquireToolAsync" />
         }
     }
     else if (!_loading)
