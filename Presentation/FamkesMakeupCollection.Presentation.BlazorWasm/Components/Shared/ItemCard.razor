@@ -1,7 +1,7 @@
 @* A product or tool in the collection, shown as a card with its thumbnail. *@
 @inject OpenCollection Collection
 
-<MudCard Elevation="2" Class="item-card" role="group" aria-label="@Title">
+<MudCard id="@ElementId(ItemKey)" Elevation="2" Class="item-card" role="group" aria-label="@Title">
     <div class="item-card-media @(OwnPicture ? "own-picture" : null)" @onclick="OnOpen" title="Open @Title">
         <ItemThumbnail Url="@ThumbnailUrl" Icon="@Icon" Alt="@Title" />
         @if (ShowStatus && Status == CollectionStatus.Wishlist)
@@ -56,6 +56,12 @@
 </MudCard>
 
 @code {
+    /// <summary>The item the card is about, to find it on the page by: see <see cref="ElementId"/>.</summary>
+    [Parameter, EditorRequired] public Guid ItemKey { get; set; }
+
+    /// <summary>The id of the card of an item, as an element of the page.</summary>
+    public static string ElementId(Guid itemKey) => $"item-{itemKey}";
+
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter] public string? Subtitle { get; set; }
     [Parameter] public string? ThumbnailUrl { get; set; }

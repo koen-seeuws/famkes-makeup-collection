@@ -45,7 +45,7 @@ public partial class Products : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         if (!CurrentUser.IsSignedIn)
         {
@@ -133,7 +133,7 @@ public partial class Products : IDisposable
             { d => d.Model, model },
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.Pictures, pictures },
-            { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
+            { d => d.OnSaved, EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(pictures.ItemKey)) },
             { d => d.Brands, _brands },
             { d => d.ColourFamilies, _colourFamilies },
             { d => d.Labels, _labels },
