@@ -76,6 +76,10 @@
             {
                 <DetailField Label="Period after opening">@PeriodAfterOpening</DetailField>
             }
+            @if (Model.AddedAt is { } added)
+            {
+                <DetailField Label="Added on">@DisplayNames.Date(DateOnly.FromDateTime(added.ToLocalTime()))</DetailField>
+            }
 
             @if (Owned)
             {

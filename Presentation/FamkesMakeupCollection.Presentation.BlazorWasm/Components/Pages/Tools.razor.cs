@@ -17,6 +17,7 @@ public partial class Tools : IDisposable
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Tools> Logger { get; set; } = default!;
 
+    /// <summary>In the order they were added.</summary>
     private IReadOnlyList<GetMyToolsResponse> _tools = [];
 
     /// <summary>The brands of the tools and products, suggested first when entering a tool.</summary>
@@ -135,7 +136,7 @@ public partial class Tools : IDisposable
 
     // ---- Filtering and sorting ----
 
-    private enum ToolSort { Type, Name, Brand, RecentlyBought }
+    private enum ToolSort { Type, Name, Brand, RecentlyBought, RecentlyAdded }
 
     private string? _search;
     private CollectionStatus? _statusFilter;
@@ -148,6 +149,7 @@ public partial class Tools : IDisposable
         ToolSort.Name => "Name",
         ToolSort.Brand => "Brand",
         ToolSort.RecentlyBought => "Recently bought",
+        ToolSort.RecentlyAdded => "Recently added",
         _ => "Type"
     };
 
@@ -189,6 +191,8 @@ public partial class Tools : IDisposable
                 ToolSort.Name => byName,
                 ToolSort.Brand => byName.OrderBy(t => t.Brand is null).ThenBy(t => t.Brand, StringComparer.CurrentCultureIgnoreCase),
                 ToolSort.RecentlyBought => byName.OrderByDescending(t => t.PurchaseDate ?? DateOnly.MinValue),
+                // The ones without a date come last; the list tells in which order those were added.
+                ToolSort.RecentlyAdded => tools.Reverse().OrderByDescending(t => t.AddedAt),
                 _ => byName.OrderBy(t => t.Type)
             };
         }

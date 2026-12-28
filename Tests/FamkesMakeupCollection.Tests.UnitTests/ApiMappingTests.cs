@@ -50,6 +50,7 @@ public class ApiMappingTests
     private static readonly Guid Finish = Guid.NewGuid();
     private static readonly Guid Picture = Guid.NewGuid();
     private static readonly Guid DeletedPicture = Guid.NewGuid();
+    private static readonly DateTime AddedAt = new(2026, 12, 23, 22, 30, 0, DateTimeKind.Utc);
 
     private readonly FakeDispatcher _dispatcher = new();
 
@@ -182,7 +183,7 @@ public class ApiMappingTests
             Barcode = "3614273955539", Quantity = 2, Status = Domain.CollectionStatus.Wishlist, UsageStatus = Domain.UsageStatus.InUse,
             OpenedOn = new DateOnly(2026, 11, 1), PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "A gift.",
-            ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2027, 5, 1), PictureKeys = [Picture], ThumbnailPictureKey = Picture
+            ThumbnailUrl = "https://example.com/lipstick.png", UseBy = new DateOnly(2027, 5, 1), AddedAt = AddedAt, PictureKeys = [Picture], ThumbnailPictureKey = Picture
         };
         _dispatcher.Reply = new[] { reply };
 
@@ -201,7 +202,7 @@ public class ApiMappingTests
             Key = Key, Name = "Angled blush brush", Type = Domain.ToolType.Device, Brand = "Rose Atelier", Model = "F40", Colour = "Rose gold",
             Quantity = 2, Condition = Domain.ItemCondition.Worn, Status = Domain.CollectionStatus.Wishlist, PurchaseDate = new DateOnly(2026, 10, 30),
             RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = Domain.PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png",
-            PictureKeys = [Picture], ThumbnailPictureKey = Picture
+            AddedAt = AddedAt, PictureKeys = [Picture], ThumbnailPictureKey = Picture
         };
         _dispatcher.Reply = new[] { reply };
 

@@ -34,6 +34,7 @@ public class ProductRepository : CollectionItemRepository<Domain.Product, Produc
     {
         Key = row.Key,
         CollectionKey = row.MakeupCollection.Owner,
+        AddedAt = row.AddedAt,
         Name = row.Name,
         Brand = row.Brand,
         Category = row.Category,

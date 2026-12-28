@@ -42,6 +42,7 @@ public sealed class ItemUseCaseTests : IDisposable
 
     private readonly string _folder = Directory.CreateTempSubdirectory("famkes-item-use-cases-").FullName;
     private readonly FakeUserContext _user = new();
+    private readonly FakeTime _time = new(new DateTimeOffset(2026, 12, 23, 22, 30, 0, TimeSpan.Zero));
     private readonly ServiceProvider _services;
 
     public ItemUseCaseTests()
@@ -52,6 +53,7 @@ public sealed class ItemUseCaseTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IUserContext>(_user);
+        services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IPictureStorageService, NoPictureStorage>();
         services.AddMakeupCollectionApplicationServices();
         services.AddSqlLitePersistenceServices(new ConfigurationBuilder()
@@ -150,14 +152,39 @@ public sealed class ItemUseCaseTests : IDisposable
     }
 
     [Fact]
-    public async Task Products_are_sorted_by_brand_and_then_by_name()
+    public async Task Products_are_in_the_order_they_were_added()
     {
         foreach (var (brand, name) in new[] { ("Rose Atelier", "Velvet Lipstick"), ("Bloom", "Volume mascara"), ("Rose Atelier", "Rose Blush"), ("Bloom", "Day cream") })
             await Dispatcher.SendAsync(new AddProductCommand { Name = name, Brand = brand, Category = ProductCategory.Other });
 
         (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Select(p => p.Name)
-            .Should().Equal("Day cream", "Volume mascara", "Rose Blush", "Velvet Lipstick");
+            .Should().Equal("Velvet Lipstick", "Volume mascara", "Rose Blush", "Day cream");
     }
+
+    [Fact]
+    public async Task When_an_item_was_added_never_changes()
+    {
+        var added = _time.GetUtcNow().UtcDateTime;
+        var items = await AddItemsAsync();
+        (await AddedAtAsync()).Should().Equal(added, added);
+
+        var commands = Commands(items);
+        foreach (var change in new[] { "AcquireProduct", "UpdateProduct", "AcquireTool", "UpdateTool" })
+        {
+            _time.Advance(TimeSpan.FromDays(1));
+            await Dispatcher.SendAsync(commands[$"{change}Command"]);
+        }
+
+        (await AddedAtAsync()).Should().Equal(added, added);
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().AddedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    /// <summary>When the current user's product and tool were added.</summary>
+    private async Task<IReadOnlyList<DateTime?>> AddedAtAsync() =>
+    [
+        (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Single().AddedAt,
+        (await Dispatcher.QueryAsync(new GetMyToolsQuery())).Single().AddedAt
+    ];
 
     [Fact]
     public async Task A_product_tells_everything_about_it()
@@ -186,7 +213,7 @@ public sealed class ItemUseCaseTests : IDisposable
             Quantity = 2, Status = CollectionStatus.Owned, UsageStatus = UsageStatus.InUse, OpenedOn = new DateOnly(2026, 11, 1),
             PeriodAfterOpeningMonths = 18, ExpiresOn = new DateOnly(2028, 1, 31), UseBy = new DateOnly(2028, 1, 31),
             PurchaseDate = new DateOnly(2026, 10, 30), RetailPrice = 20m, PurchasePrice = 15m, PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.",
-            ThumbnailUrl = "https://example.com/lipstick.png"
+            ThumbnailUrl = "https://example.com/lipstick.png", AddedAt = _time.GetUtcNow().UtcDateTime
         });
     }
 

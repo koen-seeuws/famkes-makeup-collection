@@ -106,6 +106,7 @@ public sealed class ToolsPageTests(TestEnvironment environment) : PlaywrightTest
     // Unknown comes last.
     [InlineData("Brand", "Powder Brush", "Blending Sponge", "Lash Curler", "Fan Brush", "Makeup Bag")]
     [InlineData("Recently bought", "Makeup Bag", "Fan Brush", "Powder Brush", "Lash Curler", "Blending Sponge")]
+    [InlineData("Recently added", "Powder Brush", "Fan Brush", "Makeup Bag", "Lash Curler", "Blending Sponge")]
     public async Task SortBy_OrdersTheTools(string sort, params string[] expected)
     {
         var user = await SignInAsync();
@@ -114,6 +115,8 @@ public sealed class ToolsPageTests(TestEnvironment environment) : PlaywrightTest
         await user.AddAsync(Items.Tool("Makeup Bag", ToolType.Storage) with { PurchaseDate = new DateOnly(2024, 6, 1) });
         await user.AddAsync(Items.Tool("Fan Brush") with { PurchaseDate = new DateOnly(2023, 6, 1) });
         await user.AddAsync(Items.Tool("Powder Brush") with { Brand = "Bloomly", PurchaseDate = new DateOnly(2022, 6, 1) });
+        await user.SetAddedAtAsync("Blending Sponge", null);
+        await user.SetAddedAtAsync("Lash Curler", null);
         await App.OpenAsync("/tools");
         await Expect(App.Toolbar.Field("Sort by")).ToHaveValueAsync("Type");
 

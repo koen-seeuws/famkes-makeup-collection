@@ -20,7 +20,8 @@ public partial record Tool
         decimal? purchasePrice = null,
         PurchaseOrigin? purchaseOrigin = null,
         string? notes = null,
-        string? thumbnailUrl = null)
+        string? thumbnailUrl = null,
+        DateTime? addedAt = null)
     {
         return ItemValidation.Validated(new Tool
         {
@@ -39,7 +40,8 @@ public partial record Tool
             PurchasePrice = purchasePrice,
             PurchaseOrigin = purchaseOrigin,
             Notes = notes,
-            ThumbnailUrl = thumbnailUrl
+            ThumbnailUrl = thumbnailUrl,
+            AddedAt = addedAt
         });
     }
 }

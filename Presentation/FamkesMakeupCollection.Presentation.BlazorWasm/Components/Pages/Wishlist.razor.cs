@@ -65,7 +65,8 @@ public partial class Wishlist : IDisposable
             _colourFamilies = await ColourFamiliesApi.GetMyColourFamiliesAsync();
             _labels = await LabelsApi.GetMyLabelsAsync();
             _finishes = await FinishesApi.GetMyFinishesAsync();
-            _products = products.ToList();
+            // Not in the order they were added, which is how they come: this decides between two with the same name.
+            _products = products.OrderBy(p => p.Brand).ThenBy(p => p.Name).ToList();
             _tools = tools.ToList();
         }
         catch (KeyNotFoundException) when (!Collection.IsOwn)

@@ -116,6 +116,7 @@ internal static class ProductMappings
         RetailPrice = product.RetailPrice,
         PurchasePrice = product.PurchasePrice,
         PurchaseOrigin = product.PurchaseOrigin?.Map<PurchaseOrigin>(),
+        AddedAt = product.AddedAt,
         Notes = product.Notes,
         ThumbnailUrl = product.ThumbnailUrl,
         UseBy = product.UseBy,

@@ -15,14 +15,16 @@ public class AddToolCommandHandler : ICommandHandler<AddToolCommand>
     private readonly IRepository<Tool, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
     private readonly EditableCollections _editableCollections;
+    private readonly TimeProvider _time;
     private readonly ILogger<AddToolCommandHandler> _logger;
 
     public AddToolCommandHandler(IRepository<Tool, Guid> repository, IPictureStorageService pictureStorage,
-        EditableCollections editableCollections, ILogger<AddToolCommandHandler> logger)
+        EditableCollections editableCollections, TimeProvider time, ILogger<AddToolCommandHandler> logger)
     {
         _repository = repository;
         _pictureStorage = pictureStorage;
         _editableCollections = editableCollections;
+        _time = time;
         _logger = logger;
     }
 
@@ -45,7 +47,8 @@ public class AddToolCommandHandler : ICommandHandler<AddToolCommand>
             purchasePrice: command.PurchasePrice,
             purchaseOrigin: command.PurchaseOrigin,
             notes: command.Notes,
-            thumbnailUrl: command.ThumbnailUrl);
+            thumbnailUrl: command.ThumbnailUrl,
+            addedAt: _time.GetUtcNow().UtcDateTime);
 
         List<Guid> added = [];
         try

@@ -19,6 +19,7 @@ public class ToolRepository : CollectionItemRepository<Domain.Tool, Tool>
     {
         Key = row.Key,
         CollectionKey = row.MakeupCollection.Owner,
+        AddedAt = row.AddedAt,
         Name = row.Name,
         Type = row.Type,
         Brand = row.Brand,

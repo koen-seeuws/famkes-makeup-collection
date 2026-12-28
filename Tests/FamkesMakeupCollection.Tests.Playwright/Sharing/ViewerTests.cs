@@ -38,6 +38,7 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
         var details = await App.OpenDetailsAsync(item);
 
         await Expect(details.Detail(label)).ToHaveTextAsync(value);
+        await Expect(details.Detail("Added on")).ToBeVisibleAsync();
         await Expect(details.Button("Close")).ToBeVisibleAsync();
         await Expect(details.Detail("Price paid")).ToHaveCountAsync(0);
         await Expect(details.Detail("Retail price")).ToHaveCountAsync(0);
@@ -78,7 +79,7 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
 
         await App.Toolbar.Field("Sort by").ClickAsync();
 
-        await Expect(App.Toolbar.ListOptions).ToHaveTextAsync(["Name", "Brand", "Recently bought", "Use by"]);
+        await Expect(App.Toolbar.ListOptions).ToHaveTextAsync(["Name", "Brand", "Recently bought", "Recently added", "Use by"]);
     }
 
     [Fact]

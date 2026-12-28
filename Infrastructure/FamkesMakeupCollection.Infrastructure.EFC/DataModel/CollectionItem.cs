@@ -19,6 +19,9 @@ public abstract class CollectionItem
     public string? Notes { get; set; }
     public string? ThumbnailUrl { get; set; }
 
+    /// <summary>In UTC. Empty for what was added before this column was there; the ids tell in which order that was.</summary>
+    public DateTime? AddedAt { get; set; }
+
     public int MakeupCollectionId { get; set; }
     public MakeupCollection MakeupCollection { get; set; } = null!;
 }

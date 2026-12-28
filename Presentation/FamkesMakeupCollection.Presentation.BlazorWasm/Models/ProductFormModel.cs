@@ -82,6 +82,9 @@ public sealed class ProductFormModel
     /// <summary>Bought new, got as a gift or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; set; }
 
+    /// <summary>When it was added, in UTC, to show it: the server decides that. Empty when it is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     [StringLength(CollectionItemLimits.MaxNotesLength)]
     public string? Notes { get; set; }
 
@@ -159,6 +162,7 @@ public sealed class ProductFormModel
         RetailPrice = product.RetailPrice,
         PurchasePrice = product.PurchasePrice,
         PurchaseOrigin = product.PurchaseOrigin,
+        AddedAt = product.AddedAt,
         Notes = product.Notes,
         ThumbnailUrl = product.ThumbnailUrl
     };

@@ -20,6 +20,7 @@ public partial class Products : IDisposable
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private ILogger<Products> Logger { get; set; } = default!;
 
+    /// <summary>In the order they were added.</summary>
     private IReadOnlyList<GetMyProductsResponse> _products = [];
 
     /// <summary>The brands of the products and tools, suggested first when entering a product.</summary>
@@ -205,7 +206,7 @@ public partial class Products : IDisposable
 
     // ---- Filtering and sorting ----
 
-    private enum ProductSort { Name, Brand, RecentlyBought, Price, UseBy }
+    private enum ProductSort { Name, Brand, RecentlyBought, RecentlyAdded, Price, UseBy }
 
     private string? _search;
     private CollectionStatus? _statusFilter;
@@ -299,6 +300,7 @@ public partial class Products : IDisposable
     {
         ProductSort.Brand => "Brand",
         ProductSort.RecentlyBought => "Recently bought",
+        ProductSort.RecentlyAdded => "Recently added",
         ProductSort.Price => "Price",
         ProductSort.UseBy => "Use by",
         _ => "Name"
@@ -344,13 +346,15 @@ public partial class Products : IDisposable
                 products = products.Where(p => _labelFilter.All(key => p.Labels.Any(label => label.Key == key)));
 
             var byName = products.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ThenBy(p => p.Shade, StringComparer.CurrentCultureIgnoreCase);
+                .ThenBy(p => p.Shade, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Brand);
 
             // Sorting keeps the order by name within equal ones.
             return _sort switch
             {
                 ProductSort.Brand => byName.OrderBy(p => p.Brand, StringComparer.CurrentCultureIgnoreCase),
                 ProductSort.RecentlyBought => byName.OrderByDescending(p => p.PurchaseDate ?? DateOnly.MinValue),
+                // The ones without a date come last; the list tells in which order those were added.
+                ProductSort.RecentlyAdded => products.Reverse().OrderByDescending(p => p.AddedAt),
                 ProductSort.Price => byName.OrderByDescending(p => p.PurchasePrice ?? -1),
                 // The ones without a date, or for which it doesn't matter any more, come last.
                 ProductSort.UseBy => byName.OrderBy(p => p.RelevantUseBy() ?? DateOnly.MaxValue),
