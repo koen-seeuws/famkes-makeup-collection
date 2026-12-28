@@ -479,6 +479,23 @@ body:has(.mud-layout) .app-loading {
 
 /* ---- The search and filter bar above the cards ---- */
 
+/* As high as MudBlazor makes the app bar: lower on phones, and lower still when they are turned. */
+:root {
+    --app-bar-height: calc(var(--mud-appbar-height) * 7 / 8);
+}
+
+@media (orientation: landscape) {
+    :root {
+        --app-bar-height: calc(var(--mud-appbar-height) * 3 / 4);
+    }
+}
+
+@media (min-width: 600px) {
+    :root {
+        --app-bar-height: var(--mud-appbar-height);
+    }
+}
+
 .item-toolbar-main {
     display: flex;
     flex-wrap: wrap;
@@ -486,8 +503,9 @@ body:has(.mud-layout) .app-loading {
     gap: 12px;
 }
 
+/* At least 240px wide together with the pin. After the buttons, the pin would sometimes be on a row of its own. */
 .item-toolbar-search {
-    flex: 1 1 240px !important;
+    flex: 1 1 192px !important;
     margin: 0 !important;
 }
 
@@ -509,6 +527,35 @@ body:has(.mud-layout) .app-loading {
     display: none;
 }
 
+.item-toolbar-pin {
+    margin: -8px -6px;
+}
+
+/* Below the app bar while the page scrolls, with the scallops of the app bar hanging over its edge. */
+.item-toolbar.pinned {
+    position: sticky;
+    top: var(--app-bar-height);
+    z-index: 10;
+}
+
+/* Where the page scrolls to when other cards are shown or the filters are opened: right below the app bar. */
+.item-toolbar-start,
+.item-toolbar {
+    scroll-margin: var(--app-bar-height) 0 12px;
+}
+
+/* What is scrolled into view, e.g. by going through the page with the keyboard, stops below a pinned bar of four rows. */
+.item-toolbar.pinned ~ * * {
+    scroll-margin-top: calc(var(--app-bar-height) + 240px);
+}
+
+/* The filters take more rows here. */
+@media (max-width: 720px) {
+    .item-toolbar.pinned ~ * * {
+        scroll-margin-top: calc(var(--app-bar-height) + 392px);
+    }
+}
+
 .item-toolbar-result {
     display: flex;
     align-items: center;
@@ -518,9 +565,12 @@ body:has(.mud-layout) .app-loading {
     color: var(--app-muted);
 }
 
-/* Phones: the filters are behind a button. */
+/* Phones: the filters are behind a button, and only the pin is next to the search field. */
 @media (max-width: 599px) {
-    .item-toolbar-search,
+    .item-toolbar-search {
+        flex: 1 0 calc(100% - 48px) !important;
+    }
+
     .item-toolbar-status {
         flex: 1 0 100% !important;
     }
@@ -534,8 +584,47 @@ body:has(.mud-layout) .app-loading {
         white-space: nowrap;
     }
 
-    .item-toolbar-filters:not(.open) {
+    .item-toolbar:not(.open) .item-toolbar-filters {
         display: none;
+    }
+}
+
+/* Phones, also when they are turned: only searching stays in a pinned bar, the rest is behind the button. */
+@media (max-width: 599px), (max-height: 599px) {
+    .item-toolbar.pinned .item-toolbar-search {
+        flex: 1 1 80px !important;
+    }
+
+    .item-toolbar.pinned .item-toolbar-toggle {
+        display: inline-flex;
+        flex: none;
+        padding-inline: 10px;
+    }
+
+    .item-toolbar.pinned :is(.item-toolbar-status, .item-toolbar-add) {
+        order: 1;
+    }
+
+    .item-toolbar.pinned:not(.open) :is(.item-toolbar-status, .item-toolbar-add, .item-toolbar-filters) {
+        display: none;
+    }
+
+    .item-toolbar.pinned.open {
+        max-height: calc(100vh - var(--app-bar-height) - 16px);
+        max-height: calc(100dvh - var(--app-bar-height) - 16px);
+        overflow-y: auto;
+    }
+
+    /* Puts the rest below the search field. */
+    .item-toolbar.pinned.open .item-toolbar-main::before {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        border-top: 1px solid var(--app-line);
+    }
+
+    .item-toolbar.pinned ~ * * {
+        scroll-margin-top: calc(var(--app-bar-height) + 96px);
     }
 }
 

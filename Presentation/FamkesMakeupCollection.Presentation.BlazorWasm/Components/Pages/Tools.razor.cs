@@ -158,8 +158,8 @@ public partial class Tools : IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.CurrentCultureIgnoreCase);
 
-    /// <summary>How many filters are on, apart from the search and the status.</summary>
-    private int FilterCount => new object?[] { _typeFilter, _brandFilter }.Count(filter => filter is not null);
+    /// <summary>What is chosen in each of the filters, apart from the status, or null in those that are off.</summary>
+    private object?[] FilterValues => [_typeFilter, _brandFilter];
 
     private void ClearFilters()
     {
