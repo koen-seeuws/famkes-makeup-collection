@@ -403,6 +403,8 @@ body:has(.mud-layout) .app-loading {
 
 .mud-dialog .mud-dialog-actions {
     padding: 12px 20px 16px;
+    flex-wrap: wrap;
+    row-gap: 8px;
 }
 
 .mud-popover {

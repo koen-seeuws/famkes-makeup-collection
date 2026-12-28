@@ -11,7 +11,8 @@
 @* The look only exists as a light theme. *@
 <MudThemeProvider Theme="_theme" IsDarkMode="false" />
 <MudPopoverProvider />
-<MudDialogProvider />
+@* What is open in a dialog belongs to the open collection: it closes when that changes, instead of being saved in another. *@
+<MudDialogProvider @key="@(Collection.Key ?? string.Empty)" />
 <MudSnackbarProvider />
 
 <MudLayout>

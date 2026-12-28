@@ -48,6 +48,15 @@ public sealed class AppPage(IPage page)
         return Dialog(button);
     }
 
+    /// <summary>Opens the form to add a copy of an item on the page.</summary>
+    /// <param name="kind">What the item is, e.g. "product".</param>
+    public async Task<DialogElement> OpenDuplicateFormAsync(string itemTitle, string kind)
+    {
+        var details = await OpenDetailsAsync(itemTitle);
+        await details.ConfirmAsync("Duplicate");
+        return Dialog($"Duplicate {kind}");
+    }
+
     /// <summary>Opens the read-only details of an item on the page.</summary>
     public async Task<DialogElement> OpenDetailsAsync(string itemTitle)
     {

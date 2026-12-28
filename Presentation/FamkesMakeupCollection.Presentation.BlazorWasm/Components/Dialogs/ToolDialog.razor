@@ -90,6 +90,11 @@
     <DialogActions>
         @if (!IsEditing)
         {
+            @if (Collection.CanEdit)
+            {
+                <DuplicateButton Pictures="Pictures" OnDuplicate="OnDuplicate" />
+                <MudSpacer />
+            }
             <MudButton OnClick="() => MudDialog.Cancel()">Close</MudButton>
             @if (Collection.CanEdit)
             {
@@ -107,6 +112,10 @@
 @code {
     [Parameter]
     public ToolFormModel Model { get; set; } = new();
+
+    /// <summary>Raised to open the form for a copy of an existing tool, with the pictures for it.</summary>
+    [Parameter]
+    public EventCallback<ItemPicturesModel> OnDuplicate { get; set; }
 
     /// <summary>Brands already used in the collection, suggested before the well-known ones.</summary>
     [Parameter]

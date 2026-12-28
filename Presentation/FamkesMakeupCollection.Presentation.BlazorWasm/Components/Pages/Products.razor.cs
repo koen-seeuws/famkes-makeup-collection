@@ -131,6 +131,7 @@ public partial class Products : IDisposable
         var parameters = new DialogParameters<ProductDialog>
         {
             { d => d.Model, model },
+            { d => d.OnDuplicate, EventCallback.Factory.Create<ItemPicturesModel>(this, copies => ShowProductDialogAsync("Duplicate product", model, copies)) },
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },

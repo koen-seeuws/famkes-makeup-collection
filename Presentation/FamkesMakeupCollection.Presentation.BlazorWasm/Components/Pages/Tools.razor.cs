@@ -101,6 +101,7 @@ public partial class Tools : IDisposable
         var parameters = new DialogParameters<ToolDialog>
         {
             { d => d.Model, model },
+            { d => d.OnDuplicate, EventCallback.Factory.Create<ItemPicturesModel>(this, copies => ShowToolDialogAsync("Duplicate tool", model, copies)) },
             { d => d.ReadOnly, !pictures.IsNew },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
