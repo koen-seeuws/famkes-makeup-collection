@@ -58,6 +58,8 @@ public interface IAccountService
 
     Task ChangeNameAsync(string userId, string firstName, string lastName, CancellationToken cancellationToken = default);
 
+    Task ChangePreferencesAsync(string userId, bool capitaliseNames, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Changes the password of somebody who knows the current one. Replies why it was not changed, e.g. a wrong or weak
     /// password; empty when it was. Wrong passwords count as failed attempts to sign in.

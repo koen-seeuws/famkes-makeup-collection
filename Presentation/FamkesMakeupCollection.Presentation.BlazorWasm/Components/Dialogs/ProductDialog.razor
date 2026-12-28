@@ -1,5 +1,6 @@
 @inherits FormDialogBase
 @inject OpenCollection Collection
+@inject CurrentUser CurrentUser
 
 <MudDialog>
     <DialogContent>
@@ -19,10 +20,8 @@
                     <MudGrid Spacing="2">
                         <FormSection Title="Product" Icon="@Icons.Material.Outlined.Palette" />
                         <MudItem xs="12" sm="7">
-                            <MudTextField @bind-Value="Model.Name" For="() => Model.Name" Label="Name" Variant="Variant.Outlined"
-                                          Required="true" RequiredError="Enter a name."
-                                          MaxLength="CollectionItemLimits.MaxNameLength" Immediate="true"
-                                          Placeholder="e.g. Matte Velvet Lipstick" />
+                            <NameField @bind-Value="Model.Name" For="() => Model.Name" Immediate="true"
+                                       Placeholder="e.g. Matte Velvet Lipstick" />
                         </MudItem>
                         <MudItem xs="12" sm="5">
                             <MudAutocomplete T="string" @bind-Value="Model.Brand" For="() => Model.Brand" Label="Brand"
@@ -272,6 +271,7 @@
     private void Prefill(CatalogProduct product)
     {
         Model.Prefill(product, Brands, Labels ?? []);
+        Model.Name = CurrentUser.WriteItemName(Model.Name);
         CheckAgain(nameof(Model.Name), nameof(Model.Brand), nameof(Model.Category), nameof(Model.Barcode));
     }
 

@@ -349,6 +349,15 @@ internal sealed class AccountService : IAccountService
         _logger.LogInformation("User {UserId} changed their name.", user.Id);
     }
 
+    public async Task ChangePreferencesAsync(string userId, bool capitaliseNames, CancellationToken cancellationToken = default)
+    {
+        var user = await GetUserAsync(userId);
+        user.CapitaliseNames = capitaliseNames;
+
+        EnsureSaved(await _userManager.UpdateAsync(user));
+        _logger.LogInformation("User {UserId} changed their preferences.", user.Id);
+    }
+
     public async Task<IReadOnlyList<string>> ChangePasswordAsync(string userId, string currentPassword, string newPassword,
         CancellationToken cancellationToken = default)
     {

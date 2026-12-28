@@ -37,7 +37,8 @@ public sealed class GetMyProfileQueryHandler : IQueryHandler<GetMyProfileQuery, 
                     .Where(c => c.UserId == u.Id && c.ExpiresAt > now)
                     .Select(c => c.Email)
                     .SingleOrDefault(),
-                CanChangeEmail = canChangeEmail
+                CanChangeEmail = canChangeEmail,
+                CapitaliseNames = u.CapitaliseNames
             })
             .SingleOrDefaultAsync(ct)
             ?? throw new UnauthorizedAccessException("Your account no longer exists.");

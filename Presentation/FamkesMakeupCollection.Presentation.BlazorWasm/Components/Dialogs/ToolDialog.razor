@@ -16,9 +16,7 @@
                     <MudGrid Spacing="2">
                         <FormSection Title="Tool" Icon="@Icons.Material.Outlined.Brush" />
                         <MudItem xs="12" sm="7">
-                            <MudTextField @bind-Value="Model.Name" For="() => Model.Name" Label="Name" Variant="Variant.Outlined"
-                                          Required="true" RequiredError="Enter a name."
-                                          MaxLength="CollectionItemLimits.MaxNameLength" Placeholder="e.g. Angled blush brush" />
+                            <NameField @bind-Value="Model.Name" For="() => Model.Name" Placeholder="e.g. Angled blush brush" />
                         </MudItem>
                         <MudItem xs="12" sm="5">
                             <EnumSelect TEnum="ToolType" @bind-Value="Model.Type" Label="Type" />

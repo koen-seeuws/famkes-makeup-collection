@@ -6,7 +6,7 @@ using FamkesMakeupCollection.Presentation.BlazorWasm.Services;
 
 namespace FamkesMakeupCollection.Presentation.BlazorWasm.Components.Pages;
 
-/// <summary>Where the user changes their own name, email address and password.</summary>
+/// <summary>Where the user changes their own name, email address, password and preferences.</summary>
 public partial class Profile
 {
     [Inject] private AccountApiService AccountApi { get; set; } = default!;
@@ -20,6 +20,7 @@ public partial class Profile
     private NameFormModel _nameForm = new();
     private EmailFormModel _emailForm = new();
     private PasswordFormModel _passwordForm = new();
+    private bool _capitaliseNames;
     private bool _busy;
 
     protected override async Task OnInitializedAsync()
@@ -28,6 +29,8 @@ public partial class Profile
         {
             _profile = await AccountApi.GetMyProfileAsync();
             _nameForm = new NameFormModel { FirstName = _profile.FirstName, LastName = _profile.LastName };
+            _capitaliseNames = _profile.CapitaliseNames;
+            CurrentUser.SetPreferences(_capitaliseNames);
         }
         catch (Exception ex)
         {
@@ -66,6 +69,21 @@ public partial class Profile
 
         _passwordForm = new PasswordFormModel();
     });
+
+    private async Task ChangePreferencesAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            await AccountApi.ChangePreferencesAsync(new ChangePreferencesRequest { CapitaliseNames = _capitaliseNames });
+            Snackbar.Add("Your preferences are saved.", Severity.Success);
+
+            // The forms look at it there.
+            CurrentUser.SetPreferences(_capitaliseNames);
+        });
+
+        // Goes back when it is not saved.
+        _capitaliseNames = CurrentUser.CapitaliseNames;
+    }
 
     /// <summary>Says why it failed, if it did. The form keeps what was filled in then, to correct it.</summary>
     private async Task ExecuteAsync(Func<Task> change)

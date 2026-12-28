@@ -44,6 +44,13 @@ public sealed class AccountController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("preferences")]
+    public async Task<IActionResult> ChangePreferences(ChangePreferencesRequest request, CancellationToken cancellationToken)
+    {
+        await _dispatcher.SendAsync(request.ToCommand(), cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Emails a link to confirm the new email address; the old one stays until then.</summary>
     [HttpPut("email")]
     public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request, CancellationToken cancellationToken)

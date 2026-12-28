@@ -27,6 +27,9 @@ public static class FakeCatalog
     /// <summary>Looking this up is one lookup more than there were left this month.</summary>
     public const string TooManyBarcode = "2000000000077";
 
+    /// <summary>A blush with a word without a capital letter in its name.</summary>
+    public const string BlushBarcode = "2000000000084";
+
     /// <summary>A powder that Open Beauty Facts knows too, by another name.</summary>
     public const string PowderBarcode = "2000000000299";
 
@@ -64,6 +67,7 @@ public static class FakeCatalog
             category = new[] { "Cosmetics", "Fragrance", "Eau de parfum" },
             vertical = "fragrance"
         }),
+        [BlushBarcode] = Reply(new { barcode = BlushBarcode, name = "Touch of Rose Blush", brand = "Bloomly", category = new[] { "Blush" } }),
         [PowderBarcode] = Reply(new
         {
             barcode = PowderBarcode,
