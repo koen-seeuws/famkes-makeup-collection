@@ -24,7 +24,8 @@ public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IRea
 
         return await _dbContext.Products
             .Where(product => product.MakeupCollection.Owner.ToUpper() == owner.ToUpper())
-            .OrderBy(product => product.Brand).ThenBy(product => product.Name)
+            // In the order they were added.
+            .OrderBy(product => product.Id)
             .Select(product => new GetMyProductsQueryReply
             {
                 Key = product.Key,
@@ -57,6 +58,7 @@ public record GetMyProductsQueryHandler : IQueryHandler<GetMyProductsQuery, IRea
                 RetailPrice = seesPricesAndNotes ? product.RetailPrice : null,
                 PurchasePrice = seesPricesAndNotes ? product.PurchasePrice : null,
                 PurchaseOrigin = product.PurchaseOrigin,
+                AddedAt = product.AddedAt,
                 Notes = seesPricesAndNotes ? product.Notes : null,
                 ThumbnailUrl = product.ThumbnailUrl,
                 UseBy = ProductShelfLife.UseBy(product.OpenedOn, product.PeriodAfterOpeningMonths, product.ExpiresOn),

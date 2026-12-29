@@ -81,6 +81,37 @@ public sealed class ProductDetailsTests(TestEnvironment environment) : Playwrigh
             "Opened on", "Period after opening", "Expires on", "Best used by");
     }
 
+    [Theory]
+    [InlineData("Europe/Brussels", "24/12/2026")]
+    [InlineData("America/New_York", "23/12/2026")]
+    public async Task Details_ShowOnWhichDayItWasAdded_WhereTheUserIs(string timeZone, string day)
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await user.SetAddedAtAsync("Velvet Lipstick", new DateTime(2026, 12, 23, 23, 30, 0, DateTimeKind.Utc));
+        var browser = await Context.NewCDPSessionAsync(Page);
+        await browser.SendAsync("Emulation.setTimezoneOverride", new Dictionary<string, object> { ["timezoneId"] = timeZone });
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Added on")).ToHaveTextAsync(day);
+    }
+
+    [Fact]
+    public async Task Details_OfAProductFromBeforeTheDateWasKept_SayNothingAboutIt()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick"));
+        await user.SetAddedAtAsync("Velvet Lipstick", null);
+        await App.OpenAsync("/products");
+
+        var details = await App.OpenDetailsAsync("Velvet Lipstick");
+
+        await Expect(details.Detail("Purchased")).ToBeVisibleAsync();
+        await ExpectWithoutAsync(details.Detail, "Added on");
+    }
+
     [Fact]
     public async Task Details_OfSeveralProducts_ShowThePriceOfAllTogether()
     {

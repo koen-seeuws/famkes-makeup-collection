@@ -13,6 +13,8 @@ namespace FamkesMakeupCollection.Tests.UnitTests;
 /// <summary>Storing products and tools one by one, on a migrated SQLite database.</summary>
 public sealed class ItemRepositoryTests : IDisposable
 {
+    private static readonly DateTime AddedAt = new(2026, 12, 23, 22, 30, 15, DateTimeKind.Utc);
+
     private readonly string _folder = Directory.CreateTempSubdirectory("famkes-item-repositories-").FullName;
     private readonly DbContextOptions<MakeupCollectionDbContext> _options;
 
@@ -38,7 +40,7 @@ public sealed class ItemRepositoryTests : IDisposable
                 barcode: "3614273955539", quantity: 2, status: CollectionStatus.Owned, usageStatus: UsageStatus.InUse,
                 openedOn: new DateOnly(2026, 11, 1), periodAfterOpeningMonths: 18, expiresOn: new DateOnly(2028, 1, 31),
                 purchaseDate: new DateOnly(2026, 10, 30), retailPrice: 59.99m, purchasePrice: 49.99m, purchaseOrigin: PurchaseOrigin.Secondhand, notes: "Swapped.",
-                thumbnailUrl: "https://example.com/lipstick.jpg")
+                thumbnailUrl: "https://example.com/lipstick.jpg", addedAt: AddedAt)
             .AddPicture("image/jpeg").AddPicture("image/png");
 
         await StoresAsync(c => new ProductRepository(c), product.SelectThumbnail(product.Pictures.All[1].Key));
@@ -49,7 +51,8 @@ public sealed class ItemRepositoryTests : IDisposable
     {
         var tool = Tool.Create(Owner, "Nail lamp", ToolType.Device, brand: "Rose Atelier", model: "F40", colour: "Rose gold", quantity: 3,
                 condition: ItemCondition.Worn, status: CollectionStatus.Owned, purchaseDate: new DateOnly(2018, 1, 2),
-                retailPrice: 30m, purchasePrice: 25m, purchaseOrigin: PurchaseOrigin.Gift, notes: "One flickers.", thumbnailUrl: "https://example.com/lamp.jpg")
+                retailPrice: 30m, purchasePrice: 25m, purchaseOrigin: PurchaseOrigin.Gift, notes: "One flickers.", thumbnailUrl: "https://example.com/lamp.jpg",
+                addedAt: AddedAt)
             .AddPicture("image/jpeg").AddPicture("image/png");
 
         await StoresAsync(c => new ToolRepository(c), tool.SelectThumbnail(tool.Pictures.All[1].Key));
@@ -75,6 +78,23 @@ public sealed class ItemRepositoryTests : IDisposable
 
         await using var dbContext = new MakeupCollectionDbContext(_options);
         (await dbContext.Products.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task When_an_item_was_added_stays_the_same_when_it_is_saved_again()
+    {
+        var known = SomeProduct("Known") with { AddedAt = AddedAt };
+        var unknown = SomeProduct("Unknown");
+        foreach (var product in new[] { known, unknown })
+        {
+            await SaveAsync(c => new ProductRepository(c), product);
+            await SaveAsync(c => new ProductRepository(c), product with { Name = "Changed", AddedAt = AddedAt.AddDays(1) });
+        }
+
+        var stored = (await LoadAsync(c => new ProductRepository(c), known.Key))!;
+        stored.Name.Should().Be("Changed");
+        stored.AddedAt.Should().Be(AddedAt).And.BeIn(DateTimeKind.Utc);
+        (await LoadAsync(c => new ProductRepository(c), unknown.Key))!.AddedAt.Should().BeNull();
     }
 
     [Fact]

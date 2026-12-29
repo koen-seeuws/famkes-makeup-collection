@@ -41,6 +41,7 @@ public record GetMyToolsQueryHandler : IQueryHandler<GetMyToolsQuery, IReadOnlyL
                 RetailPrice = seesPricesAndNotes ? tool.RetailPrice : null,
                 PurchasePrice = seesPricesAndNotes ? tool.PurchasePrice : null,
                 PurchaseOrigin = tool.PurchaseOrigin,
+                AddedAt = tool.AddedAt,
                 Notes = seesPricesAndNotes ? tool.Notes : null,
                 ThumbnailUrl = tool.ThumbnailUrl,
                 PictureKeys = tool.Pictures.OrderBy(picture => picture.Position).Select(picture => picture.Key).ToList(),

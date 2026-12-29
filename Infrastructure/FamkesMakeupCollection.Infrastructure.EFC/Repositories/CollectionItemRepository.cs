@@ -27,6 +27,8 @@ public abstract class CollectionItemRepository<TItem, TRow> : BaseRepository<TIt
     protected override async Task<TRow> CreateEntityAsync(TItem item, CancellationToken ct)
     {
         var row = CreateRow(item);
+        // Only here: saving it again never changes when it was added.
+        row.AddedAt = item.AddedAt;
         // Somebody's first item also creates their collection.
         row.MakeupCollection = await Collections()
                 .SingleOrDefaultAsync(c => c.Owner.ToUpper() == item.CollectionKey.ToUpper(), ct)

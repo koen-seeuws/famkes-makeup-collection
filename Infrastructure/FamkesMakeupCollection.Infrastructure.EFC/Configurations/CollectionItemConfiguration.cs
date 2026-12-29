@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using FamkesMakeupCollection.Infrastructure.EFC.DataModel;
 
 namespace FamkesMakeupCollection.Infrastructure.EFC.Configurations;
@@ -20,6 +21,10 @@ internal static class CollectionItemConfiguration
         builder.Property(i => i.PurchasePrice).HasPrecision(10, 2);
         builder.Property(i => i.Notes).HasMaxLength(2000);
         builder.Property(i => i.ThumbnailUrl).HasMaxLength(500);
+
+        // Stored in UTC; SQLite forgets the kind, so restore it when reading.
+        builder.Property(i => i.AddedAt).HasConversion(new ValueConverter<DateTime, DateTime>(
+            v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc)));
 
         builder.HasOne(i => i.MakeupCollection)
             .WithMany()

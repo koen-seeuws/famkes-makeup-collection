@@ -54,6 +54,18 @@ public sealed class WishlistPageTests(TestEnvironment environment) : PlaywrightT
         await Expect(Wishlist.Group("Tools", 0)).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task Wishlist_SameNameOfSeveralBrands_PutsTheBrandsInOrder()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Lip Balm", "Petalis") with { Status = CollectionStatus.Wishlist });
+        await user.AddAsync(Items.Product("Lip Balm", "Aurelle") with { Status = CollectionStatus.Wishlist });
+
+        await App.OpenAsync("/wishlist");
+
+        await Expect(App.Item("Lip Balm").Subtitle).ToHaveTextAsync(["Aurelle", "Petalis"]);
+    }
+
     /// <summary>Everything here is wished for, so the cards don't say so.</summary>
     [Fact]
     public async Task Card_ShowsWhatItIs_WithoutTheWishlistBadge()

@@ -30,7 +30,8 @@ public partial record Product
         decimal? purchasePrice = null,
         PurchaseOrigin? purchaseOrigin = null,
         string? notes = null,
-        string? thumbnailUrl = null)
+        string? thumbnailUrl = null,
+        DateTime? addedAt = null)
     {
         return ItemValidation.Validated(new Product
         {
@@ -59,7 +60,8 @@ public partial record Product
             PurchasePrice = purchasePrice,
             PurchaseOrigin = purchaseOrigin,
             Notes = notes,
-            ThumbnailUrl = thumbnailUrl
+            ThumbnailUrl = thumbnailUrl,
+            AddedAt = addedAt
         });
     }
 }

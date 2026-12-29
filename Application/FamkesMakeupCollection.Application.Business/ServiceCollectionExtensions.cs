@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using FamkesMakeupCollection.Application.Abstractions;
 using FamkesMakeupCollection.Application.Business.Access;
 using FamkesMakeupCollection.Application.Business.Decorators;
@@ -18,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<EditableCollections>();
         services.AddScoped(typeof(EditableItems<>));
         services.AddScoped<OldAddressNotifier>();
+        services.TryAddSingleton(TimeProvider.System);
 
         // Runs each use case in its own DI scope.
         services.AddScoped<IUseCaseDispatcher, UseCaseDispatcher>();

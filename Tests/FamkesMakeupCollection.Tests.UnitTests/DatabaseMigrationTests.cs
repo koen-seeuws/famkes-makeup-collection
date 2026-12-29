@@ -202,6 +202,28 @@ public sealed class DatabaseMigrationTests : IDisposable
         Texts(database, """SELECT "PurchasePrice" FROM "Products" """).Should().Equal("15.0");
     }
 
+    [Fact]
+    public void When_the_items_there_are_were_added_is_not_known()
+    {
+        var database = ConnectionString("added-at.db");
+        Migrate(database, runner => runner.MigrateUp(11));
+        var before = DescribeSchema(database);
+        Execute(database, """
+            INSERT INTO "MakeupCollections" ("Id", "Owner") VALUES (1, 'ALICE');
+            INSERT INTO "Products" ("Key", "Name", "Brand", "Category", "Quantity", "Status", "MakeupCollectionId")
+                VALUES ('11111111-1111-1111-1111-111111111111', 'Lipstick', 'Bloom', 'Lips', 1, 'Owned', 1);
+            INSERT INTO "Tools" ("Key", "Name", "Type", "Quantity", "Condition", "Status", "MakeupCollectionId")
+                VALUES ('22222222-2222-2222-2222-222222222222', 'Fan brush', 'Brush', 1, 'Good', 'Owned', 1);
+            """);
+
+        DatabaseMigrator.MigrateUp(database, DatabaseProvider.Sqlite);
+        Texts(database, """SELECT "AddedAt" FROM "Products" UNION ALL SELECT "AddedAt" FROM "Tools" """).Should().Equal(null, null);
+        Migrate(database, runner => runner.MigrateDown(11));
+
+        DescribeSchema(database).Should().Equal(before);
+        Texts(database, """SELECT "Name" FROM "Products" UNION ALL SELECT "Name" FROM "Tools" """).Should().Equal("Lipstick", "Fan brush");
+    }
+
     private static void Migrate(string connectionString, Action<IMigrationRunner> migrate)
     {
         using var services = new ServiceCollection().AddFluentMigratorCore()

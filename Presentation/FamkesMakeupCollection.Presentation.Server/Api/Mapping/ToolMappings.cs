@@ -75,6 +75,7 @@ internal static class ToolMappings
         RetailPrice = tool.RetailPrice,
         PurchasePrice = tool.PurchasePrice,
         PurchaseOrigin = tool.PurchaseOrigin?.Map<PurchaseOrigin>(),
+        AddedAt = tool.AddedAt,
         Notes = tool.Notes,
         ThumbnailUrl = tool.ThumbnailUrl,
         PictureKeys = tool.PictureKeys,

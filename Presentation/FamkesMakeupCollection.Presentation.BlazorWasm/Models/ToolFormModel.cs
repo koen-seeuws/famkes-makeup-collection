@@ -36,6 +36,9 @@ public sealed class ToolFormModel
     /// <summary>Bought new, got as a gift or secondhand; empty when unknown.</summary>
     public PurchaseOrigin? PurchaseOrigin { get; set; }
 
+    /// <summary>When it was added, in UTC, to show it: the server decides that. Empty when it is not known.</summary>
+    public DateTime? AddedAt { get; init; }
+
     [StringLength(CollectionItemLimits.MaxNotesLength)]
     public string? Notes { get; set; }
 
@@ -56,6 +59,7 @@ public sealed class ToolFormModel
         RetailPrice = tool.RetailPrice,
         PurchasePrice = tool.PurchasePrice,
         PurchaseOrigin = tool.PurchaseOrigin,
+        AddedAt = tool.AddedAt,
         Notes = tool.Notes,
         ThumbnailUrl = tool.ThumbnailUrl
     };
