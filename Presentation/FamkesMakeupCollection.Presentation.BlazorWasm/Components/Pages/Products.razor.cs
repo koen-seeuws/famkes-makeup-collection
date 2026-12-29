@@ -307,9 +307,12 @@ public partial class Products : IDisposable
         _ => "Name"
     };
 
-    /// <summary>How many filters are on, apart from the search and the status.</summary>
-    private int FilterCount => new object?[] { _brandFilter, _categoryFilter, _typeFilter, _colourFamilyFilter, _usageFilter, _finishFilter }.Count(filter => filter is not null)
-                               + (_labelFilter.Count > 0 ? 1 : 0);
+    /// <summary>What is chosen in each of the filters, apart from the status, or null in those that are off.</summary>
+    private object?[] FilterValues =>
+    [
+        _brandFilter, _categoryFilter, _typeFilter, _colourFamilyFilter, _usageFilter, _finishFilter,
+        _labelFilter.Count > 0 ? string.Join(',', _labelFilter) : null
+    ];
 
     private void ClearFilters()
     {

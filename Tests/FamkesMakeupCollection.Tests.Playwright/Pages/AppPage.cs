@@ -13,6 +13,9 @@ public sealed class AppPage(IPage page)
 
     public ILocator SearchField => Toolbar.Root.GetByPlaceholder("Search");
 
+    /// <summary>Keeps the toolbar on the screen while the page scrolls, or lets it scroll along again.</summary>
+    public ILocator PinButton => Toolbar.Button("Keep the filters on the screen");
+
     /// <summary>What the page says when there is nothing to show, with a button to do something about it.</summary>
     public FormElement EmptyState => new(page.Locator(".empty-state"));
 

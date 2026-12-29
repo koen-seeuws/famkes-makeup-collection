@@ -1,23 +1,34 @@
 @inject OpenCollection Collection
+@inject IDialogService DialogService
+@inject IJSRuntime JS
+@implements IDisposable
 
 @* The bar above the cards of products or tools: searching, whether they are owned or wished for, the other filters, and a
-   button to add one. On a phone the other filters are behind a button, so the cards aren't pushed off the screen. *@
-<MudPaper Elevation="1" Class="pa-3 mb-4 item-toolbar">
+   button to add one. On a phone the other filters are behind a button, so the cards aren't pushed off the screen.
+   It can be pinned to the screen. On a small screen, all but searching is behind that button then. *@
+<div id="@StartId" class="item-toolbar-start"></div>
+<MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <div class="item-toolbar-main">
         <MudTextField T="string" Value="Search" ValueChanged="SearchChanged" Placeholder="@SearchPlaceholder" Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Clearable="true"
                       aria-label="@($"Search the {ItemName}s")" Class="item-toolbar-search" />
+        @if (_pinned)
+        {
+            @FiltersButton
+        }
+        <MudIconButton Icon="@(_pinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
+                       Color="@(_pinned ? Color.Primary : Color.Default)" Class="item-toolbar-pin" aria-pressed="@(_pinned ? "true" : "false")"
+                       aria-label="Keep the filters on the screen" title="Keep the filters on the screen" OnClick="TogglePin" />
         <MudToggleGroup T="CollectionStatus?" Value="Status" ValueChanged="StatusChanged" Size="Size.Small" Color="Color.Primary"
                         CheckMark="true" role="radiogroup" aria-label="Status" Class="item-toolbar-status">
             <MudToggleItem T="CollectionStatus?" Value="null" Text="All" role="radio" />
             <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Owned" Text="Owned" role="radio" />
             <MudToggleItem T="CollectionStatus?" Value="CollectionStatus.Wishlist" Text="Wishlist" role="radio" />
         </MudToggleGroup>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
-                   Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")" aria-controls="@_filtersId"
-                   OnClick="() => _showFilters = !_showFilters">
-            Filters@(FilterCount > 0 ? $" ({FilterCount})" : null)
-        </MudButton>
+        @if (!_pinned)
+        {
+            @FiltersButton
+        }
         @if (Collection.CanEdit)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
@@ -26,7 +37,7 @@
             </MudButton>
         }
     </div>
-    <div id="@_filtersId" class="item-toolbar-filters @(_showFilters ? "open" : null)">
+    <div id="@_filtersId" class="item-toolbar-filters">
         @Filters
     </div>
 </MudPaper>
@@ -43,6 +54,13 @@
 }
 
 @code {
+    /// <summary>What this device remembers the choice to pin the bar as: the same one for all pages.</summary>
+    private const string StorageKey = "filters-pinned";
+
+    /// <summary>Marks where the bar is when it isn't kept on the screen. The first card is in view when this is.</summary>
+    private const string StartId = "item-toolbar-start";
+    private const string BarId = "item-toolbar";
+
     /// <summary>What the page is about: "product" or "tool".</summary>
     [Parameter, EditorRequired] public string ItemName { get; set; } = string.Empty;
 
@@ -58,8 +76,11 @@
     /// <summary>The other filters, and how to sort.</summary>
     [Parameter] public RenderFragment? Filters { get; set; }
 
-    /// <summary>How many of the <see cref="Filters"/> are on.</summary>
-    [Parameter, EditorRequired] public int FilterCount { get; set; }
+    /// <summary>What is chosen in each of the <see cref="Filters"/>, or null in those that are off.</summary>
+    [Parameter, EditorRequired] public object?[] FilterValues { get; set; } = [];
+
+    /// <summary>How the cards are sorted and grouped.</summary>
+    [Parameter, EditorRequired] public object? Sorting { get; set; }
 
     /// <summary>How many items the search and the filters leave.</summary>
     [Parameter, EditorRequired] public int FoundCount { get; set; }
@@ -76,5 +97,102 @@
     /// <summary>Whether the filters are open; only matters on a phone.</summary>
     private bool _showFilters;
 
+    private bool _pinned;
+
+    /// <summary>What was searched for and chosen the last time.</summary>
+    private object?[]? _choices;
+
+    /// <summary>The id of what to scroll to, as far as it isn't in view, once the page shows what was changed.</summary>
+    private string? _scrollTo;
+
+    /// <summary>Opens what is behind it, so it comes before that: while pinned, the status and the button to add one too.</summary>
+    private RenderFragment FiltersButton =>
+        @<MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
+                    Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")"
+                    aria-controls="@(_pinned ? BarId : _filtersId)" OnClick="ToggleFilters">
+            Filters@(HiddenFilterCount > 0 ? $" ({HiddenFilterCount})" : null)
+        </MudButton>;
+
+    private int FilterCount => FilterValues.Count(value => value is not null);
+
+    /// <summary>How many of the filters behind the button are on. While pinned, the status is one of those.</summary>
+    private int HiddenFilterCount => FilterCount + (_pinned && Status is not null ? 1 : 0);
+
     private bool IsFiltered => FilterCount > 0 || Status is not null || !string.IsNullOrWhiteSpace(Search);
+
+    /// <summary>Doesn't wait for the browser, so the bar is pinned from the first time it is shown.</summary>
+    protected override void OnInitialized()
+    {
+        DialogService.DialogInstanceAddedAsync += CloseFiltersAsync;
+
+        try
+        {
+            _pinned = ((IJSInProcessRuntime)JS).Invoke<string?>("localStorage.getItem", StorageKey) == "true";
+        }
+        catch (JSException)
+        {
+            // The browser keeps nothing for this site: not pinned, like the first time.
+        }
+    }
+
+    /// <summary>Goes back to the first card when others are shown, or in another order, from however far down the page.</summary>
+    protected override void OnParametersSet()
+    {
+        object?[] choices = [Search, Status, Sorting, .. FilterValues];
+        if (_pinned && _choices is not null && !choices.SequenceEqual(_choices))
+            _scrollTo = StartId;
+
+        _choices = choices;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_scrollTo is null)
+            return;
+
+        using var element = ((IJSInProcessRuntime)JS).Invoke<IJSInProcessObjectReference>("document.getElementById", _scrollTo);
+        element.InvokeVoid("scrollIntoView", new { block = "nearest" });
+        _scrollTo = null;
+    }
+
+    /// <summary>
+    /// Opens or closes the filters. At the top of the page, a pinned bar that is open would otherwise go on below the screen.
+    /// </summary>
+    private void ToggleFilters()
+    {
+        _showFilters = !_showFilters;
+        _scrollTo = _pinned && _showFilters ? BarId : null;
+    }
+
+    private void TogglePin()
+    {
+        _pinned = !_pinned;
+        if (_pinned)
+            _showFilters = false;
+
+        try
+        {
+            ((IJSInProcessRuntime)JS).InvokeVoid("localStorage.setItem", StorageKey, _pinned ? "true" : "false");
+        }
+        catch (JSException)
+        {
+            // It is pinned all the same, until another page is opened.
+        }
+    }
+
+    /// <summary>
+    /// Closes the filters of a pinned bar once a dialog opens. An item that is edited there would otherwise come back behind them.
+    /// </summary>
+    private Task CloseFiltersAsync(IDialogReference opened)
+    {
+        if (_pinned && _showFilters)
+        {
+            _showFilters = false;
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => DialogService.DialogInstanceAddedAsync -= CloseFiltersAsync;
 }

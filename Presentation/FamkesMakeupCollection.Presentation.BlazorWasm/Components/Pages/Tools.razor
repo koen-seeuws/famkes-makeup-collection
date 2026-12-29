@@ -13,7 +13,7 @@ else
     var tools = VisibleTools.ToList();
 
     <ItemToolbar ItemName="tool" @bind-Search="_search" SearchPlaceholder="Search name, brand or model" @bind-Status="_statusFilter"
-                 FilterCount="FilterCount" FoundCount="tools.Count" OnAdd="AddToolAsync" OnClear="ClearFilters">
+                 FilterValues="FilterValues" Sorting="_sort" FoundCount="tools.Count" OnAdd="AddToolAsync" OnClear="ClearFilters">
         <Filters>
             <MudSelect T="ToolType?" @bind-Value="_typeFilter" Label="Type" Dense="true" Margin="Margin.Dense"
                        Variant="Variant.Outlined"
