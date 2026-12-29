@@ -1,6 +1,7 @@
 using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeEmail;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ChangeName;
 using FamkesMakeupCollection.Application.Abstractions.Commands.ChangePassword;
+using FamkesMakeupCollection.Application.Abstractions.Commands.ChangePreferences;
 using FamkesMakeupCollection.Application.Abstractions.Commands.CreateInvite;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetCurrentUser;
 using FamkesMakeupCollection.Application.Abstractions.Queries.GetInvites;
@@ -57,7 +58,8 @@ internal static class AccountMappings
         FirstName = user.FirstName,
         LastName = user.LastName,
         Email = user.Email,
-        IsAdmin = user.IsAdmin
+        IsAdmin = user.IsAdmin,
+        CapitaliseNames = user.CapitaliseNames
     };
 
     public static GetMyProfileResponse ToResponse(this GetMyProfileQueryReply profile) => new()
@@ -66,13 +68,19 @@ internal static class AccountMappings
         LastName = profile.LastName,
         Email = profile.Email,
         UnconfirmedEmail = profile.UnconfirmedEmail,
-        CanChangeEmail = profile.CanChangeEmail
+        CanChangeEmail = profile.CanChangeEmail,
+        CapitaliseNames = profile.CapitaliseNames
     };
 
     public static ChangeNameCommand ToCommand(this ChangeNameRequest request) => new()
     {
         FirstName = request.FirstName,
         LastName = request.LastName
+    };
+
+    public static ChangePreferencesCommand ToCommand(this ChangePreferencesRequest request) => new()
+    {
+        CapitaliseNames = request.CapitaliseNames
     };
 
     public static ChangeEmailCommand ToCommand(this ChangeEmailRequest request) => new()

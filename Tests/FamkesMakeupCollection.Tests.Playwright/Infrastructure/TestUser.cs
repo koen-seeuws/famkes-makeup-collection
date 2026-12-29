@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using FamkesMakeupCollection.Infrastructure.EFC;
 using FamkesMakeupCollection.Infrastructure.Identity;
 using FamkesMakeupCollection.Presentation.Contracts;
+using FamkesMakeupCollection.Presentation.Contracts.Account;
 using FamkesMakeupCollection.Presentation.Contracts.ColourFamilies;
 using FamkesMakeupCollection.Presentation.Contracts.Collection;
 using FamkesMakeupCollection.Presentation.Contracts.Finishes;
@@ -129,6 +130,10 @@ public sealed class TestUser : IDisposable
 
     public async Task DeleteProductAsync(string name) =>
         await SendAsync(HttpMethod.Delete, $"api/products/{(await GetProductAsync(name)).Key}");
+
+    /// <summary>Turns capital letters in the names of items on.</summary>
+    public Task CapitaliseNamesAsync() => SendAsync(HttpMethod.Put, "api/account/preferences",
+        JsonContent.Create(new ChangePreferencesRequest { CapitaliseNames = true }, options: JsonOptions));
 
     // ---- Checking what is stored ----
 

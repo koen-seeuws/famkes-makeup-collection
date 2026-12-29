@@ -16,6 +16,9 @@ public sealed class AccountApiService(HttpClient http, NavigationManager navigat
     public Task ChangeNameAsync(ChangeNameRequest request, CancellationToken cancellationToken = default) =>
         PutAsync("api/account/name", request, cancellationToken);
 
+    public Task ChangePreferencesAsync(ChangePreferencesRequest request, CancellationToken cancellationToken = default) =>
+        PutAsync("api/account/preferences", request, cancellationToken);
+
     /// <summary>Has a link emailed to confirm another email address; the old one stays until then.</summary>
     public Task ChangeEmailAsync(ChangeEmailRequest request, CancellationToken cancellationToken = default) =>
         PutAsync("api/account/email", request, cancellationToken);

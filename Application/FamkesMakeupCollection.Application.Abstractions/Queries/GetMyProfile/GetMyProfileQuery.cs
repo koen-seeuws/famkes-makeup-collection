@@ -16,4 +16,7 @@ public record GetMyProfileQueryReply
 
     /// <summary>Whether they can choose another email address: not without emails, as they have to confirm it.</summary>
     public required bool CanChangeEmail { get; init; }
+
+    /// <summary>Whether every word in the name of an item starts with a capital letter when they fill it in.</summary>
+    public required bool CapitaliseNames { get; init; }
 }

@@ -1,0 +1,68 @@
+@using System.Linq.Expressions
+@inject CurrentUser CurrentUser
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* The name of an item. For somebody who wants that, its words get a capital letter: right away while typing at the end, but
+   after any other change only when leaving the field, as the cursor would jump to the end. *@
+<MudTextField T="string" Value="_text" ValueChanged="ChangeAsync" For="For" Label="Name" Variant="Variant.Outlined"
+              Required="true" RequiredError="Enter a name." MaxLength="CollectionItemLimits.MaxNameLength"
+              Placeholder="@Placeholder" Immediate="@(Immediate || CurrentUser.CapitaliseNames)"
+              OnBlur="ShowCapitals"
+              autocapitalize="@(CurrentUser.CapitaliseNames ? "words" : null)" />
+
+@code {
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string>>? For { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool Immediate { get; set; }
+
+    /// <summary>What the field shows: the name as it was typed, until it can show the capitals. The form always has them.</summary>
+    private string _text = string.Empty;
+
+    /// <summary>The name that the form has, as far as this field knows.</summary>
+    private string _name = string.Empty;
+
+    private IJSInProcessObjectReference? _module;
+
+    protected override void OnParametersSet()
+    {
+        // The form has another name, e.g. one that was looked up. Only its capitals may be different.
+        if (Value != _name)
+            _text = _name = Value;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && CurrentUser.CapitaliseNames)
+            _module = await JS.InvokeAsync<IJSInProcessObjectReference>("import", "./" + Assets["Components/Shared/NameField.razor.js"]);
+    }
+
+    private async Task ChangeAsync(string? changed)
+    {
+        var text = changed ?? string.Empty;
+        var name = CurrentUser.WriteItemName(text);
+
+        // MudBlazor ignores the text it was given last, so a capital that was made small again waits until leaving the field.
+        var showCapitals = name != _text && _module?.Invoke<bool>("canReplaceText") == true;
+        _text = showCapitals ? name : text;
+        _name = name;
+        await ValueChanged.InvokeAsync(name);
+    }
+
+    private void ShowCapitals() => _text = Value;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone, and the module with it.
+        }
+    }
+}

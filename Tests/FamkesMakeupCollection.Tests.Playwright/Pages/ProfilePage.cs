@@ -1,6 +1,6 @@
 namespace FamkesMakeupCollection.Tests.Playwright.Pages;
 
-/// <summary>The page where a user changes their own name, email address and password.</summary>
+/// <summary>The page where a user changes their own name, email address, password and preferences.</summary>
 public sealed class ProfilePage(IPage page)
 {
     public FormElement Name => new(page.Locator("#name"));
@@ -8,6 +8,9 @@ public sealed class ProfilePage(IPage page)
     public FormElement Email => new(page.Locator("#email"));
 
     public FormElement Password => new(page.Locator("#password"));
+
+    /// <summary>Whether every word in the name of an item gets a capital letter.</summary>
+    public ILocator CapitaliseNames => new FormElement(page.Locator("#preferences")).Field("Capitalise names");
 
     /// <summary>That a new email address still has to be confirmed.</summary>
     public ILocator Unconfirmed => Email.Root.GetByRole(AriaRole.Status);

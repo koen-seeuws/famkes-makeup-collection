@@ -18,4 +18,7 @@ public sealed class AppUser : IdentityUser
     /// was changed with it.
     /// </summary>
     public DateTime? PasswordResetSentAt { get; set; }
+
+    /// <summary>Whether every word in the name of an item starts with a capital letter when they fill it in.</summary>
+    public bool CapitaliseNames { get; set; }
 }

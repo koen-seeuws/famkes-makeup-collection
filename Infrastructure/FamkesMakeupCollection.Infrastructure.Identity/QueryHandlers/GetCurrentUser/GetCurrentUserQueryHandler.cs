@@ -28,7 +28,8 @@ public sealed class GetCurrentUserQueryHandler : IQueryHandler<GetCurrentUserQue
                 FirstName = u.FirstName,
                 LastName = u.LastName,
                 Email = u.Email!,
-                IsAdmin = isAdmin
+                IsAdmin = isAdmin,
+                CapitaliseNames = u.CapitaliseNames
             })
             .SingleOrDefaultAsync(ct)
             ?? throw new UnauthorizedAccessException("Your account no longer exists.");
