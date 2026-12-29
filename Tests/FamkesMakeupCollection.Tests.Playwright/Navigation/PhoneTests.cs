@@ -94,6 +94,26 @@ public sealed class PhoneTests(TestEnvironment environment) : PlaywrightTest(env
         (await Page.EvaluateAsync<int>("document.documentElement.scrollWidth")).Should().BeLessThanOrEqualTo(390);
     }
 
+    /// <summary>
+    /// An iPhone tells that it takes over the touch, but not to the tooltip that the finger is no longer on it. The finger can
+    /// be next to the button already by then, here on the title. Other browsers do tell, so the events of an iPhone are imitated.
+    /// </summary>
+    [Fact]
+    public async Task Tooltip_Closes_WhenAFingerOnItStartsToScroll()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { Notes = "A gift from Sofie." });
+        await App.OpenAsync("/products");
+        var icon = App.Item("Velvet Lipstick").NotesIcon;
+        var tooltip = Page.GetByText("A gift from Sofie.");
+        await icon.Locator("xpath=..").DispatchEventAsync("pointerenter", new { pointerType = "touch" });
+        await Expect(tooltip).ToBeVisibleAsync();
+
+        await App.ItemTitles.DispatchEventAsync("pointercancel", new { pointerType = "touch", bubbles = true });
+
+        await Expect(tooltip).ToBeHiddenAsync();
+    }
+
     /// <summary>The menu closes by itself once the app knows how narrow the screen is.</summary>
     private async Task OpenWithHiddenMenuAsync()
     {
