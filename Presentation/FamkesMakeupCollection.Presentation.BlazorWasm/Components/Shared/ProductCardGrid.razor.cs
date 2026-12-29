@@ -12,7 +12,6 @@ public partial class ProductCardGrid
     [Parameter] public string? Class { get; set; }
 
     [Parameter] public EventCallback<GetMyProductsResponse> OnOpen { get; set; }
-    [Parameter] public EventCallback<GetMyProductsResponse> OnDelete { get; set; }
     [Parameter] public EventCallback<GetMyProductsResponse> OnAcquire { get; set; }
 
     /// <summary>"Brand · Shade", leaving out the shade when there is none.</summary>

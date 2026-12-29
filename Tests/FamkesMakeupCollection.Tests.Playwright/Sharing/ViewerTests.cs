@@ -31,7 +31,7 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
     [Theory]
     [InlineData("/products", "Velvet Lipstick", "Category", "Lips")]
     [InlineData("/tools", "Fan Brush", "Condition", "Good")]
-    public async Task Viewer_OpeningAnItem_SeesNoPriceAndNotesAndCanNotEdit(string path, string item, string label, string value)
+    public async Task Viewer_OpeningAnItem_SeesNoPriceAndNotesAndCanNotEditOrDelete(string path, string item, string label, string value)
     {
         await OpenAsViewerAsync(path);
 
@@ -44,17 +44,17 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
         await Expect(details.Detail("Saved")).ToHaveCountAsync(0);
         await Expect(details.Root).Not.ToContainTextAsync("From the flea market.");
         await Expect(details.Button("Edit")).ToHaveCountAsync(0);
+        await Expect(details.Button("Delete")).ToHaveCountAsync(0);
     }
 
     [Theory]
     [InlineData("/products", "Velvet Lipstick", "Add product")]
     [InlineData("/tools", "Fan Brush", "Add tool")]
-    public async Task Viewer_CanNotAddOrDelete(string path, string item, string addButton)
+    public async Task Viewer_CanNotAdd(string path, string item, string addButton)
     {
         await OpenAsViewerAsync(path);
 
         await Expect(App.Item(item).OpenButton).ToBeVisibleAsync();
-        await Expect(App.Item(item).DeleteButton).ToHaveCountAsync(0);
         await Expect(App.Button(addButton)).ToHaveCountAsync(0);
     }
 
@@ -65,9 +65,13 @@ public sealed class ViewerTests(TestEnvironment environment) : SharingTest(envir
 
         await Expect(App.Item("Silk Blush").OpenButton).ToBeVisibleAsync();
         await Expect(App.Item("Silk Blush").GotItButton).ToHaveCountAsync(0);
-        await Expect(App.Item("Silk Blush").DeleteButton).ToHaveCountAsync(0);
         foreach (var button in new[] { "Wish for a product", "Wish for a tool" })
             await Expect(App.Button(button)).ToHaveCountAsync(0);
+
+        var details = await App.OpenDetailsAsync("Silk Blush");
+        await Expect(details.Button("Close")).ToBeVisibleAsync();
+        await Expect(details.Button("Edit")).ToHaveCountAsync(0);
+        await Expect(details.Button("Delete")).ToHaveCountAsync(0);
     }
 
     [Fact]

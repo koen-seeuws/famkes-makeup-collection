@@ -46,12 +46,6 @@
                                aria-label="Got it" OnClick="OnAcquire" />
             </MudTooltip>
         }
-        @if (Collection.CanEdit)
-        {
-            <MudTooltip Text="Delete">
-                <MudIconButton Icon="@Icons.Material.Outlined.Delete" aria-label="Delete" Class="item-card-delete" OnClick="OnDelete" />
-            </MudTooltip>
-        }
     </MudCardActions>
 </MudCard>
 
@@ -78,10 +72,9 @@
     /// <summary>Details below the title: a few tags.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Shows the item read-only; it can be edited from there.</summary>
+    /// <summary>Shows the item read-only; it can be edited and deleted from there.</summary>
     [Parameter] public EventCallback OnOpen { get; set; }
 
-    /// <summary>Only offered to somebody who may change the open collection, like <see cref="OnAcquire"/>.</summary>
-    [Parameter] public EventCallback OnDelete { get; set; }
+    /// <summary>Only offered to somebody who may change the open collection.</summary>
     [Parameter] public EventCallback OnAcquire { get; set; }
 }

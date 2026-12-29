@@ -99,6 +99,17 @@ public sealed class ProductCardTests(TestEnvironment environment) : PlaywrightTe
     }
 
     [Fact]
+    public async Task Card_OnlyOffersToOpenTheProduct()
+    {
+        var user = await SignInAsync();
+        await user.AddAsync(Items.Product("Velvet Lipstick") with { PurchasePrice = 24.95m, Notes = "From the flea market." });
+        await App.OpenAsync("/products");
+
+        await Expect(App.Item("Velvet Lipstick").OpenButton).ToBeVisibleAsync();
+        await Expect(App.Item("Velvet Lipstick").Buttons).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task Card_ShowsThePricePaid()
     {
         var user = await SignInAsync();

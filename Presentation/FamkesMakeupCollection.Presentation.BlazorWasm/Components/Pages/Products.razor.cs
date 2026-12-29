@@ -104,13 +104,10 @@ public partial class Products : IDisposable
         ItemPicturesModel.ForNew(CollectionItemType.Product));
 
     private Task OpenProductAsync(GetMyProductsResponse product) => ShowProductDialogAsync(product.Name, ProductFormModel.From(product),
-        ItemPicturesModel.From(product));
+        ItemPicturesModel.From(product), () => DeleteProductAsync(product));
 
-    private async Task DeleteProductAsync(GetMyProductsResponse product)
-    {
-        if (await ConfirmDialog.AskAsync(DialogService, "Delete", $"Are you sure you want to delete '{product.Name}'?", "Delete"))
-            await ExecuteAsync(() => ProductsApi.DeleteProductAsync(product.Key), $"'{product.Name}' deleted.");
-    }
+    private Task<bool> DeleteProductAsync(GetMyProductsResponse product) =>
+        ExecuteAsync(() => ProductsApi.DeleteProductAsync(product.Key), $"'{product.Name}' deleted.");
 
     private async Task AcquireProductAsync(GetMyProductsResponse product)
     {
@@ -123,15 +120,18 @@ public partial class Products : IDisposable
             PurchasePrice = model.PurchasePrice,
             PurchaseOrigin = model.PurchaseOrigin
         }), $"'{product.Name}' is now part of the collection!");
+        await LoadAsync();
     }
 
     /// <summary>Shows the product form; an existing product opens read-only, with its pictures.</summary>
-    private Task ShowProductDialogAsync(string title, ProductFormModel model, ItemPicturesModel pictures)
+    private Task ShowProductDialogAsync(string title, ProductFormModel model, ItemPicturesModel pictures,
+        Func<Task<bool>>? onDelete = null)
     {
         var parameters = new DialogParameters<ProductDialog>
         {
             { d => d.Model, model },
             { d => d.ReadOnly, !pictures.IsNew },
+            { d => d.OnDelete, onDelete },
             { d => d.Pictures, pictures },
             { d => d.OnSaved, EventCallback.Factory.Create(this, LoadAsync) },
             { d => d.Brands, _brands },
@@ -142,16 +142,19 @@ public partial class Products : IDisposable
         return DialogService.ShowAsync<ProductDialog>(title, parameters, FormDialogBase.OptionsFor(pictures));
     }
 
-    private async Task ExecuteAsync(Func<Task> call, string successMessage)
+    /// <returns>Whether it worked, or the product no longer exists. Otherwise it can be tried again.</returns>
+    private async Task<bool> ExecuteAsync(Func<Task> call, string successMessage)
     {
         try
         {
             await call();
             Snackbar.Add(successMessage, Severity.Success);
+            return true;
         }
         catch (KeyNotFoundException)
         {
             Snackbar.Add("That product no longer exists.", Severity.Warning);
+            return true;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -163,7 +166,7 @@ public partial class Products : IDisposable
             Snackbar.Add($"Something went wrong: {ex.Message}", Severity.Error);
         }
 
-        await LoadAsync();
+        return false;
     }
 
     // ---- Filters in the address, so other pages can link to part of the products ----

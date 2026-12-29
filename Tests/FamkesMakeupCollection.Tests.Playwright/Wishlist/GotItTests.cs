@@ -66,13 +66,15 @@ public sealed class GotItTests(TestEnvironment environment) : PlaywrightTest(env
         });
     }
 
-    [Fact]
-    public async Task GotIt_OnTheProductsPage_ShowsThePriceInsteadOfTheWishlistBadge()
+    [Theory]
+    [InlineData("/products", CollectionItemType.Product)]
+    [InlineData("/tools", CollectionItemType.Tool)]
+    public async Task GotIt_InTheCollection_ShowsThePriceInsteadOfTheWishlistBadge(string path, CollectionItemType kind)
     {
         var user = await SignInAsync();
-        await user.WishForAsync(CollectionItemType.Product, "Velvet Lipstick");
+        await user.WishForAsync(kind, "Velvet Lipstick");
 
-        var dialog = await OpenGotItAsync("/products", "Velvet Lipstick");
+        var dialog = await OpenGotItAsync(path, "Velvet Lipstick");
         await Expect(App.Item("Velvet Lipstick").WishlistBadge).ToBeVisibleAsync();
         await dialog.FillAsync("Price paid", "19.99");
         await dialog.AddToCollectionAsync();

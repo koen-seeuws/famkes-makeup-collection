@@ -403,6 +403,8 @@ body:has(.mud-layout) .app-loading {
 
 .mud-dialog .mud-dialog-actions {
     padding: 12px 20px 16px;
+    flex-wrap: wrap;
+    row-gap: 8px;
 }
 
 .mud-popover {
@@ -1091,13 +1093,14 @@ a.use-soon-name:focus-visible,
     min-height: 40px;
 }
 
-.item-card-delete.mud-icon-button {
-    color: var(--app-muted);
+/* Without a price, notes or a button there is nothing to keep a row free for. */
+.item-card-actions:has(> .flex-grow-1:only-child) {
+    min-height: 10px;
 }
 
-.item-card-delete.mud-icon-button:hover,
-.item-card-delete.mud-icon-button:focus-visible {
-    color: var(--app-error);
+/* Without a button behind them, the notes stay as far from the edge as the price does. */
+.item-card-actions > :last-child > .item-card-notes {
+    margin-inline-end: 10px !important;
 }
 
 .item-card-price {

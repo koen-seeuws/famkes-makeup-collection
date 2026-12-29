@@ -19,11 +19,15 @@
     /// <summary>What the button does, e.g. "Delete".</summary>
     [Parameter, EditorRequired] public string YesText { get; set; } = string.Empty;
 
+    /// <summary>Asks it. The second click of a double click on e.g. Delete lands next to the question, so that doesn't close it.</summary>
     /// <returns>Whether the user wants it to happen.</returns>
     public static async Task<bool> AskAsync(IDialogService dialogs, string title, string text, string yesText)
     {
         var parameters = new DialogParameters<ConfirmDialog> { { d => d.Text, text }, { d => d.YesText, yesText } };
-        var dialog = await dialogs.ShowAsync<ConfirmDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, CloseOnEscapeKey = true });
+        var dialog = await dialogs.ShowAsync<ConfirmDialog>(title, parameters, new DialogOptions
+        {
+            MaxWidth = MaxWidth.ExtraSmall, BackdropClick = false, CloseOnEscapeKey = true
+        });
 
         return await dialog.Result is { Canceled: false };
     }
