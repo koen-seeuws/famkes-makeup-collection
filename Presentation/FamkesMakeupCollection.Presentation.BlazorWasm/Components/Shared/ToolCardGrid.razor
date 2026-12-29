@@ -3,7 +3,7 @@
     @foreach (var tool in Tools)
     {
         var pictures = ItemPicturesModel.From(tool);
-        <ItemCard @key="tool.Key" Title="@tool.Name" Subtitle="@Subtitle(tool)" ThumbnailUrl="@pictures.ThumbnailUrl"
+        <ItemCard @key="tool.Key" ItemKey="tool.Key" Title="@tool.Name" Subtitle="@Subtitle(tool)" ThumbnailUrl="@pictures.ThumbnailUrl"
                   OwnPicture="pictures.ShownKey is not null"
                   Icon="@tool.Type.ToIcon()" Status="tool.Status" ShowStatus="ShowStatus" Notes="@tool.Notes"
                   PurchasePrice="tool.PurchasePrice" PurchaseDate="tool.PurchaseDate"

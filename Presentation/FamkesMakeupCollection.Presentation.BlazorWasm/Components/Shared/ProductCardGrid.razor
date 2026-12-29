@@ -4,7 +4,7 @@
     @foreach (var product in Products)
     {
         var pictures = ItemPicturesModel.From(product);
-        <ItemCard @key="product.Key" Title="@product.Name" Subtitle="@Subtitle(product)" ThumbnailUrl="@pictures.ThumbnailUrl"
+        <ItemCard @key="product.Key" ItemKey="product.Key" Title="@product.Name" Subtitle="@Subtitle(product)" ThumbnailUrl="@pictures.ThumbnailUrl"
                   OwnPicture="pictures.ShownKey is not null"
                   Icon="@product.Category.ToIcon()" Status="product.Status" ShowStatus="ShowStatus" Notes="@product.Notes"
                   PurchasePrice="product.PurchasePrice" PurchaseDate="product.PurchaseDate"

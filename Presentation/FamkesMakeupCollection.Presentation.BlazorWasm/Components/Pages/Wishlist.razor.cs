@@ -43,7 +43,7 @@ public partial class Wishlist : IDisposable
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    protected override async Task LoadAsync()
     {
         if (!CurrentUser.IsSignedIn)
         {
@@ -157,7 +157,7 @@ public partial class Wishlist : IDisposable
             { "ReadOnly", !pictures.IsNew },
             { "OnDelete", onDelete },
             { "Pictures", pictures },
-            { "OnSaved", EventCallback.Factory.Create(this, LoadAsync) },
+            { "OnSaved", EventCallback.Factory.Create(this, () => ReloadAfterSavingAsync(pictures.ItemKey)) },
             { "Brands", BrandsInUse() }
         };
         if (typeof(TDialog) == typeof(ProductDialog))

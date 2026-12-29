@@ -32,5 +32,29 @@ public sealed class ItemCardElement(ILocator root)
     /// <summary>Moves an item from the wishlist to the collection.</summary>
     public ILocator GotItButton => Button("Got it");
 
+    /// <summary>Checks that the whole card is in view, halfway between the top and the bottom of the screen.</summary>
+    public async Task ExpectInTheMiddleAsync()
+    {
+        await root.WaitForFunctionAsync(
+            """
+            card => {
+                const { top, bottom } = card.getBoundingClientRect();
+                return Math.abs((top + bottom) / 2 - window.innerHeight / 2) < 5;
+            }
+            """);
+        await Expect(root).ToBeInViewportAsync(new() { Ratio = 1 });
+    }
+
+    /// <summary>Checks that the card starts below a bar at the top of the screen, close to it.</summary>
+    public async Task ExpectRightBelowAsync(ILocator bar) =>
+        await root.WaitForFunctionAsync(
+            """
+            (card, bar) => {
+                const space = card.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+                return space >= 0 && space < 30;
+            }
+            """,
+            await bar.ElementHandleAsync());
+
     private ILocator Button(string name) => root.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = name, Exact = true });
 }
