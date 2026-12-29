@@ -152,6 +152,8 @@ public partial class Wishlist : IDisposable
         var parameters = new DialogParameters
         {
             { "Model", model },
+            { "OnDuplicate", EventCallback.Factory.Create<ItemPicturesModel>(this, copies =>
+                ShowFormDialogAsync<TDialog>($"Duplicate {pictures.ItemType.ToString().ToLowerInvariant()}", model, copies)) },
             { "ReadOnly", !pictures.IsNew },
             { "OnDelete", onDelete },
             { "Pictures", pictures },

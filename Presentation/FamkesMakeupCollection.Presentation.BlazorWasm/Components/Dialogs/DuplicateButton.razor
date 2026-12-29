@@ -1,0 +1,97 @@
+@inject PicturesApiService PicturesApi
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject ILogger<DuplicateButton> Logger
+@implements IDisposable
+
+@* The button below the details of an item that closes them, and has the page open a form with the same details, to add as a
+   new item. That gets its own copies of the owner's pictures, which are downloaded first. Meanwhile the button keeps its
+   size, so the others stay where they are. It isn't Disabled then, as the focus would leave the dialog, and Escape no longer close it. *@
+<MudButton Color="Color.Primary" StartIcon="@(_copying is null ? Icons.Material.Filled.ContentCopy : null)"
+           aria-disabled="@(_copying is null ? null : "true")" OnClick="DuplicateAsync">
+    @if (_copying is not null)
+    {
+        <MudProgressCircular Indeterminate="true" Class="mud-button-icon-start" Style="width: 20px; height: 20px" aria-hidden="true" />
+    }
+    Duplicate
+</MudButton>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>The pictures of the item to duplicate, which is a saved one.</summary>
+    [Parameter, EditorRequired] public ItemPicturesModel Pictures { get; set; } = default!;
+
+    /// <summary>Raised with the pictures for the new item, once the details are closed.</summary>
+    [Parameter, EditorRequired] public EventCallback<ItemPicturesModel> OnDuplicate { get; set; }
+
+    /// <summary>Stops copying the pictures. Empty when that is not going on.</summary>
+    private CancellationTokenSource? _copying;
+
+    protected override void OnInitialized() => DialogService.DialogInstanceAddedAsync += StopAsync;
+
+    private async Task DuplicateAsync()
+    {
+        if (_copying is not null)
+            return;
+
+        using var copying = _copying = new CancellationTokenSource();
+        var copies = ItemPicturesModel.ForNew(Pictures.ItemType);
+        var missing = 0;
+        foreach (var key in Pictures.Keys)
+        {
+            var content = await DownloadAsync(key, copying.Token);
+            if (copying.IsCancellationRequested)
+                break;
+
+            if (content is null)
+            {
+                missing++;
+                continue;
+            }
+
+            // Shown from where the original is: a picture never changes, so the browser keeps the one it has.
+            var copy = copies.Add(new NewPicture($"{key}", content, Pictures.UrlOf(key)));
+            if (key == Pictures.ThumbnailKey)
+                copies.ThumbnailKey = copy;
+        }
+
+        _copying = null;
+        if (copying.IsCancellationRequested)
+            return;
+
+        MudDialog.Close();
+        await OnDuplicate.InvokeAsync(copies);
+        if (missing > 0)
+            Snackbar.Add($"{(missing == 1 ? "1 picture" : $"{missing} pictures")} could not be copied. Everything else is filled in.", Severity.Warning);
+    }
+
+    /// <returns>The image. Empty when it can't be downloaded.</returns>
+    private async Task<byte[]?> DownloadAsync(Guid pictureKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await PicturesApi.GetPictureAsync(Pictures.ItemType, Pictures.ItemKey!.Value, pictureKey, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            if (!cancellationToken.IsCancellationRequested)
+                Logger.LogError(ex, "Could not download a picture to copy it.");
+            return null;
+        }
+    }
+
+    /// <summary>Gives up when another dialog opens on top of the details, which would be left behind without them.</summary>
+    private Task StopAsync(IDialogReference opened)
+    {
+        _copying?.Cancel();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The details were closed, or made way for their form.</summary>
+    public void Dispose()
+    {
+        DialogService.DialogInstanceAddedAsync -= StopAsync;
+        _copying?.Cancel();
+    }
+}

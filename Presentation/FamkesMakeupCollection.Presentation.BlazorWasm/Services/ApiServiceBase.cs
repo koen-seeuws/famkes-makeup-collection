@@ -82,6 +82,13 @@ public abstract class ApiServiceBase
             ?? throw new ApiException($"The server sent no reply to POST {uri}.", HttpStatusCode.NoContent);
     }
 
+    /// <summary>A GET that is replied to with a file instead of JSON.</summary>
+    protected async Task<byte[]> GetFileAsync(string uri, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+    }
+
     /// <summary>A POST that is replied to with a file instead of JSON.</summary>
     protected async Task<(byte[] Content, string ContentType)> PostForFileAsync<TBody>(string uri, TBody body, CancellationToken cancellationToken = default)
     {

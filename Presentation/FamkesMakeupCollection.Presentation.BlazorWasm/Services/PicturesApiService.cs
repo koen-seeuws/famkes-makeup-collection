@@ -10,6 +10,11 @@ public sealed class PicturesApiService(HttpClient http, NavigationManager naviga
     public static string UrlOf(CollectionItemType itemType, Guid itemKey, Guid pictureKey) =>
         $"api/pictures/{itemType}/{itemKey}/{pictureKey}";
 
+    /// <summary>The image itself, e.g. to add it to another item too.</summary>
+    public Task<byte[]> GetPictureAsync(CollectionItemType itemType, Guid itemKey, Guid pictureKey,
+        CancellationToken cancellationToken = default) =>
+        GetFileAsync(UrlOf(itemType, itemKey, pictureKey), cancellationToken);
+
     /// <summary>
     /// Downloads the JPEG, PNG or WebP picture at a public URL through the server, as other websites rarely let the
     /// browser read their pictures. It is not added to an item yet.
