@@ -68,13 +68,16 @@ public class ApiMappingTests
             Notes = "A gift.", ThumbnailUrl = "https://example.com/lipstick.png", ThumbnailPictureIndex = 1
         };
 
-        await new ProductsController(_dispatcher).AddProduct(request, [File(PictureSamples.Jpeg), File(PictureSamples.Png)], "alice", default);
+        _dispatcher.Reply = new AddProductCommandReply { Key = Key };
+
+        var response = await new ProductsController(_dispatcher).AddProduct(request, [File(PictureSamples.Jpeg), File(PictureSamples.Png)], "alice", default);
 
         var command = Sent<AddProductCommand>();
         IsFilledIn(request);
         command.Should().BeEquivalentTo(request, options => options.ComparingEnumsByName());
         command.CollectionKey.Should().Be("alice");
         command.Pictures.Should().BeEquivalentTo([PictureSamples.Jpeg, PictureSamples.Png], options => options.WithStrictOrdering());
+        response.Key.Should().Be(Key);
     }
 
     [Fact]
@@ -112,13 +115,16 @@ public class ApiMappingTests
             PurchaseOrigin = PurchaseOrigin.Gift, Notes = "Soft.", ThumbnailUrl = "https://example.com/brush.png", ThumbnailPictureIndex = 1
         };
 
-        await new ToolsController(_dispatcher).AddTool(request, [File(PictureSamples.Jpeg), File(PictureSamples.Png)], "alice", default);
+        _dispatcher.Reply = new AddToolCommandReply { Key = Key };
+
+        var response = await new ToolsController(_dispatcher).AddTool(request, [File(PictureSamples.Jpeg), File(PictureSamples.Png)], "alice", default);
 
         var command = Sent<AddToolCommand>();
         IsFilledIn(request);
         command.Should().BeEquivalentTo(request, options => options.ComparingEnumsByName());
         command.CollectionKey.Should().Be("alice");
         command.Pictures.Should().BeEquivalentTo([PictureSamples.Jpeg, PictureSamples.Png], options => options.WithStrictOrdering());
+        response.Key.Should().Be(Key);
     }
 
     [Fact]
@@ -385,7 +391,7 @@ public class ApiMappingTests
     {
         public List<object> Sent { get; } = [];
 
-        /// <summary>What every query is replied with.</summary>
+        /// <summary>What every query, and every command with a reply, is replied with.</summary>
         public object? Reply { get; set; }
 
         public Task SendAsync(ICommand command, CancellationToken cancellationToken = default)
@@ -394,8 +400,11 @@ public class ApiMappingTests
             return Task.CompletedTask;
         }
 
-        public Task<TReply> SendAsync<TReply>(ICommandInterfaces<TReply> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public Task<TReply> SendAsync<TReply>(ICommandInterfaces<TReply> command, CancellationToken cancellationToken = default)
+        {
+            Sent.Add(command);
+            return Task.FromResult((TReply)Reply!);
+        }
 
         public Task<TReply> QueryAsync<TReply>(IQuery<TReply> query, CancellationToken cancellationToken = default)
         {

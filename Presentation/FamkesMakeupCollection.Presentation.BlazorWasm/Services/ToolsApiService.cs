@@ -12,8 +12,8 @@ public sealed class ToolsApiService(HttpClient http, NavigationManager navigatio
         GetAsync<IReadOnlyList<GetMyToolsResponse>>(collection.Link("api/tools"), cancellationToken);
 
     /// <summary>Adds it to the open collection.</summary>
-    public Task AddToolAsync(AddToolRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync(collection.Link("api/tools"), request, pictures, cancellationToken);
+    public Task<AddItemResponse> AddToolAsync(AddToolRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync<AddToolRequest, AddItemResponse>(collection.Link("api/tools"), request, pictures, cancellationToken);
 
     public Task UpdateToolAsync(Guid key, UpdateToolRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>

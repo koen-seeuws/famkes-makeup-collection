@@ -33,12 +33,12 @@ public sealed class ToolsController : ControllerBase
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ItemUpload.MaxRequestBytes)]
-    public async Task<IActionResult> AddTool([FromJsonPart(ItemUpload.ItemPart)] AddToolRequest request,
+    public async Task<AddItemResponse> AddTool([FromJsonPart(ItemUpload.ItemPart)] AddToolRequest request,
         [FromForm(Name = ItemUpload.PicturesPart)] List<IFormFile>? pictures, [FromQuery(Name = "collection")] string? collectionKey,
         CancellationToken cancellationToken)
     {
-        await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
-        return NoContent();
+        var added = await _dispatcher.SendAsync(request.ToCommand(collectionKey, await pictures.ReadAllAsync(cancellationToken)), cancellationToken);
+        return new AddItemResponse { Key = added.Key };
     }
 
     /// <summary>Changes a tool and its pictures.</summary>

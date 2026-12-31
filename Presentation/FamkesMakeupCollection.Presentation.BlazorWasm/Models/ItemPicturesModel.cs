@@ -23,8 +23,8 @@ public sealed class ItemPicturesModel
 
     public CollectionItemType ItemType { get; }
 
-    /// <summary>The item's key. Empty for a new item.</summary>
-    public Guid? ItemKey { get; }
+    /// <summary>The item's key. Empty for a new item, until it is added.</summary>
+    public Guid? ItemKey { get; set; }
 
     public bool IsNew => ItemKey is null;
 

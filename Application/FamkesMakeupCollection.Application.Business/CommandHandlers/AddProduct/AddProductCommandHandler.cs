@@ -10,7 +10,7 @@ using FamkesMakeupCollection.Core.Domain.Abstractions;
 
 namespace FamkesMakeupCollection.Application.Business.CommandHandlers.AddProduct;
 
-public class AddProductCommandHandler : ICommandHandler<AddProductCommand>
+public class AddProductCommandHandler : ICommandHandler<AddProductCommand, AddProductCommandReply>
 {
     private readonly IRepository<Product, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
@@ -28,7 +28,7 @@ public class AddProductCommandHandler : ICommandHandler<AddProductCommand>
         _logger = logger;
     }
 
-    public async Task HandleAsync(AddProductCommand command, CancellationToken cancellationToken)
+    public async Task<AddProductCommandReply> HandleAsync(AddProductCommand command, CancellationToken cancellationToken)
     {
         var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
 
@@ -91,5 +91,7 @@ public class AddProductCommandHandler : ICommandHandler<AddProductCommand>
 
         _logger.LogInformation("Added product {ProductKey} with {PictureCount} pictures to the collection of {Owner}.",
             product.Key, added.Count, product.CollectionKey);
+
+        return new AddProductCommandReply { Key = product.Key };
     }
 }

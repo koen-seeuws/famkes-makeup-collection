@@ -12,8 +12,8 @@ public sealed class ProductsApiService(HttpClient http, NavigationManager naviga
         GetAsync<IReadOnlyList<GetMyProductsResponse>>(collection.Link("api/products"), cancellationToken);
 
     /// <summary>Adds it to the open collection.</summary>
-    public Task AddProductAsync(AddProductRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
-        PostWithPicturesAsync(collection.Link("api/products"), request, pictures, cancellationToken);
+    public Task<AddItemResponse> AddProductAsync(AddProductRequest request, IReadOnlyList<NewPicture> pictures, CancellationToken cancellationToken = default) =>
+        PostWithPicturesAsync<AddProductRequest, AddItemResponse>(collection.Link("api/products"), request, pictures, cancellationToken);
 
     public Task UpdateProductAsync(Guid key, UpdateProductRequest request, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default) =>

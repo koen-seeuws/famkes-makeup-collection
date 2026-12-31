@@ -132,7 +132,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         var before = await CollectionAsync();
 
         _user.UserId = _editor;
-        await Dispatcher.SendAsync(Commands(_items, _alice)[change]);
+        await Dispatcher.SendAnyAsync(Commands(_items, _alice)[change]);
 
         (await CollectionAsync()).Should().NotBeEquivalentTo(before);
         (await Dispatcher.QueryAsync(new GetMyProductsQuery())).Should().BeEmpty("nothing ends up in the editor's own collection");
@@ -146,7 +146,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         var before = await CollectionAsync();
 
         _user.UserId = _viewer;
-        await this.Awaiting(t => t.Dispatcher.SendAsync(Commands(_items, _alice)[change])).Should()
+        await this.Awaiting(t => t.Dispatcher.SendAnyAsync(Commands(_items, _alice)[change])).Should()
             .ThrowAsync<UnauthorizedAccessException>().WithMessage("You can look at this collection, but not change it.");
 
         (await CollectionAsync()).Should().BeEquivalentTo(before);
@@ -159,7 +159,7 @@ public sealed class SharedCollectionTests : IAsyncLifetime
         var before = await CollectionAsync();
 
         _user.UserId = _stranger;
-        await this.Awaiting(t => t.Dispatcher.SendAsync(Commands(_items, _alice)[change])).Should().ThrowAsync<KeyNotFoundException>();
+        await this.Awaiting(t => t.Dispatcher.SendAnyAsync(Commands(_items, _alice)[change])).Should().ThrowAsync<KeyNotFoundException>();
 
         (await CollectionAsync()).Should().BeEquivalentTo(before);
     }

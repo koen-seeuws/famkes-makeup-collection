@@ -2,7 +2,7 @@ using FamkesMakeupCollection.Core.Domain.Abstractions;
 
 namespace FamkesMakeupCollection.Application.Abstractions.Commands.AddProduct;
 
-public record AddProductCommand : ICommand
+public record AddProductCommand : ICommandInterfaces<AddProductCommandReply>
 {
     /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
     public string? CollectionKey { get; init; }
@@ -87,4 +87,10 @@ public record AddProductCommand : ICommand
     /// one at <see cref="ThumbnailUrl"/>.
     /// </summary>
     public int? ThumbnailPictureIndex { get; init; }
+}
+
+/// <summary>The new product.</summary>
+public record AddProductCommandReply
+{
+    public required Guid Key { get; init; }
 }
