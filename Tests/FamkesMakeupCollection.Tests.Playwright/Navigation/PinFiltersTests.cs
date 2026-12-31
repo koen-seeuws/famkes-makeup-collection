@@ -22,7 +22,7 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
     [InlineData(390, 844)]
     [InlineData(844, 390)]
     [InlineData(568, 320)]
-    public async Task PinnedFilters_StayRightBelowTheAppBar(int width, int height)
+    public async Task PinnedFilters_StayBelowTheAppBar_WithSomeSpace(int width, int height)
     {
         await Page.SetViewportSizeAsync(width, height);
         await OpenProductsAsync();
@@ -34,7 +34,13 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         await Expect(App.Toolbar.Root).ToBeInViewportAsync(new() { Ratio = 1 });
         var appBar = await BoxAsync(Page.Locator(".mud-appbar"));
         var toolbar = await BoxAsync(App.Toolbar.Root);
-        toolbar.Y.Should().BeApproximately(appBar.Y + appBar.Height, 1);
+        var space = toolbar.Y - appBar.Y - appBar.Height;
+        space.Should().BeInRange(16, 24);
+
+        // The cards don't show in between.
+        var inBetween = await Page.EvaluateAsync<string>("([x, y]) => document.elementFromPoint(x, y).className",
+            new[] { toolbar.X + 40, toolbar.Y - space / 2 });
+        inBetween.Should().Be("item-toolbar-gap");
 
         // Can only be clicked when the cards pass behind it.
         await App.PinButton.ClickAsync();

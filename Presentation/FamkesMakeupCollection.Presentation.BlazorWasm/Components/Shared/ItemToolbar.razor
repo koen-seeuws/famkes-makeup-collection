@@ -6,6 +6,10 @@
 @* The bar above the cards of products or tools: searching, whether they are owned or wished for, the other filters, and a
    button to add one. On a phone the other filters are behind a button, so the cards aren't pushed off the screen.
    It can be pinned to the screen. On a small screen, all but searching and adding is behind that button then. *@
+@if (_pinned)
+{
+    <div class="item-toolbar-gap"></div>
+}
 <div id="@StartId" class="item-toolbar-start"></div>
 <MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <div class="item-toolbar-main">
