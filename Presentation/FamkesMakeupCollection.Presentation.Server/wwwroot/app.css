@@ -525,7 +525,8 @@ body:has(.mud-layout) .app-loading {
     margin-top: 8px;
 }
 
-.item-toolbar .item-toolbar-toggle {
+.item-toolbar .item-toolbar-toggle,
+.item-toolbar .item-toolbar-add-icon {
     display: none;
 }
 
@@ -591,10 +592,14 @@ body:has(.mud-layout) .app-loading {
     }
 }
 
-/* Phones, also when they are turned: only searching stays in a pinned bar, the rest is behind the button. */
+/* Phones, also when they are turned: searching and adding stay in a pinned bar, the rest is behind the button. */
 @media (max-width: 599px), (max-height: 599px) {
+    .item-toolbar.pinned .item-toolbar-main {
+        column-gap: 8px;
+    }
+
     .item-toolbar.pinned .item-toolbar-search {
-        flex: 1 1 80px !important;
+        flex: 1 1 56px !important;
     }
 
     .item-toolbar.pinned .item-toolbar-toggle {
@@ -603,11 +608,17 @@ body:has(.mud-layout) .app-loading {
         padding-inline: 10px;
     }
 
-    .item-toolbar.pinned :is(.item-toolbar-status, .item-toolbar-add) {
+    .item-toolbar.pinned .item-toolbar-add-icon {
+        display: inline-flex;
+        flex: none;
+    }
+
+    .item-toolbar.pinned .item-toolbar-status {
         order: 1;
     }
 
-    .item-toolbar.pinned:not(.open) :is(.item-toolbar-status, .item-toolbar-add, .item-toolbar-filters) {
+    .item-toolbar.pinned .item-toolbar-add,
+    .item-toolbar.pinned:not(.open) :is(.item-toolbar-status, .item-toolbar-filters) {
         display: none;
     }
 
@@ -627,6 +638,13 @@ body:has(.mud-layout) .app-loading {
 
     .item-toolbar.pinned ~ * * {
         scroll-margin-top: calc(var(--app-bar-height) + 96px);
+    }
+}
+
+/* The smallest phones: leaves more of a pinned bar for what is typed. */
+@media (max-width: 359px) {
+    .item-toolbar.pinned :is(.item-toolbar-search .mud-input-adornment-start, .item-toolbar-toggle .mud-button-icon-start) {
+        display: none;
     }
 }
 
