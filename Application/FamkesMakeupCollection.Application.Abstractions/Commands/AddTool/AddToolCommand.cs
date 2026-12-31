@@ -2,7 +2,7 @@ using FamkesMakeupCollection.Core.Domain.Abstractions;
 
 namespace FamkesMakeupCollection.Application.Abstractions.Commands.AddTool;
 
-public record AddToolCommand : ICommand
+public record AddToolCommand : ICommandInterfaces<AddToolCommandReply>
 {
     /// <summary>The collection to add it to: one that is shared with the user as an editor. Empty for their own.</summary>
     public string? CollectionKey { get; init; }
@@ -55,4 +55,10 @@ public record AddToolCommand : ICommand
     /// one at <see cref="ThumbnailUrl"/>.
     /// </summary>
     public int? ThumbnailPictureIndex { get; init; }
+}
+
+/// <summary>The new tool.</summary>
+public record AddToolCommandReply
+{
+    public required Guid Key { get; init; }
 }

@@ -5,8 +5,8 @@ using FamkesMakeupCollection.Tests.Playwright.Wishlist;
 
 namespace FamkesMakeupCollection.Tests.Playwright.Navigation;
 
-/// <summary>After an item is edited, the page shows it in the middle of the screen, wherever its card is now.</summary>
-public sealed class ShowEditedItemTests(TestEnvironment environment) : PlaywrightTest(environment)
+/// <summary>After an item is added or edited, the page shows it in the middle of the screen, wherever its card is.</summary>
+public sealed class ShowSavedItemTests(TestEnvironment environment) : PlaywrightTest(environment)
 {
     /// <summary>"Item 01" to "Item 40": more than fit on the screen, so also the ones halfway can be in the middle of it.</summary>
     private static readonly IReadOnlyList<string> Names = Enumerable.Range(1, 40).Select(number => $"Item {number:00}").ToList();
@@ -133,19 +133,74 @@ public sealed class ShowEditedItemTests(TestEnvironment environment) : Playwrigh
         (await ScrollPositionAsync()).Should().Be(before).And.BePositive();
     }
 
-    [Fact]
-    public async Task Add_DoesNotScroll()
+    [Theory]
+    [InlineData("/products", "Add product", "Add product", CollectionItemType.Product)]
+    [InlineData("/tools", "Add tool", "Add tool", CollectionItemType.Tool)]
+    [InlineData("/wishlist", "Wish for a product", "Add product to wishlist", CollectionItemType.Product)]
+    [InlineData("/wishlist", "Wish for a tool", "Add tool to wishlist", CollectionItemType.Tool)]
+    public async Task Add_ShowsTheItemInTheMiddle(string path, string button, string title, CollectionItemType kind)
     {
+        await SignInWithItemsAsync(kind);
+        await App.OpenAsync(path);
+
+        await App.Button(button).ClickAsync();
+        await FillInAsync(App.Dialog(title), kind, "Item 25 bis");
+        await App.Dialog(title).SaveAsync();
+
+        await App.Item("Item 25 bis").ExpectInTheMiddleAsync();
+    }
+
+    [Fact]
+    public async Task Add_OnAPhone_ShowsTheItemInTheMiddle()
+    {
+        await Page.SetViewportSizeAsync(390, 844);
         await SignInWithItemsAsync(CollectionItemType.Product);
 
         var form = await App.OpenAddFormAsync("/products", "Add product");
-        await form.FillAsync("Name", "Item 25 bis");
-        await form.FillAsync("Brand", "Bloomly");
-        await form.ChooseAsync("Category", "Lips");
+        await FillInAsync(form, CollectionItemType.Product, "Item 25 bis");
         await form.SaveAsync();
 
-        await Expect(App.Item("Item 25 bis").Root).ToBeVisibleAsync();
+        await App.Item("Item 25 bis").ExpectInTheMiddleAsync();
+    }
+
+    [Fact]
+    public async Task Duplicate_ShowsTheCopyInTheMiddle()
+    {
+        await SignInWithItemsAsync(CollectionItemType.Product);
+        await App.OpenAsync("/products");
+
+        var form = await App.OpenDuplicateFormAsync("Item 01", "product");
+        await form.FillAsync("Name", "Item 25 bis");
+        await form.SaveAsync();
+
+        await App.Item("Item 25 bis").ExpectInTheMiddleAsync();
+    }
+
+    [Fact]
+    public async Task Add_AnItemThatDoesNotMatchTheSearch_DoesNotScroll()
+    {
+        await SignInWithItemsAsync(CollectionItemType.Product);
+        await App.OpenAsync("/products");
+        await App.SearchField.FillAsync("Item");
+
+        await App.Button("Add product").ClickAsync();
+        await FillInAsync(App.Dialog("Add product"), CollectionItemType.Product, "Velvet Lipstick");
+        await App.Dialog("Add product").SaveAsync();
+
+        await App.ExpectMessageAsync("'Velvet Lipstick' added.");
+        await App.ExpectProductsAsync([.. Names]);
         (await ScrollPositionAsync()).Should().Be(0);
+    }
+
+    /// <summary>Fills in what a new item can't do without.</summary>
+    private static async Task FillInAsync(DialogElement form, CollectionItemType kind, string name)
+    {
+        await form.FillAsync("Name", name);
+        if (kind != CollectionItemType.Product)
+            return;
+
+        await form.FillAsync("Brand", "Bloomly");
+        await form.ChooseAsync("Category", "Lips");
     }
 
     /// <summary>Signs in as somebody who wishes for all <see cref="Names"/>, so they are on the wishlist as well.</summary>

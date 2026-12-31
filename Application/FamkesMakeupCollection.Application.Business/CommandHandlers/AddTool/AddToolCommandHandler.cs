@@ -10,7 +10,7 @@ using FamkesMakeupCollection.Core.Domain.Abstractions;
 
 namespace FamkesMakeupCollection.Application.Business.CommandHandlers.AddTool;
 
-public class AddToolCommandHandler : ICommandHandler<AddToolCommand>
+public class AddToolCommandHandler : ICommandHandler<AddToolCommand, AddToolCommandReply>
 {
     private readonly IRepository<Tool, Guid> _repository;
     private readonly IPictureStorageService _pictureStorage;
@@ -28,7 +28,7 @@ public class AddToolCommandHandler : ICommandHandler<AddToolCommand>
         _logger = logger;
     }
 
-    public async Task HandleAsync(AddToolCommand command, CancellationToken cancellationToken)
+    public async Task<AddToolCommandReply> HandleAsync(AddToolCommand command, CancellationToken cancellationToken)
     {
         var collectionKey = await _editableCollections.GetKeyAsync(command.CollectionKey, cancellationToken);
 
@@ -81,5 +81,7 @@ public class AddToolCommandHandler : ICommandHandler<AddToolCommand>
 
         _logger.LogInformation("Added tool {ToolKey} with {PictureCount} pictures to the collection of {Owner}.",
             tool.Key, added.Count, tool.CollectionKey);
+
+        return new AddToolCommandReply { Key = tool.Key };
     }
 }

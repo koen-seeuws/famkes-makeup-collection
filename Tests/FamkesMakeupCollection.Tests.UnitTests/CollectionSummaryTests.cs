@@ -203,7 +203,7 @@ public sealed class CollectionSummaryTests : IDisposable
     private static AddProductCommand Product(string name, string brand = "Rose Atelier") =>
         new() { Name = name, Brand = brand, Category = ProductCategory.Lips };
 
-    private Task AddAsync(ICommand command) => Dispatcher.SendAsync(command);
+    private Task AddAsync(ICommand command) => Dispatcher.SendAnyAsync(command);
 
     private Task<GetMyCollectionSummaryQueryReply> SummaryAsync() => Dispatcher.QueryAsync(new GetMyCollectionSummaryQuery());
 

@@ -33,9 +33,14 @@ public sealed class FormSavingService
         () => _toolsApi.AddToolAsync(tool.ToAddRequest() with { ThumbnailPictureIndex = pictures.AddedThumbnailIndex }, pictures.Added),
         key => _toolsApi.UpdateToolAsync(key, tool.ToUpdateRequest() with { Pictures = pictures.ToRequest() }, pictures.Added));
 
-    /// <summary>Saves an item together with its new pictures and what was changed about the others: all of it, or nothing.</summary>
-    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task> add, Func<Guid, Task> update)
+    /// <summary>
+    /// Saves an item together with its new pictures and what was changed about the others: all of it, or nothing. A new
+    /// item gets its key.
+    /// </summary>
+    private async Task<SaveResult> SaveAsync(string name, ItemPicturesModel pictures, Func<Task<AddItemResponse>> add, Func<Guid, Task> update)
     {
+        var done = pictures.IsNew ? "added" : "updated";
+
         // Pictures chosen right before pressing Save.
         await pictures.Adding;
 
@@ -48,7 +53,10 @@ public sealed class FormSavingService
             if (pictures.Added.Sum(p => (long)p.Content.Length) > ItemUpload.MaxPicturesBytes)
                 throw new ArgumentException("The new pictures are too large together. Delete some of them, and add those after saving.");
 
-            await (pictures.ItemKey is { } key ? update(key) : add());
+            if (pictures.ItemKey is { } key)
+                await update(key);
+            else
+                pictures.ItemKey = (await add()).Key;
         }
         catch (KeyNotFoundException)
         {
@@ -65,7 +73,7 @@ public sealed class FormSavingService
             return SaveResult.Failed;
         }
 
-        _snackbar.Add($"'{name}' {(pictures.IsNew ? "added" : "updated")}.", Severity.Success);
+        _snackbar.Add($"'{name}' {done}.", Severity.Success);
         return SaveResult.Saved;
     }
 

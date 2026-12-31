@@ -370,7 +370,7 @@ public sealed class PictureUseCaseTests : IDisposable
     private async Task<Guid> AddItemAsync(CollectionItemType itemType, byte[][]? pictures = null, int? thumbnail = null)
     {
         pictures ??= [];
-        await Dispatcher.SendAsync(itemType switch
+        await Dispatcher.SendAnyAsync(itemType switch
         {
             CollectionItemType.Product => new AddProductCommand
             {

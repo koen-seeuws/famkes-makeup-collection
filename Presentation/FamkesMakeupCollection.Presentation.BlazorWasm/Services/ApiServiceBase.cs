@@ -109,10 +109,12 @@ public abstract class ApiServiceBase
     }
 
     /// <summary>A POST with an item, and new pictures of it as files.</summary>
-    protected async Task PostWithPicturesAsync<TItem>(string uri, TItem item, IReadOnlyList<NewPicture> pictures,
+    protected async Task<TReply> PostWithPicturesAsync<TItem, TReply>(string uri, TItem item, IReadOnlyList<NewPicture> pictures,
         CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Post, uri) { Content = Form(item, pictures) }, cancellationToken);
+        return await ReadAsync<TReply>(response, cancellationToken)
+            ?? throw new ApiException($"The server sent no reply to POST {uri}.", HttpStatusCode.NoContent);
     }
 
     /// <summary>A PUT with an item, and new pictures of it as files.</summary>

@@ -100,7 +100,7 @@ public sealed class ItemUseCaseTests : IDisposable
         var items = await AddItemsAsync();
         var before = await CollectionAsync();
 
-        await Dispatcher.SendAsync(Commands(items)[change]);
+        await Dispatcher.SendAnyAsync(Commands(items)[change]);
 
         (await CollectionAsync()).Should().NotBeEquivalentTo(before);
     }
@@ -116,7 +116,7 @@ public sealed class ItemUseCaseTests : IDisposable
         _user.UserId = Guid.NewGuid().ToString();
         // They have a collection of their own.
         await AddItemsAsync();
-        await this.Awaiting(t => t.Dispatcher.SendAsync(Commands(items)[change])).Should().ThrowAsync<KeyNotFoundException>();
+        await this.Awaiting(t => t.Dispatcher.SendAnyAsync(Commands(items)[change])).Should().ThrowAsync<KeyNotFoundException>();
 
         _user.UserId = owner;
         (await CollectionAsync()).Should().BeEquivalentTo(before);
@@ -129,7 +129,7 @@ public sealed class ItemUseCaseTests : IDisposable
         await AddItemsAsync();
         var before = await CollectionAsync();
 
-        await this.Awaiting(t => t.Dispatcher.SendAsync(Commands(new Items())[change])).Should().ThrowAsync<KeyNotFoundException>();
+        await this.Awaiting(t => t.Dispatcher.SendAnyAsync(Commands(new Items())[change])).Should().ThrowAsync<KeyNotFoundException>();
 
         (await CollectionAsync()).Should().BeEquivalentTo(before);
     }

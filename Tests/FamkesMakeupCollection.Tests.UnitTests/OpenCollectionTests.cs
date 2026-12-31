@@ -114,7 +114,7 @@ public sealed class OpenCollectionTests : IDisposable
             Requests.Add($"{request.Method} {request.RequestUri!.PathAndQuery}");
             return Task.FromResult(request.Method == HttpMethod.Get
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(Array.Empty<object>()) }
-                : new HttpResponseMessage(HttpStatusCode.NoContent));
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new AddItemResponse { Key = Guid.NewGuid() }) });
         }
     }
 
