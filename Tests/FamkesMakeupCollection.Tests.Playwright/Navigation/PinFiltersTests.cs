@@ -159,12 +159,16 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         await Expect(App.SearchField).ToBeVisibleAsync();
         await Expect(App.Toolbar.Option("Owned")).ToBeHiddenAsync();
         await Expect(App.Toolbar.Button("Add product")).ToBeVisibleAsync();
+        await Expect(App.Toolbar.Button("Filters")).ToHaveTextAsync("");
+        await Expect(App.FilterCount).ToHaveCountAsync(0);
+        (await BoxAsync(App.Toolbar.Button("Filters"))).Width.Should().BeLessThan(48);
         (await BoxAsync(App.Toolbar.Root)).Height.Should().BeLessThan(80);
 
         await App.Toolbar.Button("Filters").ClickAsync();
         await App.Toolbar.Option("Owned").ClickAsync();
         await App.Toolbar.ChooseAsync("Category", "Lips");
 
+        await Expect(App.FilterCount).ToHaveTextAsync("2");
         await App.Toolbar.Button("Filters (2)").ClickAsync();
         await Expect(App.Toolbar.Option("Owned")).ToBeHiddenAsync();
         await Expect(App.Toolbar.Field("Category")).ToBeHiddenAsync();
@@ -216,7 +220,7 @@ public sealed class PinFiltersTests(TestEnvironment environment) : PlaywrightTes
         await App.Toolbar.Button("Filters (1)").ClickAsync();
         await ScrollToAsync(900);
 
-        // All on one row, also with the longest text on the button of the filters.
+        // All on one row, also with a filter on.
         await Expect(App.Toolbar.Button("Add product")).ToBeInViewportAsync(new() { Ratio = 1 });
         (await BoxAsync(App.Toolbar.Root)).Height.Should().BeLessThan(80);
 

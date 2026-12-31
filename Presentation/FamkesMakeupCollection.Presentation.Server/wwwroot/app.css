@@ -526,8 +526,30 @@ body:has(.mud-layout) .app-loading {
 }
 
 .item-toolbar .item-toolbar-toggle,
+.item-toolbar .item-toolbar-filters-icon,
 .item-toolbar .item-toolbar-add-icon {
     display: none;
+}
+
+.item-toolbar-filters-icon {
+    position: relative;
+}
+
+/* How many filters are on, at the corner of the icon, clear of the scallops of the app bar. */
+.item-toolbar-count {
+    position: absolute;
+    top: -2px;
+    right: -8px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+    color: #FFFFFF;
+    background: var(--app-rose);
 }
 
 .item-toolbar-pin {
@@ -602,13 +624,7 @@ body:has(.mud-layout) .app-loading {
         flex: 1 1 56px !important;
     }
 
-    .item-toolbar.pinned .item-toolbar-toggle {
-        display: inline-flex;
-        flex: none;
-        padding-inline: 10px;
-    }
-
-    .item-toolbar.pinned .item-toolbar-add-icon {
+    .item-toolbar.pinned :is(.item-toolbar-filters-icon, .item-toolbar-add-icon) {
         display: inline-flex;
         flex: none;
     }
@@ -638,13 +654,6 @@ body:has(.mud-layout) .app-loading {
 
     .item-toolbar.pinned ~ * * {
         scroll-margin-top: calc(var(--app-bar-height) + 96px);
-    }
-}
-
-/* The smallest phones: leaves more of a pinned bar for what is typed. */
-@media (max-width: 359px) {
-    .item-toolbar.pinned :is(.item-toolbar-search .mud-input-adornment-start, .item-toolbar-toggle .mud-button-icon-start) {
-        display: none;
     }
 }
 
