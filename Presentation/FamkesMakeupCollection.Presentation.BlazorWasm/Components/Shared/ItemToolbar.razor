@@ -5,7 +5,7 @@
 
 @* The bar above the cards of products or tools: searching, whether they are owned or wished for, the other filters, and a
    button to add one. On a phone the other filters are behind a button, so the cards aren't pushed off the screen.
-   It can be pinned to the screen. On a small screen, all but searching is behind that button then. *@
+   It can be pinned to the screen. On a small screen, all but searching and adding is behind that button then. *@
 <div id="@StartId" class="item-toolbar-start"></div>
 <MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <div class="item-toolbar-main">
@@ -14,6 +14,11 @@
                       aria-label="@($"Search the {ItemName}s")" Class="item-toolbar-search" />
         @if (_pinned)
         {
+            @if (Collection.CanEdit)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="item-toolbar-add-icon"
+                               aria-label="@($"Add {ItemName}")" title="@($"Add {ItemName}")" OnClick="OnAdd" Disabled="AddDisabled" />
+            }
             @FiltersButton
         }
         <MudIconButton Icon="@(_pinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
@@ -105,7 +110,7 @@
     /// <summary>The id of what to scroll to, as far as it isn't in view, once the page shows what was changed.</summary>
     private string? _scrollTo;
 
-    /// <summary>Opens what is behind it, so it comes before that: while pinned, the status and the button to add one too.</summary>
+    /// <summary>Opens what is behind it, so it comes before that: while pinned, the status too.</summary>
     private RenderFragment FiltersButton =>
         @<MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
                     Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")"
