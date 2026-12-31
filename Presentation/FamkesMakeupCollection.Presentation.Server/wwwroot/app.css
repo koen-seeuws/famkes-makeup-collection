@@ -795,6 +795,11 @@ a.use-soon-name:focus-visible,
     font-weight: 800;
 }
 
+/* MudBlazor's own background here is as dark as the text. */
+.mud-toggle-item.mud-toggle-item-selected:is(:hover, :focus-visible, :active) {
+    background-color: var(--app-line);
+}
+
 /* ---- Tables ---- */
 
 .mud-main-content .mud-simple-table,
