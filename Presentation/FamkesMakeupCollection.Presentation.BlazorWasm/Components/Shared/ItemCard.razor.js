@@ -9,13 +9,13 @@ export function showInTheMiddle(id) {
     const page = document.documentElement;
     const { top, height } = card.getBoundingClientRect();
     // A card that is too high for that comes right below what covers the top of the page.
-    const above = Math.max((page.clientHeight - height) / 2, heightOfBars() + 12);
+    const above = Math.max((page.clientHeight - height) / 2, bottomOfBars() + 12);
     scrollTo({ top: top - page.getBoundingClientRect().top - above, behavior: "instant" });
 }
 
-/** How high the bars are, together, that stay at the top of the screen while the page scrolls. */
-function heightOfBars() {
+/** How far down the screen the bars reach that stay at the top of it while the page scrolls. */
+function bottomOfBars() {
     return [...document.querySelectorAll(".mud-appbar, .item-toolbar")]
         .filter(bar => ["fixed", "sticky"].includes(getComputedStyle(bar).position))
-        .reduce((height, bar) => height + bar.offsetHeight, 0);
+        .reduce((bottom, bar) => Math.max(bottom, parseFloat(getComputedStyle(bar).top) + bar.offsetHeight), 0);
 }

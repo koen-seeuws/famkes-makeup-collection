@@ -16,6 +16,9 @@ public sealed class AppPage(IPage page)
     /// <summary>Keeps the toolbar on the screen while the page scrolls, or lets it scroll along again.</summary>
     public ILocator PinButton => Toolbar.Button("Keep the filters on the screen");
 
+    /// <summary>How many filters are on, at the corner of the icon that opens them. Only there while one is.</summary>
+    public ILocator FilterCount => Toolbar.Root.Locator(".item-toolbar-count");
+
     /// <summary>What the page says when there is nothing to show, with a button to do something about it.</summary>
     public FormElement EmptyState => new(page.Locator(".empty-state"));
 

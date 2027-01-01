@@ -6,6 +6,10 @@
 @* The bar above the cards of products or tools: searching, whether they are owned or wished for, the other filters, and a
    button to add one. On a phone the other filters are behind a button, so the cards aren't pushed off the screen.
    It can be pinned to the screen. On a small screen, all but searching and adding is behind that button then. *@
+@if (_pinned)
+{
+    <div class="item-toolbar-gap"></div>
+}
 <div id="@StartId" class="item-toolbar-start"></div>
 <MudPaper id="@BarId" Elevation="1" Class="@($"pa-3 mb-4 item-toolbar {(_pinned ? "pinned" : null)} {(_showFilters ? "open" : null)}")">
     <div class="item-toolbar-main">
@@ -19,7 +23,15 @@
                 <MudIconButton Icon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="item-toolbar-add-icon"
                                aria-label="@($"Add {ItemName}")" title="@($"Add {ItemName}")" OnClick="OnAdd" Disabled="AddDisabled" />
             }
-            @FiltersButton
+            <span class="item-toolbar-filters-icon">
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Variant="Variant.Outlined" Color="Color.Primary"
+                               aria-label="@FiltersLabel" title="@FiltersLabel" aria-expanded="@(_showFilters ? "true" : "false")"
+                               aria-controls="@BarId" OnClick="ToggleFilters" />
+                @if (HiddenFilterCount > 0)
+                {
+                    <span class="item-toolbar-count" aria-hidden="true">@HiddenFilterCount</span>
+                }
+            </span>
         }
         <MudIconButton Icon="@(_pinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
                        Color="@(_pinned ? Color.Primary : Color.Default)" Class="item-toolbar-pin" aria-pressed="@(_pinned ? "true" : "false")"
@@ -32,7 +44,11 @@
         </MudToggleGroup>
         @if (!_pinned)
         {
-            @FiltersButton
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
+                       Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")"
+                       aria-controls="@_filtersId" OnClick="ToggleFilters">
+                @FiltersLabel
+            </MudButton>
         }
         @if (Collection.CanEdit)
         {
@@ -110,18 +126,13 @@
     /// <summary>The id of what to scroll to, as far as it isn't in view, once the page shows what was changed.</summary>
     private string? _scrollTo;
 
-    /// <summary>Opens what is behind it, so it comes before that: while pinned, the status too.</summary>
-    private RenderFragment FiltersButton =>
-        @<MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FilterList"
-                    Class="item-toolbar-toggle" aria-expanded="@(_showFilters ? "true" : "false")"
-                    aria-controls="@(_pinned ? BarId : _filtersId)" OnClick="ToggleFilters">
-            Filters@(HiddenFilterCount > 0 ? $" ({HiddenFilterCount})" : null)
-        </MudButton>;
-
     private int FilterCount => FilterValues.Count(value => value is not null);
 
     /// <summary>How many of the filters behind the button are on. While pinned, the status is one of those.</summary>
     private int HiddenFilterCount => FilterCount + (_pinned && Status is not null ? 1 : 0);
+
+    /// <summary>What is on the button of the filters, or what it is called when it is only an icon.</summary>
+    private string FiltersLabel => HiddenFilterCount > 0 ? $"Filters ({HiddenFilterCount})" : "Filters";
 
     private bool IsFiltered => FilterCount > 0 || Status is not null || !string.IsNullOrWhiteSpace(Search);
 

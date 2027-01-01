@@ -59,7 +59,8 @@ body {
 }
 
 /* The background picture as a faint repeating pattern, under a soft gradient. */
-body::before {
+body::before,
+.item-toolbar-gap::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -484,6 +485,9 @@ body:has(.mud-layout) .app-loading {
 /* As high as MudBlazor makes the app bar: lower on phones, and lower still when they are turned. */
 :root {
     --app-bar-height: calc(var(--mud-appbar-height) * 7 / 8);
+    /* The space above the search and filter bar when it is pinned, including the scallops of the app bar. */
+    --pinned-bar-gap: 18px;
+    --pinned-bar-top: calc(var(--app-bar-height) + var(--pinned-bar-gap));
 }
 
 @media (orientation: landscape) {
@@ -526,36 +530,70 @@ body:has(.mud-layout) .app-loading {
 }
 
 .item-toolbar .item-toolbar-toggle,
+.item-toolbar .item-toolbar-filters-icon,
 .item-toolbar .item-toolbar-add-icon {
     display: none;
+}
+
+.item-toolbar-filters-icon {
+    position: relative;
+}
+
+/* How many filters are on, at the corner of the icon. */
+.item-toolbar-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+    color: #FFFFFF;
+    background: var(--app-rose);
 }
 
 .item-toolbar-pin {
     margin: -8px -6px;
 }
 
-/* Below the app bar while the page scrolls, with the scallops of the app bar hanging over its edge. */
+/* Below the app bar while the page scrolls. */
 .item-toolbar.pinned {
     position: sticky;
-    top: var(--app-bar-height);
+    top: var(--pinned-bar-top);
     z-index: 10;
 }
 
-/* Where the page scrolls to when other cards are shown or the filters are opened: right below the app bar. */
+/* Hides the cards that pass behind the space above a pinned bar, and behind its round corners. They can't be tapped there.
+   It shows the background of the page, cut out of a layer as large as the screen: iPhones don't support
+   background-attachment: fixed. */
+.item-toolbar-gap {
+    position: sticky;
+    top: var(--app-bar-height);
+    z-index: 10;
+    height: calc(var(--pinned-bar-gap) + 16px);
+    margin: calc(-1 * var(--pinned-bar-gap)) -16px -16px;
+    clip-path: inset(0);
+}
+
+/* Where the page scrolls to when other cards are shown or the filters are opened: where the bar is when it is pinned. */
 .item-toolbar-start,
 .item-toolbar {
-    scroll-margin: var(--app-bar-height) 0 12px;
+    scroll-margin: var(--pinned-bar-top) 0 12px;
 }
 
 /* What is scrolled into view, e.g. by going through the page with the keyboard, stops below a pinned bar of four rows. */
 .item-toolbar.pinned ~ * * {
-    scroll-margin-top: calc(var(--app-bar-height) + 240px);
+    scroll-margin-top: calc(var(--pinned-bar-top) + 240px);
 }
 
 /* The filters take more rows here. */
 @media (max-width: 720px) {
     .item-toolbar.pinned ~ * * {
-        scroll-margin-top: calc(var(--app-bar-height) + 392px);
+        scroll-margin-top: calc(var(--pinned-bar-top) + 392px);
     }
 }
 
@@ -602,13 +640,7 @@ body:has(.mud-layout) .app-loading {
         flex: 1 1 56px !important;
     }
 
-    .item-toolbar.pinned .item-toolbar-toggle {
-        display: inline-flex;
-        flex: none;
-        padding-inline: 10px;
-    }
-
-    .item-toolbar.pinned .item-toolbar-add-icon {
+    .item-toolbar.pinned :is(.item-toolbar-filters-icon, .item-toolbar-add-icon) {
         display: inline-flex;
         flex: none;
     }
@@ -623,8 +655,8 @@ body:has(.mud-layout) .app-loading {
     }
 
     .item-toolbar.pinned.open {
-        max-height: calc(100vh - var(--app-bar-height) - 16px);
-        max-height: calc(100dvh - var(--app-bar-height) - 16px);
+        max-height: calc(100vh - var(--pinned-bar-top) - 16px);
+        max-height: calc(100dvh - var(--pinned-bar-top) - 16px);
         overflow-y: auto;
     }
 
@@ -637,14 +669,7 @@ body:has(.mud-layout) .app-loading {
     }
 
     .item-toolbar.pinned ~ * * {
-        scroll-margin-top: calc(var(--app-bar-height) + 96px);
-    }
-}
-
-/* The smallest phones: leaves more of a pinned bar for what is typed. */
-@media (max-width: 359px) {
-    .item-toolbar.pinned :is(.item-toolbar-search .mud-input-adornment-start, .item-toolbar-toggle .mud-button-icon-start) {
-        display: none;
+        scroll-margin-top: calc(var(--pinned-bar-top) + 96px);
     }
 }
 
